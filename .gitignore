@@ -1,0 +1,13 @@
+# Local contributor environments
+/.venv/
+.env
+
+# Local scratch output, such as task build directories and test logs
+/build/
+
+# Tool caches
+.cache/
+__pycache__/
+
+# Personal editor and operating system files belong in a global excludes
+# file (core.excludesFile), not here.
