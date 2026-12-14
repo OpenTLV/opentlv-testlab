@@ -35,7 +35,7 @@ infrastructure.
 
 | Path | Contents |
 | --- | --- |
-| `.github/` | GitHub Actions workflows |
+| `.github/` | GitHub Actions workflows and the Dependabot configuration |
 | `docs/` | Contributor documentation and the governance record |
 | `LICENSES/` | License texts referenced by the SPDX metadata |
 

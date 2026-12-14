@@ -16,7 +16,7 @@ because TestLab has no implementation yet.
 | Workflow | File | Triggers | Job (check name) | Checks |
 | --- | --- | --- | --- | --- |
 | Quality | `.github/workflows/quality.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `quality` | Installs the hash-locked contributor tools, runs `pip check`, and runs every pre-commit hook on all files |
-| Workflow analyzers | `.github/workflows/workflow-analyzers.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `workflow-analyzers` | Checks every workflow with actionlint, and every workflow and any Dependabot configuration with zizmor |
+| Workflow analyzers | `.github/workflows/workflow-analyzers.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `workflow-analyzers` | Checks every workflow with actionlint, and every workflow and the Dependabot configuration with zizmor |
 
 Both jobs run on GitHub-hosted Ubuntu 24.04 x86-64 runners with CPython
 3.11, the oldest release that the contributor tools support. A pull request
@@ -52,12 +52,12 @@ their syntax and style in this job too.
 
 The `workflow-analyzers` job checks every `.yml` and `.yaml` file in
 `.github/workflows` with two pinned analyzers, and `.github/dependabot.yml`
-with zizmor once that file exists:
+with zizmor:
 
 | Tool | Version | Installation | Checks |
 | --- | --- | --- | --- |
 | [actionlint] | 1.7.12 | Release archive for Linux x86-64, verified against a SHA-256 hash in the workflow | Workflow syntax, expressions and their types, job dependencies, and untrusted input in `run` scripts |
-| [zizmor] | 1.33.1 | Wheel from `requirements-actions.txt`, installed with `--require-hashes` | Security issues such as template injection, credential persistence, excessive permissions, unpinned actions, and dangerous triggers in workflows; a missing or short update cooldown in a Dependabot configuration |
+| [zizmor] | 1.33.1 | Wheel from `requirements-actions.txt`, installed with `--require-hashes` | Security issues such as template injection, credential persistence, excessive permissions, unpinned actions, and dangerous triggers in workflows; a missing or short update cooldown in the Dependabot configuration |
 
 The job runs:
 
@@ -129,7 +129,8 @@ pass its path as an argument.
   hash in `requirements-actions.txt` with the wheel hashes that the
   [PyPI JSON API] reports for the new release. Keep the installation
   binary-only and hash-checked, and review any new dependency before adding
-  it.
+  it. Dependabot proposes zizmor updates; review them as described in
+  [Dependabot updates](development.md#dependabot-updates).
 
 Run both analyzers on every workflow after an update, review new findings,
 and update the versions in this document.
@@ -155,6 +156,11 @@ gh api repos/OpenTLV/opentlv-testlab/commits/<SHA>/check-runs --jq '.check_runs[
 
 The [governance record](governance.md#actions-and-dependency-security)
 lists the names and the source that were observed.
+
+CodeQL default setup also analyzes the workflows and reports code scanning
+checks. It is configured in the repository settings rather than in a
+workflow file, and it is not a required check; see the
+[governance record](governance.md#actions-and-dependency-security).
 
 ## Failure propagation
 
@@ -202,13 +208,13 @@ token with write access to a job that runs pull request code.
 | `actions/setup-python` | v7.1.0 | `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` |
 
 On 2026-12-14, `git ls-remote` showed that each release tag points to the
-listed commit, and both were the latest releases. Automated update
-proposals are not configured yet; they are scoped in #8. Until then, update
-an action by hand: review its release notes, verify that the new tag
-resolves to the commit you pin, then update the SHA and the version comment
-in every workflow and this table together. If the new version is not
-covered by the allowed actions policy, a maintainer must update the policy
-first.
+listed commit, and both were the latest releases. Dependabot proposes
+action updates monthly; see [Dependabot updates](development.md#dependabot-updates).
+To update an action, by hand or in a Dependabot pull request, review its
+release notes, verify that the new tag resolves to the commit you pin, then
+update the SHA and the version comment in every workflow and this table
+together. If the new version is not covered by the allowed actions policy,
+a maintainer must update the policy first.
 
 ```sh
 git ls-remote https://github.com/actions/checkout refs/tags/v7.0.1
