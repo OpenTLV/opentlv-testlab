@@ -99,28 +99,35 @@ also reported as verified.
 
 | Control | Setting | Evidence |
 | --- | --- | --- |
-| Workflows | `Quality` and `Workflow analyzers`, added in #7 and described in [continuous integration](ci.md) | The [workflows] API listed none on 2026-12-14 before #7, and listed `Quality` and `Workflow analyzers` as active after it, next to GitHub's dynamic `Dependency Graph` workflow. See [hosted checks](#hosted-checks) |
+| Workflows | `Quality` and `Workflow analyzers`, added in #7 and described in [continuous integration](ci.md) | The [workflows] API listed none on 2026-12-14 before #7, and listed `Quality` and `Workflow analyzers` as active after it, next to GitHub's dynamic `Dependency Graph` and `CodeQL` workflows. See [hosted checks](#hosted-checks) |
 | Allowed actions | Actions from OpenTLV and selected external actions only; no blanket allowance for actions created by GitHub or by Marketplace verified creators | Maintainer screenshots on 2026-12-14. The individual entries of the external action allowlist were not inspected |
 | Action pinning | Full-length commit SHA required for every action | Maintainer screenshots on 2026-12-14 |
 | Default `GITHUB_TOKEN` permissions | Read-only | Maintainer screenshots on 2026-12-14 |
 | GitHub Actions creating or approving pull requests | Not allowed | Maintainer screenshots on 2026-12-14 |
 | Fork pull request workflows | Approval required for all external contributors | Changed by the maintainer on 2026-12-14. That the setting persisted after saving has not been confirmed |
-| Dependency graph | Enabled | Maintainer screenshots on 2026-12-14 |
+| Dependency graph | Enabled | Maintainer screenshots on 2026-12-14. On the same day, the [dependency graph SBOM] for `main` listed the 39 pip packages pinned in the three `requirements-*.txt` files and the two pinned actions, so the graph covers every manifest in the repository. See [dependency graph updates](#dependency-graph-updates) |
 | Automatic dependency submission | Disabled | Maintainer screenshots on 2026-12-14 |
 | Dependabot alerts | Enabled | Maintainer screenshots on 2026-12-14 |
 | Dependabot security updates | Enabled; grouped security updates disabled | Maintainer screenshots on 2026-12-14 |
 | Dependabot malware alerts | Disabled | Maintainer screenshots on 2026-12-14 |
-| Dependabot version updates | Not configured; scoped to the action pins and real manifests in #8 | No `.github/dependabot.yml` |
+| Dependabot version updates | Monthly for GitHub Actions and pip only; see [Dependabot updates](development.md#dependabot-updates) | Configured in `.github/dependabot.yml` in #8, which covers every manifest in the repository. The first update runs have not been observed yet |
 | Secret scanning and push protection | Enabled through Secret Protection | Maintainer screenshots on 2026-12-14 |
 | Private vulnerability reporting | Enabled | Enabled by the maintainer on 2026-12-14; the [private vulnerability reporting] API returned `enabled: true` the same day. Opening the reporting form as a signed-in non-maintainer remains unverified |
-| CodeQL code scanning | Not enabled | Deferred until the repository has code that CodeQL analyzes; see #8 |
+| CodeQL code scanning | Default setup for GitHub Actions | On 2026-12-14, the [workflows] API listed GitHub's dynamic `CodeQL` workflow, and its [CodeQL setup run] on `7fd5707` ran `Analyze (actions)` as its only analysis job, which succeeded. GitHub Actions workflows are the only code that CodeQL supports in this repository. No CodeQL workflow file exists, so no analysis is duplicated. The query suite, the triggers, and the runner were not inspected in the settings |
 
 Changes made after the screenshots were taken were not verified. Most of
 these settings require authenticated access to inspect. Follow the
 [secret protection procedure], the [private reporting routes], and the
 [adoption guide] when checking them. Change a setting only with maintainer
-approval, and record the date and the result here. Further security
-verification belongs to #8.
+approval, and record the date and the result here. The unauthenticated
+[repository API] omits `security_and_analysis`, and the code scanning and
+Dependabot settings APIs require authentication. A missing API property
+does not show that a feature is disabled.
+
+CodeQL is not a required status check, and the `main` ruleset in #9 does
+not require it at this stage. When the repository gains code in another
+language, confirm that default setup analyzes it, because the automatic
+addition of new languages has not been verified.
 
 ### Hosted checks
 
@@ -149,7 +156,18 @@ actions policy permits those two pinned actions.
 The merge commit also has an `update-pip-graph` check from GitHub's
 Dependabot dependency graph update ([run 49302726147]), a dynamic workflow
 that GitHub manages, not a workflow file of this repository. It is not a
-required check. Its relation to the dependency settings above belongs to #8.
+required check.
+
+### Dependency graph updates
+
+The `Dependency Graph` dynamic workflow resolves the pip requirements files
+for the dependency graph. On 2026-12-14 it ran for the merges of pull
+requests #14 and #15, which changed requirements files, and not for the
+documentation-only merge of #16; see [run 49302726147]. It ran before
+`.github/dependabot.yml` existed, so it belongs to the dependency graph, not
+to Dependabot version updates, and it opens no pull requests. Automatic
+dependency submission stays disabled, because the requirements files and
+workflows are static manifests that need no build to resolve.
 
 ## Licensing
 
@@ -173,6 +191,8 @@ material.
 [commits API]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits?sha=main
 [workflows]: https://api.github.com/repos/OpenTLV/opentlv-testlab/actions/workflows
 [private vulnerability reporting]: https://api.github.com/repos/OpenTLV/opentlv-testlab/private-vulnerability-reporting
+[dependency graph SBOM]: https://api.github.com/repos/OpenTLV/opentlv-testlab/dependency-graph/sbom
+[CodeQL setup run]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49305292488
 [check runs of the pull request head]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits/856cdb5562ee06b42a15d1b8ce2832216bbe41d1/check-runs
 [check runs of the merge commit]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits/00db2a755d7407e9fe989355023ccd86973f7e46/check-runs
 [run 49302456169]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49302456169

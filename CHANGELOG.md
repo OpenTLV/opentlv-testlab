@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added monthly Dependabot version updates for the action pins and the hash-locked pip requirements with a seven-day cooldown, documented how to review their pull requests, and recorded the dependency graph coverage and the CodeQL default setup for the GitHub Actions workflows in the governance record. (#8)
 - Added the `quality` and `workflow-analyzers` CI workflows for pull requests, pushes to `main`, and manual runs, which run the local checks with the hash-locked tools and check every workflow with actionlint and zizmor, with full-SHA action pins and a read-only token, and documented the checks, their security controls, and their limits. (#7)
 - Added hash-locked contributor tools and pre-commit hooks that check repository hygiene, encoding, whitespace, line endings, JSON, TOML, YAML, Markdown, and REUSE licensing metadata, and documented the clean-checkout setup, the checks, and the pin update procedure. (#6)
 - Defined portable file conventions with EditorConfig and Git attributes that keep text files UTF-8 with LF line endings on every platform, and documented the repository layout, the executable file and ignore rules, and Git commands that check them. (#5)
