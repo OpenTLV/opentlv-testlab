@@ -160,9 +160,38 @@ only commit on `main`, as verified with reason `valid`. It was committed by
 GitHub and carries a PGP signature. Commit `e231b61` of pull request #11 was
 also reported as verified.
 
-After the merge of pull request #18, the [commits API] listed 19 commits on
-`main`, from `074e69a` to `04a6120`, and reported every one as verified with
-reason `valid`.
+At 2026-12-14T15:11:53Z, with `main` at
+`98020e99f7a9bd6a14b244469c860d4c702b2e5f`, the [commits API] listed 21
+commits on `main` and reported every one as verified with reason `valid`:
+
+| Commit | Change | Parents | Signature |
+| --- | --- | --- | --- |
+| `074e69a` | Initial commit | None | PGP signature by GitHub |
+| `e231b61` | First governance commit of pull request #11 | `074e69a` | SSH signature by the author |
+| `7cb9a0c` | Second governance commit of pull request #11 | `e231b61` | SSH signature by the author |
+| `72e1cb0` | Regular merge of pull request #11 | `074e69a`, `7cb9a0c` | PGP signature by GitHub |
+| `7420a86` | Documentation and licensing commit of pull request #12 | `72e1cb0` | SSH signature by the author |
+| `22c351a` | Regular merge of pull request #12 | `72e1cb0`, `7420a86` | PGP signature by GitHub |
+| `7ea87c4` | First file conventions commit of pull request #13 | `22c351a` | SSH signature by the author |
+| `b5daca0` | Second file conventions commit of pull request #13 | `7ea87c4` | SSH signature by the author |
+| `c12222c` | Regular merge of pull request #13 | `22c351a`, `b5daca0` | PGP signature by GitHub |
+| `ab76ae6` | Contributor tools commit of pull request #14 | `c12222c` | SSH signature by the author |
+| `65ce7b7` | Regular merge of pull request #14 | `c12222c`, `ab76ae6` | PGP signature by GitHub |
+| `856cdb5` | Hosted checks commit of pull request #15 | `65ce7b7` | SSH signature by the author |
+| `00db2a7` | Regular merge of pull request #15 | `65ce7b7`, `856cdb5` | PGP signature by GitHub |
+| `b989f84` | Hosted check record commit of pull request #16 | `00db2a7` | SSH signature by the author |
+| `7fd5707` | Regular merge of pull request #16 | `00db2a7`, `b989f84` | PGP signature by GitHub |
+| `40585f6` | Dependabot commit of pull request #17 | `7fd5707` | SSH signature by the author |
+| `0a4b864` | Regular merge of pull request #17 | `7fd5707`, `40585f6` | PGP signature by GitHub |
+| `3cb3ee4` | Security audit record commit of pull request #18 | `0a4b864` | SSH signature by the author |
+| `04a6120` | Regular merge of pull request #18, the first under the ruleset | `0a4b864`, `3cb3ee4` | PGP signature by GitHub |
+| `7091e59` | Ruleset record commit of pull request #19 | `04a6120` | SSH signature by the author |
+| `98020e9` | Regular merge of pull request #19 | `04a6120`, `7091e59` | PGP signature by GitHub |
+
+Every pull request was merged with a regular merge commit whose first
+parent is the previous `main` and whose second parent is the head of the
+branch, so the history of each branch is preserved. No commit reached
+`main` outside a pull request after the initial commit.
 
 ## Actions and dependency security
 
@@ -263,6 +292,133 @@ carries SPDX metadata that `reuse lint` checks, as described in
 [licensing metadata](licensing.md). The repository contains no third-party
 material.
 
+## Development readiness
+
+On 2026-12-14, with `main` at `98020e99f7a9bd6a14b244469c860d4c702b2e5f`,
+the repository was verified as ready for feature-development pull requests.
+This completes the repository bootstrap in #1. A feature-development pull
+request can start from a clean checkout, run the pinned local checks, pass
+the required hosted checks, and merge under the [ruleset](#ruleset) with
+signed commits. The [known limitations](#known-limitations) below still
+apply.
+
+### Clean checkout
+
+On 2026-12-14, a fresh clone of `main` at `98020e9` on Windows 10 with
+CPython 3.11.9 followed the [development guide](development.md) in a new
+virtual environment, activated in PowerShell:
+
+| Step | Result |
+| --- | --- |
+| `python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt` | Installed the hash-locked tools |
+| `python -m pip check` | No broken requirements |
+| `pre-commit run --all-files` | Every hook passed; `check-symlinks` reported no files to check |
+| `git status --porcelain` before and after | Empty, so the checks changed no file |
+| `git diff --check origin/main` | No output |
+
+The hooks run the tools from the activated environment. Run without
+activating it, every hook except `check-symlinks` failed because its
+executable was not found, so activation is required, as the development
+guide states.
+
+Pull request #14 showed that representative invalid inputs fail the local
+checks: each of 24 malformed inputs, in a fresh copy of the repository, was
+rejected by the expected hook, and the unmodified copy passed. The hosted
+`quality` job repeats the same checks on Ubuntu 24.04 with CPython 3.11, so
+a clean checkout is covered on Windows locally and on Linux in CI. macOS
+was not checked.
+
+### Hosted check evidence
+
+The required checks passed, from the GitHub Actions app (ID 15368), on the
+head of the last pull request and on the resulting `main`:
+
+| Commit | Event | `quality` | `workflow-analyzers` |
+| --- | --- | --- | --- |
+| `7091e59` | Pull request #19 | Passed, [run 49317785253] | Passed, [run 49317785377] |
+| `98020e9` | Push to `main`, the merge of #19 | Passed, [run 49318039952] | Passed, [run 49318040104] |
+
+Pull request #19 merged at 15:09:49 UTC while up to date with `main`,
+because its base was `04a6120`. The [check runs of main at 98020e9] also
+include `Analyze (actions)` from CodeQL default setup
+([run 49318037672]), which passed and is not required. Earlier runs are
+listed under [merge under the ruleset](#merge-under-the-ruleset) and
+[hosted checks](#hosted-checks).
+
+### Deferred release work
+
+No TestLab release exists. On 2026-12-14, the API reported no [tags], no
+[GitHub Releases][releases], and no [deployment environments], and the
+[ruleset inventory including organization rules] contained only the
+`main-protection` ruleset, so no tag ruleset exists. The bootstrap
+provisioned no publication credentials or signing material.
+
+The [release policy] requires the following before a first release. Each
+item needs its own issue and maintainer approval before work starts.
+
+| Item | Status | Waits for |
+| --- | --- | --- |
+| Full CI: the trusted workflow and the jobs that must succeed for a release | Not started | The runner, the implementation language, and the build system, because its jobs build and test TestLab |
+| Release workflow, the only creator of release tags | Not started | Full CI and a defined release content |
+| Signed immutable release tags, enforced by the immutable tags and release tag creation rulesets | Not configured | Nothing; follows the release policy |
+| `release` environment limited to `main` | Not created | Nothing; follows the release policy |
+| Publication identity: the organization release App installed on this repository, and a private key for this repository | Not provisioned by the bootstrap | Nothing; provision it only together with the release workflow |
+| Signing identity: approved key fingerprint, owner, and verification material | Not recorded | Nothing; follows the release policy |
+| Shared changelog CLI and publisher from OpenTLV/.github at a reviewed commit | Not integrated | The release workflow |
+| First release | Not planned | All items above and a first implementation |
+
+The tag rulesets, the environment, the publication identity, the signing
+identity, and the shared release tooling do not depend on TestLab's design.
+Full CI, the release workflow, and the release content do.
+
+### Workspace integration
+
+OpenTLV Workspace already manages TestLab as a checkout-only component
+without a runtime contract, so it never runs anything from this repository.
+[Workspace #108] added it to the repository inventory, the editor
+workspace, and the integration manifest, pinned to the initial commit
+`074e69a`. On 2026-12-14, the submodule migration in [Workspace #111] kept
+that pin for `repos/opentlv-testlab` on its `develop` branch. Moving the pin
+to a later TestLab commit, or adding a runtime contract once TestLab has an
+implementation, is Workspace work in a Workspace pull request. This
+repository needs no change for it.
+
+### Design decisions outside the bootstrap
+
+The following belong to dedicated design work, not to the bootstrap, and
+none of them blocks feature-development pull requests that follow it:
+
+- Runtime architecture and the runner that executes tests and benchmarks,
+  with the format of its results.
+- The adapter protocol that connects an implementation to TestLab.
+- The TLV libraries and implementations that TestLab exercises, including
+  the OpenTLV library.
+- Execution plans and benchmark fixtures.
+- The implementation language, the build system, and the test and benchmark
+  frameworks.
+
+The first implementation adds its own tooling, configuration, and hosted
+jobs. A new required check needs a change to the `main` ruleset; see
+[check names](ci.md#check-names).
+
+### Known limitations
+
+- The merge and Actions settings and the dependency and code security
+  settings rest on dated maintainer screenshots; the unauthenticated API
+  does not report them. See [actions and dependency security](#actions-and-dependency-security).
+- No change has tested that the ruleset rejects anything; see
+  [enforcement not tested](#enforcement-not-tested).
+- The items that the security audit left unverified remain open; see
+  [actions and dependency security](#actions-and-dependency-security).
+- The `dependencies` label does not exist until Dependabot opens its first
+  pull request or a maintainer creates it.
+- The clean checkout was verified locally on Windows only; Linux is covered
+  by CI, and macOS was not checked.
+- None of the release prerequisites exists yet; see
+  [deferred release work](#deferred-release-work).
+- CI checks only repository hygiene, metadata, and workflows, because no
+  implementation exists yet; see [limits](ci.md#limits).
+
 [adoption guide]: https://github.com/OpenTLV/.github/blob/main/docs/adoption.md
 [governance baseline]: https://github.com/OpenTLV/.github/blob/main/docs/governance.md
 [secret protection procedure]: https://github.com/OpenTLV/.github/blob/main/docs/adoption.md#secret-scanning-and-push-protection
@@ -297,3 +453,15 @@ material.
 [run 49302702351]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49302702351
 [run 49302702370]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49302702370
 [run 49302726147]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49302726147
+[run 49317785253]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49317785253
+[run 49317785377]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49317785377
+[run 49318039952]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49318039952
+[run 49318040104]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49318040104
+[run 49318037672]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49318037672
+[check runs of main at 98020e9]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits/98020e99f7a9bd6a14b244469c860d4c702b2e5f/check-runs
+[tags]: https://api.github.com/repos/OpenTLV/opentlv-testlab/tags
+[releases]: https://api.github.com/repos/OpenTLV/opentlv-testlab/releases
+[deployment environments]: https://api.github.com/repos/OpenTLV/opentlv-testlab/environments
+[release policy]: https://github.com/OpenTLV/.github/blob/main/docs/releases.md
+[Workspace #108]: https://github.com/OpenTLV/opentlv-workspace/issues/108
+[Workspace #111]: https://github.com/OpenTLV/opentlv-workspace/issues/111

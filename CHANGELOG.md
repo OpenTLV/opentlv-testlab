@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Recorded the development readiness of the repository in the governance record, with the clean-checkout and hosted check evidence, the signatures and merge parents of every commit on `main`, the deferred release prerequisites, the Workspace integration status, the design decisions outside the bootstrap, and the known limitations. (#10)
 - Recorded the active `main-protection` ruleset for `main` in the governance record, with its rules, required checks and their source, empty bypass list, the first signed regular merge under it, and the rejection paths that remain untested. (#9)
 - Recorded the dependency and code security audit in the governance record, including the dependency graph entries, the alert counts, the first Dependabot version update runs, the maintainer's approval of the earlier CodeQL default setup activation, and the items that remain unverified. (#8)
 - Recorded the observed `quality` and `workflow-analyzers` check names, their GitHub Actions source app, and the passing pull request and `main` runs in the governance record. (#7)
