@@ -73,8 +73,8 @@ On 2026-12-14, the [ruleset inventory including organization rules] and the
 as unprotected. The maintainer screenshots showed no classic branch
 protection either.
 
-The `main` ruleset is deferred to #9, after the hosted checks from #7 have
-reported on a pull request. It follows the [governance baseline]:
+The `main` ruleset is deferred to #9, after the [hosted checks](#hosted-checks)
+from #7 have reported on a pull request. It follows the [governance baseline]:
 
 - It targets only `refs/heads/main`, requires signed commits and a pull
   request, permits only merge commits, and blocks force pushes and branch
@@ -99,7 +99,7 @@ also reported as verified.
 
 | Control | Setting | Evidence |
 | --- | --- | --- |
-| Workflows | None yet; the hosted quality workflows are added in #7 | The [workflows] API listed none on 2026-12-14 |
+| Workflows | `Quality` and `Workflow analyzers`, added in #7 and described in [continuous integration](ci.md) | The [workflows] API listed none on 2026-12-14, before #7. See [hosted checks](#hosted-checks) |
 | Allowed actions | Actions from OpenTLV and selected external actions only; no blanket allowance for actions created by GitHub or by Marketplace verified creators | Maintainer screenshots on 2026-12-14. The individual entries of the external action allowlist were not inspected |
 | Action pinning | Full-length commit SHA required for every action | Maintainer screenshots on 2026-12-14 |
 | Default `GITHUB_TOKEN` permissions | Read-only | Maintainer screenshots on 2026-12-14 |
@@ -110,7 +110,7 @@ also reported as verified.
 | Dependabot alerts | Enabled | Maintainer screenshots on 2026-12-14 |
 | Dependabot security updates | Enabled; grouped security updates disabled | Maintainer screenshots on 2026-12-14 |
 | Dependabot malware alerts | Disabled | Maintainer screenshots on 2026-12-14 |
-| Dependabot version updates | Not configured; scoped to real manifests and actions in #7 and #8 | No `.github/dependabot.yml` |
+| Dependabot version updates | Not configured; scoped to the action pins and real manifests in #8 | No `.github/dependabot.yml` |
 | Secret scanning and push protection | Enabled through Secret Protection | Maintainer screenshots on 2026-12-14 |
 | Private vulnerability reporting | Enabled | Enabled by the maintainer on 2026-12-14; the [private vulnerability reporting] API returned `enabled: true` the same day. Opening the reporting form as a signed-in non-maintainer remains unverified |
 | CodeQL code scanning | Not enabled | Deferred until the repository has code that CodeQL analyzes; see #8 |
@@ -121,6 +121,23 @@ these settings require authenticated access to inspect. Follow the
 [adoption guide] when checking them. Change a setting only with maintainer
 approval, and record the date and the result here. Further security
 verification belongs to #8.
+
+### Hosted checks
+
+The two workflows added in #7 each have one job, whose name is its check
+name:
+
+| Workflow | Check name | Expected source |
+| --- | --- | --- |
+| `Quality` | `quality` | GitHub Actions app |
+| `Workflow analyzers` | `workflow-analyzers` | GitHub Actions app |
+
+The check names and the source app as GitHub reports them have not been
+observed yet. Record them here from the check runs of the first pull request
+run, with the run links, before the `main` ruleset requires them in #9.
+Both workflows use only `actions/checkout` and `actions/setup-python`, so a
+successful run also shows that the allowed actions policy permits those two
+pinned actions.
 
 ## Licensing
 
