@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Marek Cingel
+SPDX-License-Identifier: MIT
+-->
+
 # Repository governance
 
 This record describes how changes reach `main` in OpenTLV/opentlv-testlab
@@ -120,9 +125,11 @@ verification belongs to #8.
 ## Licensing
 
 The repository is distributed under the [MIT License](../LICENSE). Its
-notice reads `Copyright (c) 2026 OpenTLV`. The copyright attribution and the
-SPDX and REUSE metadata are established in #4. The repository contains no
-third-party material.
+notice reads `Copyright (c) 2026 Marek Cingel`, the actual rights holder,
+since #4 replaced the initial `Copyright (c) 2026 OpenTLV`. Every file
+carries SPDX metadata that `reuse lint` checks, as described in
+[licensing metadata](licensing.md). The repository contains no third-party
+material.
 
 [adoption guide]: https://github.com/OpenTLV/.github/blob/main/docs/adoption.md
 [governance baseline]: https://github.com/OpenTLV/.github/blob/main/docs/governance.md
