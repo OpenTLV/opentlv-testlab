@@ -5,35 +5,44 @@ SPDX-License-Identifier: MIT
 
 # Developing OpenTLV TestLab
 
-This guide takes a contributor from a clean checkout to a ready pull request.
-It applies only to OpenTLV/opentlv-testlab. The shared
-[contribution guidelines] define branch names, commit messages, pull
-requests, labels, and changelog entries for every OpenTLV repository.
+This guide takes a contributor from a clean checkout to passing local
+checks and a ready pull request. It applies only to OpenTLV/opentlv-testlab.
+The shared [contribution guidelines] define branch names, commit messages,
+pull requests, labels, and changelog entries for every OpenTLV repository.
 
 The repository does not contain any TestLab implementation yet, so there is
-nothing to build or run. Python is needed only to run the licensing check;
-it does not select the implementation language of TestLab.
+nothing to build or run. Python is needed only to run the pinned contributor
+tools. The tools are not dependencies of TestLab, and they do not select its
+implementation language. Tooling for the runner, adapters, and benchmarks is
+added together with that implementation.
 
 ## Prerequisites
 
 - [Git](https://git-scm.com/), with commit signing configured as described
   in the [contribution guidelines].
-- CPython 3.11 or later with `pip` and `venv`, for the licensing check.
-- Network access to GitHub to clone, and to PyPI to install the REUSE tool.
+- CPython 3.11, 3.12, 3.13, or 3.14 with `pip` and `venv`. CPython 3.11 is
+  the oldest release that every pinned tool supports. CPython 3.15 is not
+  supported yet: `pyjson5` 2.0.1, a dependency of PyMarkdown, publishes no
+  wheels for it, so the lock does not install.
+- Network access to GitHub to clone, and to PyPI to install the pinned
+  contributor tools. The checks themselves run offline.
 
 On Windows, the `python` command can be an alias that opens the Microsoft
 Store. Use the `py` launcher described in [Using Python on Windows] if
-`python --version` does not print a version. On Debian and Ubuntu, install
-the `python3-venv` package.
+`python --version` does not print a version; for example, `py -3.11 -m venv
+.venv` creates the environment below. On Debian and Ubuntu, install the
+`python3-venv` package, or the package for the specific version, such as
+`python3.11-venv`.
 
 ## Set up a clean checkout
+
+Clone the repository and check the interpreter:
 
 ```sh
 git clone https://github.com/OpenTLV/opentlv-testlab.git
 cd opentlv-testlab
+python --version
 ```
-
-## Check the licensing metadata
 
 Create a virtual environment in `.venv/`, which Git ignores, and activate
 it:
@@ -42,18 +51,109 @@ it:
 | --- | --- |
 | Linux and macOS | `python -m venv .venv` then `. .venv/bin/activate` |
 | Windows PowerShell | `python -m venv .venv` then `.venv\Scripts\Activate.ps1` |
+| Windows Command Prompt | `python -m venv .venv` then `.venv\Scripts\activate.bat` |
 | Git Bash on Windows | `python -m venv .venv` then `. .venv/Scripts/activate` |
 
-Install the REUSE tool and check the repository:
+If PowerShell refuses to run the activation script, allow local scripts for
+the current session with
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned`. See
+[about Execution Policies].
+
+With the environment active, install the hash-locked tools, verify their
+dependencies, and install the Git hook:
 
 ```sh
-python -m pip install "reuse[charset-normalizer]==6.3.0"
-reuse lint
+python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt
+python -m pip check
+pre-commit install
 ```
 
-A clean checkout passes the check. The `charset-normalizer` extra lets REUSE
-detect file encodings without the system libmagic library. See
-[licensing metadata](licensing.md) for the rules that the check enforces.
+The install puts every tool in `.venv/`. `pre-commit install` adds a hook
+to `.git/hooks/` that runs the checks on the files staged in every commit.
+The hook runs the tools from the active environment, so activate it before
+committing, including from an editor. pre-commit keeps a small state
+database in its cache directory, `~/.cache/pre-commit` by default or the
+directory that `PRE_COMMIT_HOME` names. Every hook is local, so pre-commit
+downloads nothing.
+
+## Run the local checks
+
+Run every check on the whole repository:
+
+```sh
+pre-commit run --all-files
+```
+
+A clean checkout passes every check. Hooks for file types that the
+repository does not contain, such as symbolic links, report
+`(no files to check)`.
+
+- pre-commit selects files that Git tracks. Stage new files with `git add`
+  before a full run so that they are checked. The `reuse` check is the
+  exception and also checks untracked files that Git does not ignore.
+- A hook that fixes a file, such as JSON formatting or a missing final
+  newline, fails the run. Review the change, stage it, and run the checks
+  again.
+- To run one check, pass its hook ID, for example
+  `pre-commit run yamllint --all-files`.
+- The commit hook checks only the staged files, except `reuse`, which
+  checks the whole repository in a few seconds.
+
+Before opening a pull request, also run these commands from the repository
+root in a POSIX shell, such as Git Bash on Windows:
+
+```sh
+# Whitespace errors that the branch introduces
+git diff --check origin/main
+# Tracked files that an ignore rule matches
+git ls-files --cached --ignored --exclude-standard
+```
+
+Both commands print nothing when the branch follows the conventions. Record
+the checks you ran locally and their results in the pull request.
+
+### Checks
+
+| Hook | Files | Behavior on failure |
+| --- | --- | --- |
+| `check-added-large-files` | All | Rejects files larger than 1 MiB |
+| `check-case-conflict` | All | Rejects paths that differ only in case |
+| `check-merge-conflict` | Text | Rejects conflict marker lines, such as a line of seven `=` signs |
+| `check-symlinks` | Symbolic links | Rejects links whose target does not exist |
+| `detect-private-key` | Text | Rejects files that contain a private key |
+| `check-executables-have-shebangs` | Executable text | Rejects executable files without a `#!` line |
+| `check-shebang-scripts-are-executable` | Text | Rejects files with a `#!` line that are not executable |
+| `fix-byte-order-marker` | Text | Removes a UTF-8 byte order mark |
+| `trailing-whitespace` | Text | Removes trailing whitespace |
+| `end-of-file-fixer` | Text | Ends the file with exactly one newline |
+| `mixed-line-ending` | Text | Rejects files that mix line ending styles |
+| `check-json` | `*.json`, `.pymarkdown` | Rejects invalid JSON and objects with duplicate keys |
+| `pretty-format-json` | `*.json`, `.pymarkdown` | Rewrites the file with two-space indentation, keeping the key order and non-ASCII characters |
+| `check-toml` | TOML | Rejects invalid TOML |
+| `yamllint` | YAML | Rejects syntax errors and style warnings |
+| `pymarkdown` | Markdown | Rejects Markdown style violations |
+| `reuse` | Whole repository | Rejects files without copyright or license information, invalid license identifiers, and missing or unused license texts. See [licensing metadata](licensing.md) |
+
+### Configuration choices
+
+- The hooks cover the file types that the repository contains or that its
+  configuration uses: Markdown, YAML, JSON, and TOML. Checks for a
+  programming language are added with the first implementation.
+- Markdown line length (`MD013`) is disabled. Changelog entries are single
+  physical lines, and tables contain long links.
+- Duplicate headings (`MD024`) are checked within each parent section.
+  Changelog versions can use the same Keep a Changelog category headings.
+- YAML files do not need a `---` document start marker, lines may have up to
+  120 characters, and `on` is allowed as a mapping key for GitHub Actions
+  workflows.
+- REUSE is installed with its `charset-normalizer` extra. Without the
+  system libmagic library, REUSE falls back to `charset-normalizer` for
+  encoding detection, so the check needs no system packages on any
+  platform.
+- No spelling checker is configured. The documentation is small and uses
+  many protocol and tool names, so a checker would need a reviewed word list
+  to be useful. Add one with such a list when the documentation grows enough
+  to need it.
 
 ## File conventions
 
@@ -85,45 +185,6 @@ this repository generates, and never to hide a file that belongs in the
 repository. Personal editor and operating system files belong in a global
 excludes file (`core.excludesFile`).
 
-### Repository layout
-
-The repository root holds only repository-wide metadata and configuration.
-Documentation belongs in `docs/` and license texts in `LICENSES/`. `build/`
-is the local scratch directory, for example `build/issue_5/` for the build
-output, test logs, and scratch files of a task; Git ignores it, so it can be
-removed at any time.
-
-Add a new top-level directory together with the first maintained file that
-needs it, and list it in the
-[README layout table](../README.md#repository-layout). Do not add empty
-placeholder directories or `.gitkeep` files for planned work.
-
-### Check the file conventions
-
-Stage your changes, then run these commands from the repository root in a
-POSIX shell, such as Git Bash on Windows. Each command prints nothing when
-the staged files follow the conventions:
-
-```sh
-# Whitespace errors in any staged file
-git diff --cached --check "$(git hash-object -t tree /dev/null)"
-# CRLF or mixed line endings in the index or the working tree
-git ls-files --eol | grep -E '[iw]/(crlf|mixed)'
-# Tracked files that an ignore rule matches
-git ls-files --cached --ignored --exclude-standard
-# Files with the executable bit
-git ls-files --stage | grep '^100755'
-```
-
-The first command compares the staged files with the empty tree, so it
-reports trailing whitespace, a space before a tab in the indentation, and
-blank lines at the end of a file anywhere in the repository. Compare its
-output with the conventions above; a file listed by the last command needs a
-`#!` line.
-
-Judge the result by the output, not the exit status: `grep` exits with
-status 1 when it finds nothing.
-
 After changing `.gitattributes`, run `git add --renormalize .` and confirm
 with `git status` that it stages no unexpected changes. A checkout made
 before the change can still have working files with CRLF, which
@@ -135,31 +196,122 @@ rm <path>
 git restore <path>
 ```
 
+### Repository layout
+
+The repository root holds only repository-wide metadata and configuration,
+including the contributor tool configuration and pins. Documentation belongs
+in `docs/` and license texts in `LICENSES/`. `build/` is the local scratch
+directory, for example `build/issue_6/` for the build output, test logs, and
+scratch files of a task; Git ignores it, so it can be removed at any time.
+
+Add a new top-level directory together with the first maintained file that
+needs it, and list it in the
+[README layout table](../README.md#repository-layout). Do not add empty
+placeholder directories or `.gitkeep` files for planned work.
+
+## Pinned tools
+
+`requirements-dev.in` lists the direct contributor tools with exact versions.
+`requirements-dev.txt` is generated from it and pins every direct and
+transitive package to an exact version with SHA-256 hashes of its released
+wheels. Do not edit `requirements-dev.txt` by hand.
+
+| Tool | Version | Checks |
+| --- | --- | --- |
+| [pre-commit] | 4.7.0 | Runs the hooks in `.pre-commit-config.yaml` |
+| [pre-commit-hooks] | 6.0.0 | File size, path case conflicts, merge conflict markers, broken symbolic links, private keys, executable files and shebangs, byte order marks, whitespace, final newlines, line endings, JSON syntax and formatting, and TOML syntax |
+| [yamllint] | 1.38.0 | YAML syntax and style, configured in `.yamllint.yaml` |
+| [pymarkdownlnt] | 0.9.42 | Markdown style, configured in `.pymarkdown` |
+| [REUSE] | 6.3.0 | SPDX copyright and license metadata, configured in file headers and `REUSE.toml` |
+
+The lock contains only wheels and has no platform-specific entries. It
+records the hashes of every published wheel, so a platform is supported when
+each locked package has a compatible wheel for it. Use a new virtual
+environment when validating a pin change: pip does not remove packages that
+are already installed, so they could hide a missing requirement.
+
+## Updating the pins
+
+The lock is generated with [uv], pinned with hashes in
+`requirements-lock.txt` and generated from `requirements-lock.in`. Install
+it into a separate environment that is not used for the checks, for example
+under `.cache/`, which Git ignores:
+
+```sh
+python -m venv .cache/lock-generator
+. .cache/lock-generator/bin/activate
+python -m pip install --require-hashes --only-binary=:all: -r requirements-lock.txt
+```
+
+On Windows, activate the environment with the `Scripts` path from the
+[setup table](#set-up-a-clean-checkout).
+
+Change the exact version in `requirements-dev.in`, then regenerate the lock:
+
+```sh
+uv --no-config pip compile --universal --python-version 3.11 --generate-hashes --only-binary=:all: --upgrade-package <name> --output-file requirements-dev.txt requirements-dev.in
+```
+
+Without `--upgrade-package`, the generator keeps existing pins where
+possible. Use `--upgrade` instead to refresh every transitive package. Run
+the generator without package index environment overrides, so it uses the
+default PyPI index. To update uv itself, change `requirements-lock.in` and
+run the same command with `requirements-lock.in` and
+`requirements-lock.txt`.
+
+Before submitting an update:
+
+1. Review the release notes of every changed package and any added
+   dependency. Hashes prove that the downloaded files match the reviewed
+   ones; they do not prove that a package is trustworthy.
+2. Update the versions in the [pinned tools](#pinned-tools) table, and
+   `minimum_pre_commit_version` in `.pre-commit-config.yaml` when pre-commit
+   changes.
+3. Install the new lock into a new virtual environment, then run
+   `python -m pip check` and `pre-commit run --all-files`.
+4. Regenerate the lock a second time without `--upgrade` options and
+   confirm that the file does not change.
+
+New releases of a pinned package version can add files with new hashes.
+Regenerate the lock if an install reports a missing hash for a supported
+platform.
+
 ## Make a change
 
 1. Create a branch from the current `main` as described in the
    [contribution guidelines].
-2. Give each new file an SPDX header, or the metadata described in
-   [files without comment syntax](licensing.md#files-without-comment-syntax).
-3. Add notable changes to the `Unreleased` section of the
+2. Follow the [file conventions](#file-conventions).
+3. Give each new file an SPDX header, or list it in `REUSE.toml` if it
+   cannot carry one. See [licensing metadata](licensing.md).
+4. Add notable changes to the `Unreleased` section of the
    [changelog](../CHANGELOG.md). Write each entry as a single line, prepend
    it to its category, and end it with the issue number, for example `(#1)`.
-4. Run the checks above, sign your commits, and open a pull request that
-   follows the shared template. Record the checks you ran locally and their
-   results in the pull request. Pull requests are merged with a regular
-   merge commit, as defined by the organization [governance baseline].
+5. Run the [local checks](#run-the-local-checks), sign your commits, and
+   open a pull request that follows the shared template. Pull requests are
+   merged with a regular merge commit, as defined by the organization
+   [governance baseline].
 
 ## Limitations
 
-- The REUSE tool is pinned to an exact version but installed without hashes,
-  and its dependencies are not pinned. Hash-locked contributor tools and
-  pre-commit hooks are introduced in #6.
-- The file convention checks above use only Git and run manually. They do
-  not detect a missing final newline, a byte order mark, or a non-UTF-8
-  encoding, and Markdown and YAML style is not checked. Automated checks
-  for these are introduced in #6.
-- No hosted checks run on pull requests yet. They are introduced in #7.
+- The Python interpreter, pip, and `venv` come from the contributor's
+  system and are outside the lock.
+- No check compares a lock with the output of the pinned generator. The
+  reviewer regenerates the lock, as described in
+  [updating the pins](#updating-the-pins).
+- A tool installed globally takes effect only if it appears before the
+  virtual environment on `PATH`. Activate the environment so that the locked
+  tools are used.
+- The checks run only locally. No hosted checks run on pull requests yet;
+  they are introduced in #7. Automated pin update proposals are not
+  configured.
 
 [contribution guidelines]: https://github.com/OpenTLV/.github/blob/main/CONTRIBUTING.md
 [governance baseline]: https://github.com/OpenTLV/.github/blob/main/docs/governance.md
 [Using Python on Windows]: https://docs.python.org/3/using/windows.html
+[about Execution Policies]: https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies
+[pre-commit]: https://pre-commit.com/
+[pre-commit-hooks]: https://github.com/pre-commit/pre-commit-hooks
+[yamllint]: https://yamllint.readthedocs.io/
+[pymarkdownlnt]: https://pymarkdown.readthedocs.io/
+[REUSE]: https://reuse.software/
+[uv]: https://docs.astral.sh/uv/

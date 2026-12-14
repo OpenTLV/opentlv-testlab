@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Marek Cingel
+# SPDX-License-Identifier: MIT
+
+# YAML lint settings. See https://yamllint.readthedocs.io and
+# docs/development.md#configuration-choices.
+extends: default
+
+rules:
+  # Configuration files are single documents without a "---" marker.
+  document-start: disable
+  line-length:
+    max: 120
+  # GitHub Actions workflows use "on" as a mapping key.
+  truthy:
+    check-keys: false
