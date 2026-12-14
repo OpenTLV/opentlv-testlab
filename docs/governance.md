@@ -1,0 +1,139 @@
+# Repository governance
+
+This record describes how changes reach `main` in OpenTLV/opentlv-testlab
+and which GitHub settings maintainers have verified. It applies the
+organization [governance baseline] and [adoption guide]. Dated entries are
+evidence from the stated day, not a guarantee of current settings.
+
+## Repository
+
+On 2026-12-14, the [repository API] reported a public, non-archived
+repository with `main` as the default branch, the description "Testing,
+benchmarking, and interoperability validation of TLV libraries and
+implementations.", and no topics. A clone reported the `sha1` object format.
+GitHub detected the license as `MIT`.
+
+## Community defaults
+
+The repository inherits the organization's contribution, conduct, security,
+and support policies, all five issue forms, and the pull request template.
+There are no local overrides. Adding a local community file or any local
+`.github/ISSUE_TEMPLATE` content replaces the inherited default, so record
+such a change here.
+
+On 2026-12-14, the [community profile] linked the shared code of conduct,
+contribution guidelines, and pull request template, and the local README and
+license. Pull request #11 opened with the shared pull request template.
+
+| Issue form | Default in this repository |
+| --- | --- |
+| Bug report | `bug` label |
+| Feature request | `enhancement` label |
+| Task | `Task` organization issue type |
+| Chore | `chore` label |
+| Epic | `Epic` organization issue type |
+
+On 2026-12-14, maintainer screenshots of the issue chooser showed all five
+inherited issue forms and the security reporting and support entries.
+Issue #1 has the `Epic` issue type and issue #3 the `Task` issue type. The
+[repository labels] included `bug`, `enhancement`, `chore`, and
+`documentation`, which the shared forms and contribution guidelines use. The
+remaining GitHub default labels are kept for triage.
+
+The `dependencies` label did not exist. Dependabot creates it for its first
+pull request unless a maintainer creates it earlier. The targets of the
+security reporting and support links were not opened.
+
+## Merging to main
+
+Use a pull request with signed commits and resolve review conversations
+before merging. Use a regular merge commit to preserve the branch history.
+
+Maintainer screenshots on 2026-12-14 showed these merge settings:
+
+| Setting | Value |
+| --- | --- |
+| Merge commits | Allowed |
+| Squash merging | Disabled |
+| Rebase merging | Disabled |
+| Auto-merge | Disabled |
+| Automatically delete head branches | Enabled |
+
+The unauthenticated [repository API] does not report merge settings.
+
+### Ruleset
+
+On 2026-12-14, the [ruleset inventory including organization rules] and the
+[effective rules for main] were empty, and the [branch API] reported `main`
+as unprotected. The maintainer screenshots showed no classic branch
+protection either.
+
+The `main` ruleset is deferred to #9, after the hosted checks from #7 have
+reported on a pull request. It follows the [governance baseline]:
+
+- It targets only `refs/heads/main`, requires signed commits and a pull
+  request, permits only merge commits, and blocks force pushes and branch
+  deletion.
+- The solo-maintainer configuration requires zero approving reviews and
+  requires conversation resolution. Code Owner approval, last-push approval,
+  and linear history are disabled. The bypass list is empty.
+- The required status checks are the exact check names and source app IDs
+  observed on a pull request, with the branch up to date with `main`.
+
+Creating the ruleset needs separate maintainer approval. Until then, nothing
+technically prevents a direct push to `main`.
+
+### Commit signatures
+
+On 2026-12-14, the [commits API] reported the initial commit `074e69a`, the
+only commit on `main`, as verified with reason `valid`. It was committed by
+GitHub and carries a PGP signature. Commit `e231b61` of pull request #11 was
+also reported as verified.
+
+## Actions and dependency security
+
+| Control | Setting | Evidence |
+| --- | --- | --- |
+| Workflows | None yet; the hosted quality workflows are added in #7 | The [workflows] API listed none on 2026-12-14 |
+| Allowed actions | Actions from OpenTLV and selected external actions only; no blanket allowance for actions created by GitHub or by Marketplace verified creators | Maintainer screenshots on 2026-12-14. The individual entries of the external action allowlist were not inspected |
+| Action pinning | Full-length commit SHA required for every action | Maintainer screenshots on 2026-12-14 |
+| Default `GITHUB_TOKEN` permissions | Read-only | Maintainer screenshots on 2026-12-14 |
+| GitHub Actions creating or approving pull requests | Not allowed | Maintainer screenshots on 2026-12-14 |
+| Fork pull request workflows | Approval required for all external contributors | Changed by the maintainer on 2026-12-14. That the setting persisted after saving has not been confirmed |
+| Dependency graph | Enabled | Maintainer screenshots on 2026-12-14 |
+| Automatic dependency submission | Disabled | Maintainer screenshots on 2026-12-14 |
+| Dependabot alerts | Enabled | Maintainer screenshots on 2026-12-14 |
+| Dependabot security updates | Enabled; grouped security updates disabled | Maintainer screenshots on 2026-12-14 |
+| Dependabot malware alerts | Disabled | Maintainer screenshots on 2026-12-14 |
+| Dependabot version updates | Not configured; scoped to real manifests and actions in #7 and #8 | No `.github/dependabot.yml` |
+| Secret scanning and push protection | Enabled through Secret Protection | Maintainer screenshots on 2026-12-14 |
+| Private vulnerability reporting | Enabled | Enabled by the maintainer on 2026-12-14; the [private vulnerability reporting] API returned `enabled: true` the same day. Opening the reporting form as a signed-in non-maintainer remains unverified |
+| CodeQL code scanning | Not enabled | Deferred until the repository has code that CodeQL analyzes; see #8 |
+
+Changes made after the screenshots were taken were not verified. Most of
+these settings require authenticated access to inspect. Follow the
+[secret protection procedure], the [private reporting routes], and the
+[adoption guide] when checking them. Change a setting only with maintainer
+approval, and record the date and the result here. Further security
+verification belongs to #8.
+
+## Licensing
+
+The repository is distributed under the [MIT License](../LICENSE). Its
+notice reads `Copyright (c) 2026 OpenTLV`. The copyright attribution and the
+SPDX and REUSE metadata are established in #4. The repository contains no
+third-party material.
+
+[adoption guide]: https://github.com/OpenTLV/.github/blob/main/docs/adoption.md
+[governance baseline]: https://github.com/OpenTLV/.github/blob/main/docs/governance.md
+[secret protection procedure]: https://github.com/OpenTLV/.github/blob/main/docs/adoption.md#secret-scanning-and-push-protection
+[private reporting routes]: https://github.com/OpenTLV/.github/blob/main/docs/adoption.md#private-reporting-routes-and-verification
+[repository API]: https://api.github.com/repos/OpenTLV/opentlv-testlab
+[community profile]: https://api.github.com/repos/OpenTLV/opentlv-testlab/community/profile
+[repository labels]: https://github.com/OpenTLV/opentlv-testlab/labels
+[ruleset inventory including organization rules]: https://api.github.com/repos/OpenTLV/opentlv-testlab/rulesets?includes_parents=true
+[effective rules for main]: https://api.github.com/repos/OpenTLV/opentlv-testlab/rules/branches/main
+[branch API]: https://api.github.com/repos/OpenTLV/opentlv-testlab/branches/main
+[commits API]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits?sha=main
+[workflows]: https://api.github.com/repos/OpenTLV/opentlv-testlab/actions/workflows
+[private vulnerability reporting]: https://api.github.com/repos/OpenTLV/opentlv-testlab/private-vulnerability-reporting
