@@ -99,7 +99,7 @@ also reported as verified.
 
 | Control | Setting | Evidence |
 | --- | --- | --- |
-| Workflows | `Quality` and `Workflow analyzers`, added in #7 and described in [continuous integration](ci.md) | The [workflows] API listed none on 2026-12-14, before #7. See [hosted checks](#hosted-checks) |
+| Workflows | `Quality` and `Workflow analyzers`, added in #7 and described in [continuous integration](ci.md) | The [workflows] API listed none on 2026-12-14 before #7, and listed `Quality` and `Workflow analyzers` as active after it, next to GitHub's dynamic `Dependency Graph` workflow. See [hosted checks](#hosted-checks) |
 | Allowed actions | Actions from OpenTLV and selected external actions only; no blanket allowance for actions created by GitHub or by Marketplace verified creators | Maintainer screenshots on 2026-12-14. The individual entries of the external action allowlist were not inspected |
 | Action pinning | Full-length commit SHA required for every action | Maintainer screenshots on 2026-12-14 |
 | Default `GITHUB_TOKEN` permissions | Read-only | Maintainer screenshots on 2026-12-14 |
@@ -125,19 +125,31 @@ verification belongs to #8.
 ### Hosted checks
 
 The two workflows added in #7 each have one job, whose name is its check
-name:
+name. On 2026-12-14, the [check runs of the pull request head] and the
+[check runs of the merge commit] reported both checks with these names, from
+the GitHub Actions app:
 
-| Workflow | Check name | Expected source |
-| --- | --- | --- |
-| `Quality` | `quality` | GitHub Actions app |
-| `Workflow analyzers` | `workflow-analyzers` | GitHub Actions app |
+| Workflow | Check name | Source app | App ID |
+| --- | --- | --- | --- |
+| `Quality` | `quality` | `github-actions` | 15368 |
+| `Workflow analyzers` | `workflow-analyzers` | `github-actions` | 15368 |
 
-The check names and the source app as GitHub reports them have not been
-observed yet. Record them here from the check runs of the first pull request
-run, with the run links, before the `main` ruleset requires them in #9.
-Both workflows use only `actions/checkout` and `actions/setup-python`, so a
-successful run also shows that the allowed actions policy permits those two
-pinned actions.
+The `main` ruleset in #9 will require these names from this source.
+
+| Event | Commit | `quality` | `workflow-analyzers` |
+| --- | --- | --- | --- |
+| `pull_request`, pull request #15 | `856cdb5` | Passed, [run 49302456169] | Passed, [run 49302456199] |
+| `push` to `main` | `00db2a7`, the merge of #15 | Passed, [run 49302702351] | Passed, [run 49302702370] |
+
+The push run of `workflow-analyzers` also ran the online zizmor audits with
+the read-only token. Both workflows use only `actions/checkout` and
+`actions/setup-python`, so the passing runs also show that the allowed
+actions policy permits those two pinned actions.
+
+The merge commit also has an `update-pip-graph` check from GitHub's
+Dependabot dependency graph update ([run 49302726147]), a dynamic workflow
+that GitHub manages, not a workflow file of this repository. It is not a
+required check. Its relation to the dependency settings above belongs to #8.
 
 ## Licensing
 
@@ -161,3 +173,10 @@ material.
 [commits API]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits?sha=main
 [workflows]: https://api.github.com/repos/OpenTLV/opentlv-testlab/actions/workflows
 [private vulnerability reporting]: https://api.github.com/repos/OpenTLV/opentlv-testlab/private-vulnerability-reporting
+[check runs of the pull request head]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits/856cdb5562ee06b42a15d1b8ce2832216bbe41d1/check-runs
+[check runs of the merge commit]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits/00db2a755d7407e9fe989355023ccd86973f7e46/check-runs
+[run 49302456169]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49302456169
+[run 49302456199]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49302456199
+[run 49302702351]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49302702351
+[run 49302702370]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49302702370
+[run 49302726147]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49302726147
