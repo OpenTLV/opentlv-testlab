@@ -109,8 +109,13 @@ git diff --check origin/main
 git ls-files --cached --ignored --exclude-standard
 ```
 
-Both commands print nothing when the branch follows the conventions. Record
-the checks you ran locally and their results in the pull request.
+Both commands print nothing when the branch follows the conventions. When
+you change a workflow, also run the
+[workflow analyzers](ci.md#running-the-analyzers-locally). The `Quality`
+and `Workflow analyzers` workflows run the same checks on every pull
+request; see [continuous integration](ci.md). Record the checks you ran
+locally and their results in the pull request, separately from the hosted
+results.
 
 ### Checks
 
@@ -224,6 +229,10 @@ wheels. Do not edit `requirements-dev.txt` by hand.
 | [pymarkdownlnt] | 0.9.42 | Markdown style, configured in `.pymarkdown` |
 | [REUSE] | 6.3.0 | SPDX copyright and license metadata, configured in file headers and `REUSE.toml` |
 
+The `workflow-analyzers` CI job installs zizmor from the separate
+`requirements-actions.txt`, which is not part of this lock. See
+[updating the analyzers](ci.md#updating-the-analyzers).
+
 The lock contains only wheels and has no platform-specific entries. It
 records the hashes of every published wheel, so a platform is supported when
 each locked package has a compatible wheel for it. Use a new virtual
@@ -301,9 +310,8 @@ platform.
 - A tool installed globally takes effect only if it appears before the
   virtual environment on `PATH`. Activate the environment so that the locked
   tools are used.
-- The checks run only locally. No hosted checks run on pull requests yet;
-  they are introduced in #7. Automated pin update proposals are not
-  configured.
+- The [hosted checks](ci.md) run on Linux only. Automated pin update
+  proposals are not configured; they are scoped in #8.
 
 [contribution guidelines]: https://github.com/OpenTLV/.github/blob/main/CONTRIBUTING.md
 [governance baseline]: https://github.com/OpenTLV/.github/blob/main/docs/governance.md

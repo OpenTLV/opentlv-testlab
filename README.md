@@ -10,8 +10,8 @@ the interoperability of TLV libraries and implementations.
 
 This repository is being set up. It does not contain any tools, tests, or
 benchmarks yet. It currently holds the documentation, licensing metadata,
-governance record, and local quality checks that contributors need before
-any implementation is added.
+governance record, and local and hosted quality checks that contributors
+need before any implementation is added.
 
 ## Scope and status
 
@@ -35,6 +35,7 @@ infrastructure.
 
 | Path | Contents |
 | --- | --- |
+| `.github/` | GitHub Actions workflows |
 | `docs/` | Contributor documentation and the governance record |
 | `LICENSES/` | License texts referenced by the SPDX metadata |
 
@@ -42,7 +43,10 @@ The root holds the repository metadata and configuration. It includes
 `.editorconfig` and `.gitattributes`, which define the
 [file conventions](docs/development.md#file-conventions), and the
 configuration and hash-locked tool pins of the
-[local quality checks](docs/development.md#run-the-local-checks). `build/`
+[local quality checks](docs/development.md#run-the-local-checks).
+`requirements-actions.txt` pins the
+[workflow analyzer](docs/ci.md#workflow-analyzers) of the hosted checks.
+`build/`
 is an ignored local scratch directory. No source, test, or build
 directories exist yet. They are added together with the first
 implementation.
@@ -51,7 +55,9 @@ implementation.
 
 The [development guide](docs/development.md) describes how to set up a clean
 checkout, install the pinned contributor tools, run the local quality
-checks, and prepare a pull request.
+checks, and prepare a pull request. [Continuous integration](docs/ci.md)
+describes the hosted checks that run on every pull request and push to
+`main`.
 
 ## Contributing
 
