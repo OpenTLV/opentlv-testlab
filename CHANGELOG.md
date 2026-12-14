@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Recorded the dependency and code security audit in the governance record, including the dependency graph entries, the alert counts, the first Dependabot version update runs, the maintainer's approval of the earlier CodeQL default setup activation, and the items that remain unverified. (#8)
 - Recorded the observed `quality` and `workflow-analyzers` check names, their GitHub Actions source app, and the passing pull request and `main` runs in the governance record. (#7)
 - Named the actual copyright holder in the MIT license notice instead of the OpenTLV organization. (#4)
 
