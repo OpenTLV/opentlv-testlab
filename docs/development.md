@@ -121,16 +121,19 @@ blank lines at the end of a file anywhere in the repository. Compare its
 output with the conventions above; a file listed by the last command needs a
 `#!` line.
 
+Judge the result by the output, not the exit status: `grep` exits with
+status 1 when it finds nothing.
+
 After changing `.gitattributes`, run `git add --renormalize .` and confirm
-with `git status` that it stages no unexpected changes. If an existing
-checkout still has CRLF files, check them out again:
+with `git status` that it stages no unexpected changes. A checkout made
+before the change can still have working files with CRLF, which
+`git ls-files --eol` reports as `w/crlf`. When `git diff -- <path>` shows no
+local changes for such a file, delete it and restore it from the index:
 
 ```sh
-git rm --cached -r --quiet . && git reset --hard
+rm <path>
+git restore <path>
 ```
-
-`git reset --hard` discards uncommitted changes, so commit or stash them
-first.
 
 ## Make a change
 
