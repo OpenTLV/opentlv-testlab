@@ -38,8 +38,11 @@ infrastructure.
 | `docs/` | Contributor documentation and the governance record |
 | `LICENSES/` | License texts referenced by the SPDX metadata |
 
-No source, test, or build directories exist yet. They are added together
-with the first implementation.
+The root holds the repository metadata and configuration, including
+`.editorconfig` and `.gitattributes`, which define the
+[file conventions](docs/development.md#file-conventions). `build/` is an
+ignored local scratch directory. No source, test, or build directories exist
+yet. They are added together with the first implementation.
 
 ## Development
 
