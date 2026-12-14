@@ -236,7 +236,8 @@ git ls-remote https://github.com/actions/checkout refs/tags/v7.0.1
   workflow changes in the pull request diff.
 - The online zizmor audits run only on pushes to `main`, so an impostor
   commit or a mismatched version comment is reported only after merging.
-- No full CI, release workflow, or publication credentials exist yet.
+- No full CI, release workflow, or publication credentials exist yet; see
+  [deferred release work](governance.md#deferred-release-work).
 
 [actionlint]: https://github.com/rhysd/actionlint
 [actionlint release]: https://github.com/rhysd/actionlint/releases/tag/v1.7.12

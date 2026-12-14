@@ -8,10 +8,12 @@ SPDX-License-Identifier: MIT
 OpenTLV TestLab will provide tools for testing, benchmarking, and validating
 the interoperability of TLV libraries and implementations.
 
-This repository is being set up. It does not contain any tools, tests, or
-benchmarks yet. It currently holds the documentation, licensing metadata,
-governance record, and local and hosted quality checks that contributors
-need before any implementation is added.
+The repository bootstrap is complete, but the repository does not contain
+any tools, tests, or benchmarks yet. It currently holds the documentation,
+licensing metadata, governance record, and local and hosted quality checks
+that contributors need before any implementation is added. The
+[development readiness](docs/governance.md#development-readiness) record
+lists the evidence, the deferred release work, and the known limitations.
 
 ## Scope and status
 
