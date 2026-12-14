@@ -144,7 +144,7 @@ stable: renaming a job changes the check name and breaks any ruleset that
 requires it. Before renaming a required job, change the ruleset in the same
 pull request, or the pull request cannot merge.
 
-The `main` ruleset is created in #9, as described in the
+The `main` ruleset, activated in #9, is described in the
 [governance record](governance.md#ruleset). It requires the check names and
 the source app as GitHub reports them for a pull request run, not as they
 appear in the workflow files. Read both from the check runs of a pull
