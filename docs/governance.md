@@ -53,6 +53,7 @@ security reporting and support links were not opened.
 
 Use a pull request with signed commits and resolve review conversations
 before merging. Use a regular merge commit to preserve the branch history.
+The [`main` ruleset](#ruleset) enforces these rules.
 
 Maintainer screenshots on 2026-12-14 showed these merge settings:
 
@@ -68,25 +69,89 @@ The unauthenticated [repository API] does not report merge settings.
 
 ### Ruleset
 
-On 2026-12-14, the [ruleset inventory including organization rules] and the
-[effective rules for main] were empty, and the [branch API] reported `main`
-as unprotected. The maintainer screenshots showed no classic branch
-protection either.
+Before #9, on 2026-12-14, the [ruleset inventory including organization
+rules] and the [effective rules for main] were empty, and the [branch API]
+reported `main` as unprotected. The maintainer screenshots showed no classic
+branch protection either.
 
-The `main` ruleset is deferred to #9, after the [hosted checks](#hosted-checks)
-from #7 have reported on a pull request. It follows the [governance baseline]:
+In #9, after the [hosted checks](#hosted-checks) from #7 had reported on a
+pull request, the maintainer activated the `main-protection` repository
+ruleset, ID 29479260, on 2026-12-14. A maintainer screenshot confirmed the
+activation. The [main ruleset] API reported it as created at 13:22 UTC and
+last updated at 14:10 UTC, with these rules:
 
-- It targets only `refs/heads/main`, requires signed commits and a pull
-  request, permits only merge commits, and blocks force pushes and branch
-  deletion.
-- The solo-maintainer configuration requires zero approving reviews and
-  requires conversation resolution. Code Owner approval, last-push approval,
-  and linear history are disabled. The bypass list is empty.
-- The required status checks are the exact check names and source app IDs
-  observed on a pull request, with the branch up to date with `main`.
+| Rule | Setting |
+| --- | --- |
+| Enforcement | Active |
+| Target | `refs/heads/main` only, no exclusions |
+| Signed commits | Required |
+| Pull request | Required, with zero approving reviews and conversation resolution required. Code Owner review, last-push approval, and dismissal of stale reviews are disabled |
+| Allowed merge methods | Merge commit only |
+| Required status checks | `quality` and `workflow-analyzers`, each from the GitHub Actions app, ID 15368. The branch must be up to date with `main`, and the checks are also enforced when the branch is created |
+| Force pushes | Blocked |
+| Branch deletion | Blocked |
+| Linear history | Not required |
+| Bypass list | Empty |
 
-Creating the ruleset needs separate maintainer approval. Until then, nothing
-technically prevents a direct push to `main`.
+These rules follow the [governance baseline] for a solo maintainer. The
+pull request rule also reports
+`require_extra_approval_for_unattributed_changes: true`, a parameter that the
+baseline does not cover. Its effect with zero required approvals was not
+examined.
+
+The same day, the [ruleset inventory including organization rules] listed
+only `main-protection`, and the [effective rules for main] listed the five
+rules above, all from ruleset 29479260, so no organization or other ruleset
+applies to `main`. The [branch API] reported `main` as protected, with
+classic branch protection still disabled. The unauthenticated [main ruleset]
+API omits the bypass list. The maintainer's authenticated response, recorded
+in #9, reported `bypass_actors` as an empty array.
+
+The ruleset permits only merge commits, whatever the repository merge
+settings allow. Squash and rebase merging also remain disabled in those
+settings, as shown under [merging to main](#merging-to-main).
+
+#### Merge under the ruleset
+
+Pull request #18 was the first merge under the active ruleset. On
+2026-12-14 at 14:41 UTC it merged as `04a6120`, a regular merge commit that
+GitHub committed and signed. The [merge commit] API reported it as verified
+with reason `valid`. Its parents are `0a4b864`, the head of `main` when the
+pull request merged, and `3cb3ee4`, the pull request head, so the merge
+preserved the branch commit. The [commits API] reported `3cb3ee4` as
+verified with reason `valid` as well. The pull request was up to date with
+`main`, because its base was `0a4b864`.
+
+| Commit | `quality` | `workflow-analyzers` |
+| --- | --- | --- |
+| `3cb3ee4`, head of pull request #18 | Passed, [run 49311762737] | Passed, [run 49311761865] |
+| `04a6120`, the merge of #18 | Passed, [run 49311972356] | Passed, [run 49311972378] |
+
+The [check runs of the pull request #18 head] and the
+[check runs of the #18 merge commit] reported both checks from the
+`github-actions` app, ID 15368, the source that the ruleset requires.
+
+#### Enforcement not tested
+
+The successful merge shows that a signed pull request with passing checks
+can use a regular merge under the ruleset. No change was made to test that
+the ruleset rejects anything. The [governance baseline] allows such tests
+only on authorized disposable refs or in a sandbox repository, never on
+`main`, and none was authorized. The following remain unverified and rest on
+the saved and effective rule configuration only:
+
+- A direct push to `main` is rejected.
+- A push of an unsigned commit is rejected.
+- A pull request with a missing or failing required check cannot merge.
+- A pull request that is behind `main` cannot merge.
+- A pull request with an unresolved review conversation cannot merge.
+- A force push to `main` and deletion of `main` are rejected.
+- The commits of a Dependabot pull request are signed and can merge under
+  the ruleset.
+- The effect of `require_extra_approval_for_unattributed_changes`.
+
+Change the ruleset only with maintainer approval, and record the date, the
+change, and the evidence here.
 
 ### Commit signatures
 
@@ -94,6 +159,10 @@ On 2026-12-14, the [commits API] reported the initial commit `074e69a`, the
 only commit on `main`, as verified with reason `valid`. It was committed by
 GitHub and carries a PGP signature. Commit `e231b61` of pull request #11 was
 also reported as verified.
+
+After the merge of pull request #18, the [commits API] listed 19 commits on
+`main`, from `074e69a` to `04a6120`, and reported every one as verified with
+reason `valid`.
 
 ## Actions and dependency security
 
@@ -135,8 +204,8 @@ approval, and record the date and the result here. The unauthenticated
 Dependabot settings APIs require authentication. A missing API property
 does not show that a feature is disabled.
 
-CodeQL is not a required status check, and the `main` ruleset in #9 does
-not require it at this stage. When the repository gains code in another
+CodeQL is not a required status check, and the [`main` ruleset](#ruleset)
+does not require it at this stage. When the repository gains code in another
 language, confirm that default setup analyzes it.
 
 The audit left these items unverified:
@@ -157,7 +226,7 @@ the GitHub Actions app:
 | `Quality` | `quality` | `github-actions` | 15368 |
 | `Workflow analyzers` | `workflow-analyzers` | `github-actions` | 15368 |
 
-The `main` ruleset in #9 will require these names from this source.
+The [`main` ruleset](#ruleset) requires these names from this source.
 
 | Event | Commit | `quality` | `workflow-analyzers` |
 | --- | --- | --- | --- |
@@ -204,6 +273,14 @@ material.
 [ruleset inventory including organization rules]: https://api.github.com/repos/OpenTLV/opentlv-testlab/rulesets?includes_parents=true
 [effective rules for main]: https://api.github.com/repos/OpenTLV/opentlv-testlab/rules/branches/main
 [branch API]: https://api.github.com/repos/OpenTLV/opentlv-testlab/branches/main
+[main ruleset]: https://api.github.com/repos/OpenTLV/opentlv-testlab/rulesets/29479260
+[merge commit]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits/04a6120aeb35dbc3b2701ffde7e6c0d7bd338dc8
+[check runs of the pull request #18 head]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits/3cb3ee497650e581aede4ce96d5f1c6c806f5ca1/check-runs
+[check runs of the #18 merge commit]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits/04a6120aeb35dbc3b2701ffde7e6c0d7bd338dc8/check-runs
+[run 49311762737]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49311762737
+[run 49311761865]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49311761865
+[run 49311972356]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49311972356
+[run 49311972378]: https://github.com/OpenTLV/opentlv-testlab/actions/runs/49311972378
 [commits API]: https://api.github.com/repos/OpenTLV/opentlv-testlab/commits?sha=main
 [workflows]: https://api.github.com/repos/OpenTLV/opentlv-testlab/actions/workflows
 [private vulnerability reporting]: https://api.github.com/repos/OpenTLV/opentlv-testlab/private-vulnerability-reporting
