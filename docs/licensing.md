@@ -49,15 +49,18 @@ SPDX-License-Identifier: MIT
 ## Files without comment syntax
 
 JSON has no comment syntax, so JSON files cannot carry a header. Binary
-files, such as TLV-encoded samples, cannot carry one either. Every file in
-the repository currently carries a header, so there is no `REUSE.toml`.
+files, such as TLV-encoded samples, cannot carry one either. `REUSE.toml`
+covers such files, such as the `.pymarkdown` configuration, and files that a
+tool regenerates completely, such as the uv-generated `requirements-*.txt`
+locks. It lists each file by its exact path.
 
-For a new file without comment syntax, either add a `<file>.license`
-sidecar that contains the SPDX tags, or add a `REUSE.toml` annotation that
-lists the file by its exact path and names its actual holders. Do not add
-glob patterns to `REUSE.toml`. A pattern would attribute files to the
-listed holders before anyone has written them, and new files without
-metadata would pass the check.
+For a new file without comment syntax, either add its exact path to a
+`REUSE.toml` annotation that names its actual holders, or add a
+`<file>.license` sidecar that contains the SPDX tags. Do not add glob
+patterns to `REUSE.toml`. A pattern would attribute files to the listed
+holders before anyone has written them, and new files without metadata
+would pass the check. When someone else substantially changes a listed
+file, move the path to its own annotation that lists every holder.
 
 The REUSE Specification exempts `LICENSE`, the texts under `LICENSES/`,
 `REUSE.toml`, and `.license` sidecars. Files that Git ignores are not
@@ -89,12 +92,17 @@ above.
 
 ## Checking the metadata
 
-Run `reuse lint` from the repository root as described in the
-[development guide](development.md#check-the-licensing-metadata). The check
-fails when a file lacks copyright or license information, when a license
-identifier is invalid or has no text in `LICENSES/`, or when a license text
-in `LICENSES/` is unused. It also checks untracked files that Git does not
-ignore.
+The `reuse` hook runs `reuse lint` on every commit, as described in the
+[development guide](development.md#run-the-local-checks). To run it alone:
+
+```sh
+pre-commit run reuse --all-files
+```
+
+The check fails when a file lacks copyright or license information, when a
+license identifier is invalid or has no text in `LICENSES/`, or when a
+license text in `LICENSES/` is unused. It also checks untracked files that
+Git does not ignore.
 
 [REUSE Specification 3.3]: https://reuse.software/spec-3.3/
 [licensing policy]: https://github.com/OpenTLV/.github/blob/main/docs/licensing.md
