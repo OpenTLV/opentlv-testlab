@@ -1,0 +1,94 @@
+# SPDX-FileCopyrightText: 2026 Marek Cingel
+# SPDX-License-Identifier: MIT
+
+name: Fixed TLV conformance
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  fixed-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Record build provenance
+        run: |
+          mkdir -p build
+          cp pins.json build/pins.json
+          {
+            git rev-parse HEAD
+            echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+            cmake --version
+            "$CC" --version
+            "$CXX" --version
+          } > build/provenance.txt
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Fetch pinned checkouts and install Probe
+        run: |
+          for dep in probe corpus; do
+            dir="build/deps/opentlv-$dep"
+            git clone --no-checkout "https://github.com/OpenTLV/opentlv-$dep.git" "$dir"
+            git -C "$dir" switch --detach "$(jq -er --arg dep "$dep" '.[$dep].commit' pins.json)"
+            echo "$dep $(git -C "$dir" rev-parse HEAD)" >> build/provenance.txt
+          done
+          python -m venv build/probe-venv
+          . build/probe-venv/bin/activate
+          python -m pip install --require-hashes --only-binary=:all: -r build/deps/opentlv-probe/requirements-test.txt
+          python -m pip install --no-deps --no-build-isolation ./build/deps/opentlv-probe
+          python -m pip check
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
+      - name: Verify integration pins and build the native adapter
+        run: |
+          probe_package=$(python -I -c 'import os, opentlv_probe; print(os.path.dirname(opentlv_probe.__file__))')
+          cmake -D PROBE_DIR=build/deps/opentlv-probe -D CORPUS_DIR=build/deps/opentlv-corpus \
+            -D PROBE_PACKAGE_DIR="$probe_package" -P cmake/check-pins.cmake
+          cmake -S . -B build/adapter -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/adapter --config Release
+      - name: Run the active conformance selection
+        id: probe
+        run: |
+          trap 'echo "$?" > build/probe-exit.txt' EXIT
+          opentlv-probe run --corpus build/deps/opentlv-corpus --report build/fixed-report.json -- \
+            build/adapter/opentlv-adapter
+      - name: Record the pinned selection
+        if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
+        run: opentlv-probe select --corpus build/deps/opentlv-corpus > build/fixed-selection.tsv
+      - name: Validate report evidence
+        if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
+        run: python tests/fixed_evidence.py
+      - name: Retain available evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: fixed-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            build/pins.json
+            build/provenance.txt
+            build/probe-exit.txt
+            build/fixed-report.json
+            build/fixed-selection.tsv

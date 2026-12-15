@@ -7,9 +7,8 @@ SPDX-License-Identifier: MIT
 
 This document describes the GitHub Actions workflows of OpenTLV TestLab,
 what each one checks, how their security is restricted, and how to
-reproduce them locally. The workflows check only the repository's own
-files. No workflow builds, tests, benchmarks, or publishes anything,
-because TestLab has no implementation yet.
+reproduce them locally. The Fixed TLV job builds the native adapter and
+runs Probe against the pinned Corpus.
 
 ## Workflows
 
@@ -17,8 +16,9 @@ because TestLab has no implementation yet.
 | --- | --- | --- | --- | --- |
 | Quality | `.github/workflows/quality.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `quality` | Installs the hash-locked contributor tools, runs `pip check`, and runs every pre-commit hook on all files |
 | Workflow analyzers | `.github/workflows/workflow-analyzers.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `workflow-analyzers` | Checks every workflow with actionlint, and every workflow and the Dependabot configuration with zizmor |
+| Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `fixed-e2e` | Builds the adapter, runs Probe, validates and retains evidence |
 
-Both jobs run on GitHub-hosted Ubuntu 24.04 x86-64 runners with CPython
+All three jobs run on GitHub-hosted Ubuntu 24.04 x86-64 runners with CPython
 3.11, the oldest release that the contributor tools support. A pull request
 run checks the merge commit of the pull request with `main`. A push run
 checks the resulting commit on `main`. To check a branch on demand, use
@@ -29,6 +29,48 @@ checks the resulting commit on `main`. To check a branch on demand, use
 locally passes in CI. `workflow-analyzers` runs alongside it and covers the
 workflow files, which no pre-commit hook checks for GitHub Actions
 semantics.
+
+### Fixed TLV conformance
+
+`fixed-e2e` uses GCC and G++ 13 and the
+[clean-checkout build](dependencies.md#build-from-a-clean-checkout).
+It checks the Probe and Corpus commits and installed Probe contracts,
+verifies the OpenTLV archive during configuration, then invokes the
+[documented Probe command](fixed-execution.md) on the default active
+conformance selection.
+
+**Job outcome.** The Probe step returns the CLI exit status. A mismatch
+(3), execution failure or zero judged checks (1), or CLI error (2) fails
+the job. Report verification and evidence upload also run after a failure.
+A missing report after a successful run, invalid evidence, or an upload
+error fails the job in its own step.
+
+**Evidence.** Open the run summary and download
+`fixed-e2e-<run ID>-<attempt>`. The artifact contains the available files
+from the following table. A setup failure can leave only build provenance.
+
+| File | Contents |
+| --- | --- |
+| `pins.json`, `provenance.txt` | Dependency pins, TestLab commit, run attempt URL, compiler and CMake versions, checked-out dependency commits |
+| `probe-exit.txt` | Process exit status of the direct Probe invocation |
+| `fixed-report.json` | Original report bytes, including session diagnostics, per-check observations, support, counts and reproduction command |
+| `fixed-selection.tsv` | Check IDs, definition digests and lifecycle states printed by the pinned Probe CLI |
+
+The [evidence check](../tests/fixed_evidence.py) validates the report
+identity and schema, protocol records, revisions, command, Corpus file
+hashes and selection. It checks that unsupported results are accounted
+for separately and that a successful execution has judged observations.
+Probe supplies every verdict.
+
+Local validation of the workflow's Probe and evidence steps with GCC 15.2
+and Python 3.14 judged all 18 active checks. All passed, with zero
+unsupported and exit code 0. Verification of a GitHub-hosted run and its
+downloaded artifact is pending.
+
+**Merge gating.** The initial rollout proposes `fixed-e2e` as a visible,
+non-required check pending triage and maintainer approval. The documented
+`main` ruleset requires `quality` and `workflow-analyzers`.
+See the [governance record](governance.md#ruleset).
 
 ### Quality
 
@@ -186,14 +228,14 @@ workflow file, and it is not a required check; see the
 | --- | --- |
 | Token permissions | `contents: read` at the workflow level; no job requests more. The repository default is also read-only |
 | Checkout credentials | `persist-credentials: false`, so later steps cannot use the token |
-| Checked-out commit | `ref: ${{ github.sha }}`, the exact commit of the run |
+| TestLab commit | `ref: ${{ github.sha }}`, the exact commit of the run |
 | Action pins | Every action pinned to a full commit SHA, with the release tag in a comment; see [action pins](#action-pins) |
-| Allowed actions | Only `actions/checkout` and `actions/setup-python`, which the repository's allowed actions policy must permit; see the [governance record](governance.md#actions-and-dependency-security) |
+| Allowed actions | The workflows use `actions/checkout`, `actions/setup-python` and `actions/upload-artifact`. The repository policy must permit their pins |
 | Triggers | `pull_request` runs contributor code without secrets and with a read-only token, including from forks; `pull_request_target` and `workflow_run` are not used |
 | Fork pull requests | Workflows from external contributors run only after a maintainer approves them |
 | Secrets | No workflow uses a secret. The online zizmor step uses only the read-only `GITHUB_TOKEN`, on pushes to `main` |
 | Downloads | The contributor tools and zizmor are installed by hash and binary-only. actionlint is checked against a pinned SHA-256 hash before it runs |
-| Timeouts | Ten minutes per job |
+| Timeouts | Fifteen minutes for `fixed-e2e`, ten minutes each for `quality` and `workflow-analyzers` |
 | Concurrency | A new push to a pull request cancels its older runs. Pushes to `main` and manual runs keep their own runs |
 | Runners and caches | GitHub-hosted ephemeral runners with no dependency cache |
 
@@ -206,9 +248,10 @@ token with write access to a job that runs pull request code.
 | --- | --- | --- |
 | `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `actions/setup-python` | v7.1.0 | `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` |
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 
-On 2026-12-14, `git ls-remote` showed that each release tag points to the
-listed commit, and both were the latest releases. Dependabot proposes
+`git ls-remote` verified the checkout and setup-python tags on 2026-12-14
+and the upload-artifact tag on 2026-12-15. Dependabot proposes
 action updates monthly; see [Dependabot updates](development.md#dependabot-updates).
 To update an action, by hand or in a Dependabot pull request, review its
 release notes, verify that the new tag resolves to the commit you pin, then
@@ -236,7 +279,7 @@ git ls-remote https://github.com/actions/checkout refs/tags/v7.0.1
   workflow changes in the pull request diff.
 - The online zizmor audits run only on pushes to `main`, so an impostor
   commit or a mismatched version comment is reported only after merging.
-- No full CI, release workflow, or publication credentials exist yet; see
+- Release workflows and publication credentials are deferred; see
   [deferred release work](governance.md#deferred-release-work).
 
 [actionlint]: https://github.com/rhysd/actionlint

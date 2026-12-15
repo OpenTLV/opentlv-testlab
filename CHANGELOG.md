@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added the hosted `fixed-e2e` check for the pinned native build and Fixed TLV conformance run. It preserves Probe's exit status, validates the report, and uploads available evidence on success or failure. (#23)
 - Documented and ran the pinned Fixed TLV conformance selection through the Probe CLI. OpenTLV passed all 18 active checks, with zero unsupported. Added instructions to verify the saved report and reproduce the run. (#26)
 - Added the native OpenTLV Fixed edition 1 decode adapter for Probe protocol version 1 and validated its observations against the pinned wire schemas and example transcripts. (#24)
 - Pinned OpenTLV 0.2.0, Probe `ee3fd56` with its protocol and report contracts, and Corpus snapshot `07e8541`. Added compatibility checks and a C++17/CMake build that verifies the OpenTLV archive and records the library and adapter revisions. (#25)

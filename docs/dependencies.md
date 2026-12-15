@@ -237,8 +237,8 @@ request:
 
 ## Limitations
 
-- No hosted job runs the compatibility check or the build yet. The
-  integration job of [#23] adds them.
+- The [hosted build](ci.md#fixed-tlv-conformance) checks the pins and
+  builds on the Ubuntu reference platform.
 - The compatibility check covers build inputs. The
   [local report validation](fixed-execution.md#verify-the-report) uses
   the verified schema from the Probe checkout.

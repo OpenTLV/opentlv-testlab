@@ -18,8 +18,9 @@ library with CMake and verifies the
 [integration dependency pins](docs/dependencies.md) against the Probe and
 Corpus checkouts, installed Probe contracts, and OpenTLV source archive.
 The [local Fixed TLV execution](docs/fixed-execution.md) judged all 18
-active checks in the pinned snapshot. Hosted integration is tracked in
-[#23]. The [development readiness](docs/governance.md#development-readiness) record
+active checks in the pinned snapshot. The [hosted job](docs/ci.md#fixed-tlv-conformance)
+runs the same command and retains its evidence. The
+[development readiness](docs/governance.md#development-readiness) record
 lists the bootstrap evidence, the deferred release work, and the known
 limitations.
 
@@ -103,7 +104,9 @@ unresolved.
 
 ### Hosted integration and evidence
 
-[#23] verifies the integration in a hosted end-to-end job.
+The [`fixed-e2e` workflow](.github/workflows/fixed-e2e.yml) implements the
+hosted check for [#23]. Its [CI documentation](docs/ci.md#fixed-tlv-conformance)
+describes the artifact contents and merge policy.
 
 - **Outcome.** Any nonzero Probe exit code fails the job. Failures are not
   masked, and existing required checks are not weakened.
