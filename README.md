@@ -7,12 +7,9 @@ SPDX-License-Identifier: MIT
 
 OpenTLV TestLab is the integration repository that connects concrete
 TLV implementations to [OpenTLV Probe], the generic test runner for the
-[OpenTLV Corpus]. TestLab will hold the adapters for those implementations,
-the pinned versions of Probe, the Corpus, and each implementation, the test
-execution configurations, the hosted integration jobs, and the evidence they
-produce. TestLab will not be a second runner. Probe loads the Corpus, runs
-the adapters, evaluates their observations, and writes the report; TestLab
-will contain no runner, Corpus loader, or evaluator of its own.
+[OpenTLV Corpus]. TestLab supplies the native OpenTLV adapter, the dependency
+pins, and the command for the Fixed TLV execution. Probe loads the Corpus,
+runs the adapter, evaluates its observations, and writes the report.
 
 ## Status
 
@@ -20,18 +17,15 @@ TestLab builds a native JSON Lines adapter against the pinned OpenTLV
 library with CMake and verifies the
 [integration dependency pins](docs/dependencies.md) against the Probe and
 Corpus checkouts, installed Probe contracts, and OpenTLV source archive.
-The test execution configuration and integration job are planned. The
-[development readiness](docs/governance.md#development-readiness) record
+The [local Fixed TLV execution](docs/fixed-execution.md) judged all 18
+active checks in the pinned snapshot. Hosted integration is tracked in
+[#23]. The [development readiness](docs/governance.md#development-readiness) record
 lists the bootstrap evidence, the deferred release work, and the known
 limitations.
 
-The design below was approved in [#21]. Its first goal is to run
-[Fixed TLV edition 1] conformance
-cases through the Probe command-line interface against the OpenTLV
-library as the only implementation. The child issues of [#21] track
-each part. The execution needs a reviewed snapshot of active Fixed cases
-from [Corpus #29] and the minimal Probe command-line interface, with its
-published protocol and report contracts, from [Probe #16].
+The design approved in [#21] uses OpenTLV as the sole implementation for
+[Fixed TLV edition 1]. The execution uses the reviewed snapshot from
+[Corpus #29] and the CLI, protocol and report contracts from [Probe #16].
 
 ## Responsibilities
 
@@ -41,7 +35,7 @@ published protocol and report contracts, from [Probe #16].
 | [OpenTLV Probe] | Offline loading and validation of a pinned Corpus snapshot; lifecycle selection; digest verification; the versioned JSON Lines adapter protocol; bounded adapter execution; generic evaluation; the versioned report schema; the exit code | Case data, expectations, domain-specific logic, concrete library adapters |
 | [OpenTLV Corpus] | Reviewed test cases, normative domain contracts, the case contract and schemas, identities, lifecycle, and the definition digest | Execution, protocols, comparison code, reports, adapters |
 
-## Planned first test execution
+## First Fixed TLV execution
 
 ### Native adapter
 
@@ -91,16 +85,11 @@ the adapter records its own revision.
 
 ### Test execution
 
-[#26] configures the test execution. From a clean checkout, a contributor
-builds the adapter and runs the pinned Probe command-line interface on the
-normative Fixed cases, with Probe's default selection of active cases. The
-exact command and the pins are recorded, so the execution can be
-reproduced.
-
-The first successful execution must judge at least one check with the real
-library. It covers the initial accepted and rejected cases, including empty
-input, repeated tags, byte-order variants, and truncation. TestLab keeps the
-Probe exit code unchanged:
+The [execution record](docs/fixed-execution.md) gives the direct Probe
+command, the revisions used for [#26], and the steps to verify the report.
+OpenTLV accepted 11 inputs, including empty input, repeated tags, and
+mixed byte orders. It rejected seven truncated inputs. Probe reported 18
+passes and zero unsupported checks. The command returns Probe's exit code.
 
 | Exit code | Meaning |
 | --- | --- |

@@ -1,0 +1,97 @@
+<!--
+SPDX-FileCopyrightText: 2026 Marek Cingel
+SPDX-License-Identifier: MIT
+-->
+
+# Run the Fixed TLV edition 1 conformance checks
+
+Follow the [clean-checkout build](dependencies.md#build-from-a-clean-checkout)
+through the pin check and native build. From the TestLab root, with the
+Probe environment active, run this command directly. A multi-configuration
+build on Windows uses `build/adapter/Release/opentlv-adapter.exe` after
+`--`.
+
+```sh
+opentlv-probe run --corpus build/deps/opentlv-corpus --report build/fixed-report.json -- build/adapter/opentlv-adapter
+```
+
+Probe defaults to the conformance collection and all its active cases.
+The pinned snapshot contains only Fixed edition 1 cases in that collection.
+Probe writes the JSON report to the named file, prints its summary to
+stderr, and returns its own exit code. Keep the report as written, including
+on a nonzero exit when a report is available. Use a fresh output path or
+build directory for each run whose evidence you want to keep.
+
+## Verify the report
+
+Use the same pinned Probe environment and checkouts. The following commands
+validate the saved file against the Draft 2020-12 schema verified by the pin
+check. They also compare every reported check ID, definition digest and
+lifecycle state with the selection printed by Probe.
+
+```sh
+opentlv-probe select --corpus build/deps/opentlv-corpus > build/fixed-selection.tsv
+python - <<'PY'
+import json
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
+
+report = json.loads(Path("build/fixed-report.json").read_bytes())
+schema = Path("build/deps/opentlv-probe/src/opentlv_probe/report/schemas/report-1.schema.json")
+Draft202012Validator(json.loads(schema.read_bytes())).validate(report)
+
+implementation, = report["implementations"]
+checks = implementation["checks"]
+reported = [(c["check_id"], c["digest"], c["state"]) for c in checks]
+selected = Path("build/fixed-selection.tsv").read_text(encoding="utf-8").splitlines()
+if ["\t".join(row) for row in reported] != selected:
+    raise SystemExit("Report and pinned Probe selection differ")
+
+print(implementation["adapter"], implementation["implementation"])
+print(report["reproduction"], report["selection"], report["corpus"]["files"])
+print(implementation["counts"], report["ci"])
+for check in checks:
+    print(check["check_id"], check["verdict"], check["support"], check["response"],
+          "undeclared_limit", check["undeclared_limit"])
+PY
+```
+
+Keep the [dependency pins](../pins.json) with the report. They identify
+the Probe and Corpus commits. The handshake records the adapter and
+OpenTLV revisions. The report also records the CLI arguments, Python and
+dependency versions, Corpus registry and lifecycle file hashes, negotiated
+protocol and effective session controls.
+
+## Observed execution
+
+The clean TestLab checkout was `2ad78c6dcf3ce5dc9ef94a480359af4fb5d7ca66`
+(`opentlv-adapter` version `0.1.0-dev`). It used OpenTLV 0.2.0 at
+`63cde84f5b7f7f45785e29eff58e30c5bb7caf4c`, Probe `0.1.0.dev0` at
+`ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb`, and Corpus at
+`07e8541618ca216a83d4c7d995eadf5e58291cbb`. The Release build used GCC
+15.2.0 on Linux. Probe ran with Python 3.14.4 and jsonschema 4.26.0,
+negotiated protocol 1 and wrote report schema `urn:opentlv:probe:schema:report:1`.
+The SHA-256 of this run's report was
+`50eded10bc6d326e430ee6120069156e04fb7c2bc3a9ec85212df32fe8d32d96`.
+The report includes the absolute Corpus path, so its file hash can differ
+between checkouts.
+
+Probe selected, attempted, judged and passed all 18 checks, from
+`fixed.flat.000001/decode` through `fixed.flat.000018/decode`. The session
+completed with CI result `success` and exit code 0.
+
+| Checks (case ID suffix) | Adapter observations |
+| --- | --- |
+| 000001–000007 | Accepted empty input, single and multiple elements, repeated tags in input order, empty values and a zero tag. |
+| 000008–000011 | Accepted mixed tag and length byte orders and wide fields. Both mixed-order cases returned tag `1234` and value `aabbcc`. |
+| 000012–000015 | Rejected two truncated tags and two truncated lengths. Probe recorded an exact reason match for each. |
+| 000016–000018 | Rejected three truncated values with reason `truncated.value`. Probe recorded three exact matches. |
+
+The handshake declared all Fixed flat configurations, strict sequence
+decode and the `native-input-size` limit. Probe reported zero
+`unsupported`, `undeclared_limit` and `support_conflict`. For a run that
+does report an unsupported check, inspect its `support`, `execution` and
+`response` alongside the handshake limits. The `unsupported` verdict has
+its own count outside `judged` and `pass`. Probe sets `undeclared_limit`
+when the adapter reports a limit absent from its declaration.
