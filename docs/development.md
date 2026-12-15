@@ -13,8 +13,8 @@ pull requests, labels, and changelog entries for every OpenTLV repository.
 The repository does not contain any TestLab implementation yet, so there is
 nothing to build or run. Python is needed only to run the pinned contributor
 tools. The tools are not dependencies of TestLab, and they do not select its
-implementation language. Tooling for the runner, adapters, and benchmarks is
-added together with that implementation.
+implementation language. Tooling for the native adapter and its
+integration with OpenTLV Probe is added together with that implementation.
 
 ## Prerequisites
 
