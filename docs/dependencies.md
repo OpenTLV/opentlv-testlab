@@ -183,8 +183,8 @@ whole procedure leaves the checkout clean.
    `build/adapter/generated/build-info.hpp`, and the `opentlv-adapter`
    executable.
 
-[#26] adds the Probe command that runs the adapter on the pinned Corpus
-snapshot.
+Continue with the [Fixed TLV execution](fixed-execution.md) to run the
+adapter on the pinned Corpus snapshot and inspect the resulting report.
 
 ## Check the adapter
 
@@ -239,9 +239,9 @@ request:
 
 - No hosted job runs the compatibility check or the build yet. The
   integration job of [#23] adds them.
-- The check verifies revisions, digests, and identities. It does not run
-  Probe or validate a report; [#23] validates the report against the
-  pinned schema.
+- The compatibility check covers build inputs. The
+  [local report validation](fixed-execution.md#verify-the-report) uses
+  the verified schema from the Probe checkout.
 - The Python interpreter, `pip`, and `venv` come from the contributor's
   system. Probe's lock is the file at the pinned Probe revision, not a
   TestLab file.
@@ -252,7 +252,6 @@ request:
   TestLab does not check that two builds are identical.
 
 [#23]: https://github.com/OpenTLV/opentlv-testlab/issues/23
-[#26]: https://github.com/OpenTLV/opentlv-testlab/issues/26
 [Corpus #29]: https://github.com/OpenTLV/opentlv-corpus/issues/29
 [Probe #16]: https://github.com/OpenTLV/opentlv-probe/issues/16
 [OpenTLV]: https://github.com/OpenTLV/opentlv
