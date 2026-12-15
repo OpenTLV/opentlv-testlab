@@ -10,11 +10,10 @@ checks and a ready pull request. It applies only to OpenTLV/opentlv-testlab.
 The shared [contribution guidelines] define branch names, commit messages,
 pull requests, labels, and changelog entries for every OpenTLV repository.
 
-The repository does not contain any TestLab implementation yet, so there is
-nothing to build or run. Python is needed only to run the pinned contributor
-tools. The tools are not dependencies of TestLab, and they do not select its
-implementation language. Tooling for the native adapter and its
-integration with OpenTLV Probe is added together with that implementation.
+The [integration dependencies guide](dependencies.md) describes how to
+build the pinned OpenTLV library with CMake, check the Probe and Corpus
+revisions, and install the Probe CLI in a dedicated Python environment.
+The Python environment below runs the contributor tools.
 
 ## Prerequisites
 
@@ -295,8 +294,10 @@ ecosystems:
 | GitHub Actions | Action pins in `.github/workflows` | Monthly, releases at least seven days old | One `github-actions` group |
 | pip | `requirements-dev.in`, `requirements-dev.txt`, `requirements-lock.in`, `requirements-lock.txt`, and `requirements-actions.txt` | Monthly, releases at least seven days old | One `python-tools` group |
 
-These are the only dependency manifests in the repository. Dependabot
-security updates are a repository setting, not part of this file. The
+These are the only dependency manifests that Dependabot updates. The
+integration pins in `pins.json` are updated by hand, as described in
+[update a pin](dependencies.md#update-a-pin). Dependabot security updates
+are a repository setting, not part of this file. The
 actionlint release in the workflow analyzers is not covered; update it as
 described in [updating the analyzers](ci.md#updating-the-analyzers).
 
