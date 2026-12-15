@@ -17,16 +17,18 @@ TestLab builds a native JSON Lines adapter against the pinned OpenTLV
 library with CMake and verifies the
 [integration dependency pins](docs/dependencies.md) against the Probe and
 Corpus checkouts, installed Probe contracts, and OpenTLV source archive.
-The [local Fixed TLV execution](docs/fixed-execution.md) judged all 18
-active checks in the pinned snapshot. The [hosted job](docs/ci.md#fixed-tlv-conformance)
-runs the same command and retains its evidence. The
+The [local execution](docs/fixed-execution.md#complete-dataset-local-execution)
+passed all 282 active Fixed TLV decode checks. OpenTLV accepted 268 inputs
+and rejected 14 with the expected truncation reasons. The
+[hosted job](docs/ci.md#fixed-tlv-conformance) runs the same command and
+retains its evidence. The
 [development readiness](docs/governance.md#development-readiness) record
 lists the bootstrap evidence, the deferred release work, and the known
 limitations.
 
 The design approved in [#21] uses OpenTLV as the sole implementation for
 [Fixed TLV edition 1]. The execution uses the reviewed snapshot from
-[Corpus #29] and the CLI, protocol and report contracts from [Probe #16].
+[Corpus #30] and the CLI, protocol and report contracts from [Probe #16].
 
 ## Responsibilities
 
@@ -79,18 +81,16 @@ the adapter records its own revision.
   revisions could invalidate an otherwise correct integration, so the
   compatibility check verifies the digest and identity of every contract
   file and reports any unexpected one.
-- **Corpus.** Commit `07e8541`, the reviewed initial snapshot of 18 active
-  Fixed edition 1 cases.
+- **Corpus.** Commit `9979244`, the audited Fixed edition 1 dataset covering
+  all 256 tag and length configuration spellings.
 - **OpenTLV library.** Release 0.2.0, as its source archive with a pinned
   SHA-256 digest.
 
 ### Test execution
 
 The [execution record](docs/fixed-execution.md) gives the direct Probe
-command, the revisions used for [#26], and the steps to verify the report.
-OpenTLV accepted 11 inputs, including empty input, repeated tags, and
-mixed byte orders. It rejected seven truncated inputs. Probe reported 18
-passes and zero unsupported checks. The command returns Probe's exit code.
+command, the revisions tested, and the steps to verify the report.
+The command returns Probe's exit code.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -195,8 +195,7 @@ carries SPDX copyright and license metadata, as described in
 [#21]: https://github.com/OpenTLV/opentlv-testlab/issues/21
 [#23]: https://github.com/OpenTLV/opentlv-testlab/issues/23
 [#25]: https://github.com/OpenTLV/opentlv-testlab/issues/25
-[#26]: https://github.com/OpenTLV/opentlv-testlab/issues/26
-[Corpus #29]: https://github.com/OpenTLV/opentlv-corpus/issues/29
+[Corpus #30]: https://github.com/OpenTLV/opentlv-corpus/issues/30
 [Probe #16]: https://github.com/OpenTLV/opentlv-probe/issues/16
 [OpenTLV Probe]: https://github.com/OpenTLV/opentlv-probe
 [OpenTLV Corpus]: https://github.com/OpenTLV/opentlv-corpus

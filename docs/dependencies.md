@@ -61,16 +61,15 @@ adapter contains no Python, and TestLab adds no Python test framework.
 | --- | --- | --- |
 | [OpenTLV] | Version `0.2.0`, signed tag `v0.2.0`, commit `63cde84f5b7f7f45785e29eff58e30c5bb7caf4c`; source archive `opentlv-0.2.0-source.tar.gz` with SHA-256 `269747c15f694d8d5150bea1ac5c12ac25d1e98317f52f9a2eea2070c0db4f28` | The [v0.2.0 release][opentlv release]; the digest matches its `SHA256SUMS` |
 | [OpenTLV Probe] | Commit `ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb`, package version `0.1.0.dev0`, protocol version `1` | The [integration pins for TestLab][probe handoff] of [Probe #16] |
-| [OpenTLV Corpus] | Commit `07e8541618ca216a83d4c7d995eadf5e58291cbb`, registry schema `urn:opentlv:corpus:schema:registry:1`, standard `urn:opentlv:corpus:standard:fixed:1` | The [initial snapshot][corpus snapshot] of [Corpus #29] |
+| [OpenTLV Corpus] | Commit `9979244b61c6ee5d2e6c5c00ad4c82c651b00d6d`, registry schema `urn:opentlv:corpus:schema:registry:1`, standard `urn:opentlv:corpus:standard:fixed:1` | The [Fixed edition 1 coverage audit][corpus audit] for [Corpus #30] |
 
 - **OpenTLV.** The release workflow of OpenTLV signs the tag, publishes the
   archive with its `SHA256SUMS`, and records a build provenance attestation
   for it. [Verify a downloaded release][opentlv verify] describes how to
   check the archive, the tag signature, and the attestation independently.
-- **Corpus.** The snapshot has 18 active conformance cases,
-  `fixed.flat.000001` through `fixed.flat.000018`, with the checks
-  `fixed.flat.000001/decode` through `fixed.flat.000018/decode`. No Corpus
-  release contains it, so the pin is the full commit SHA.
+- **Corpus.** The snapshot has 282 active conformance cases,
+  `fixed.flat.000001` through `fixed.flat.000282`, each with one decode
+  check. The dataset specifies 268 accepted inputs and 14 rejected inputs.
 
 ### Probe contracts
 
@@ -139,7 +138,7 @@ whole procedure leaves the checkout clean.
    git clone --no-checkout https://github.com/OpenTLV/opentlv-probe.git build/deps/opentlv-probe
    git -C build/deps/opentlv-probe switch --detach ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb
    git clone --no-checkout https://github.com/OpenTLV/opentlv-corpus.git build/deps/opentlv-corpus
-   git -C build/deps/opentlv-corpus switch --detach 07e8541618ca216a83d4c7d995eadf5e58291cbb
+   git -C build/deps/opentlv-corpus switch --detach 9979244b61c6ee5d2e6c5c00ad4c82c651b00d6d
    ```
 
 2. Install Probe into its own virtual environment, separate from the
@@ -252,7 +251,7 @@ request:
   TestLab does not check that two builds are identical.
 
 [#23]: https://github.com/OpenTLV/opentlv-testlab/issues/23
-[Corpus #29]: https://github.com/OpenTLV/opentlv-corpus/issues/29
+[Corpus #30]: https://github.com/OpenTLV/opentlv-corpus/issues/30
 [Probe #16]: https://github.com/OpenTLV/opentlv-probe/issues/16
 [OpenTLV]: https://github.com/OpenTLV/opentlv
 [OpenTLV Probe]: https://github.com/OpenTLV/opentlv-probe
@@ -264,4 +263,4 @@ request:
 [wire]: https://github.com/OpenTLV/opentlv-probe/blob/ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb/docs/adapter-protocol.md
 [report]: https://github.com/OpenTLV/opentlv-probe/blob/ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb/docs/report.md
 [records]: https://github.com/OpenTLV/opentlv-probe/blob/ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb/docs/adapter-protocol.md#records
-[corpus snapshot]: https://github.com/OpenTLV/opentlv-corpus/blob/2877ad16ec1a271397b8ebf5054cd77b0bf31f85/docs/fixed-coverage.md#initial-snapshot
+[corpus audit]: https://github.com/OpenTLV/opentlv-corpus/blob/2a3b34943aead9cfad308ad57165eabb5e4104de/docs/fixed-coverage.md#final-dataset
