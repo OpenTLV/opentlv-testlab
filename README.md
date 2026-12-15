@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 
 # OpenTLV TestLab
 
-OpenTLV TestLab will be the integration repository that connects concrete
+OpenTLV TestLab is the integration repository that connects concrete
 TLV implementations to [OpenTLV Probe], the generic test runner for the
 [OpenTLV Corpus]. TestLab will hold the adapters for those implementations,
 the pinned versions of Probe, the Corpus, and each implementation, the test
@@ -16,10 +16,11 @@ will contain no runner, Corpus loader, or evaluator of its own.
 
 ## Status
 
-TestLab builds the pinned OpenTLV library with CMake and verifies the
+TestLab builds a native JSON Lines adapter against the pinned OpenTLV
+library with CMake and verifies the
 [integration dependency pins](docs/dependencies.md) against the Probe and
 Corpus checkouts, installed Probe contracts, and OpenTLV source archive.
-The adapter, test execution configuration, and integration job are planned. The
+The test execution configuration and integration job are planned. The
 [development readiness](docs/governance.md#development-readiness) record
 lists the bootstrap evidence, the deferred release work, and the known
 limitations.
@@ -44,28 +45,24 @@ published protocol and report contracts, from [Probe #16].
 
 ### Native adapter
 
-[#24] implements the adapter for the OpenTLV library in C++17. It builds
+The adapter for the OpenTLV library is written in C++17. It builds
 with CMake against the pinned OpenTLV release archive and uses no
 third-party library. [#25] selected this
 [language and build method](docs/dependencies.md#native-language-and-build-method).
 
-- **Protocol.** The adapter will implement the versioned JSON Lines
-  protocol from Probe's published specification, message schemas, and
-  example transcripts, not from Probe's Python implementation. Probe starts
-  it as a separate process. Standard output carries only protocol records;
-  library logging is redirected away from it, and Probe captures bounded
-  diagnostics from standard error.
-- **Operation.** The adapter will perform the strict, flat sequence decode
+- **Protocol.** The adapter implements Probe's version 1 JSON Lines
+  specification. It flushes each record to standard output and writes
+  execution diagnostics to standard error. The pinned OpenTLV reader
+  returns diagnostics through its API and writes nothing to either stream.
+- **Operation.** The adapter performs the strict, flat sequence decode
   of Fixed TLV edition 1 through public OpenTLV APIs only. It supports tag
   and length widths of 1 through 8 octets with independent byte orders,
   including either byte-order spelling of a 1-octet field, empty input,
   repeated tags, lossless hexadecimal tags and values, and validation of the
   complete input.
-- **Handshake.** The adapter declares its own and the implementation's
-  identity and versions, the configurations and requests it supports, and
-  its known implementation limits. It distinguishes "no known limits" from
-  missing information, and it declares no Corpus capability that Fixed
-  edition 1 does not define.
+- **Handshake.** The adapter identifies both builds, declares all Fixed
+  configurations and lists the native input-buffer size limit of this
+  target. Fixed edition 1 has an empty capability list.
 - **Responses.** The adapter returns canonical observations, never
   verdicts. It returns no partial accepted result for a rejected input, and
   it keeps implementation limits and execution faults distinct from format
@@ -156,6 +153,8 @@ unresolved.
 | `CMakeLists.txt`, `cmake/` | Native build, revision metadata, and compatibility checks for integration pins |
 | `docs/` | Contributor documentation and the governance record |
 | `LICENSES/` | License texts referenced by the SPDX metadata |
+| `src/` | Native adapter and JSON record handling |
+| `tests/` | Adapter checks against the pinned Probe wire contracts |
 
 The root holds the repository metadata and configuration. It includes
 `.editorconfig` and `.gitattributes`, which define the
@@ -165,8 +164,7 @@ configuration and hash-locked tool pins of the
 `requirements-actions.txt` pins the
 [workflow analyzer](docs/ci.md#workflow-analyzers) of the hosted checks.
 `pins.json` pins the [integration dependencies](docs/dependencies.md).
-`build/` is an ignored local scratch and build directory. No source or test
-directories exist yet. They are added together with the native adapter.
+`build/` is an ignored local scratch and build directory.
 
 ## Development
 
@@ -204,7 +202,6 @@ carries SPDX copyright and license metadata, as described in
 
 [#21]: https://github.com/OpenTLV/opentlv-testlab/issues/21
 [#23]: https://github.com/OpenTLV/opentlv-testlab/issues/23
-[#24]: https://github.com/OpenTLV/opentlv-testlab/issues/24
 [#25]: https://github.com/OpenTLV/opentlv-testlab/issues/25
 [#26]: https://github.com/OpenTLV/opentlv-testlab/issues/26
 [Corpus #29]: https://github.com/OpenTLV/opentlv-corpus/issues/29

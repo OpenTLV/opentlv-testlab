@@ -27,13 +27,12 @@ add_custom_target(testlab-build-info ALL
   BYPRODUCTS "${build_info}"
   VERBATIM)
 
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
-  add_executable(opentlv-adapter src/main.cpp)
-  set_target_properties(opentlv-adapter PROPERTIES
-    CXX_STANDARD 17 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
-  add_dependencies(opentlv-adapter testlab-build-info)
-  target_include_directories(opentlv-adapter PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
-  target_link_libraries(opentlv-adapter PRIVATE OpenTLV::io OpenTLV::core)
-else()
-  message(STATUS "Building OpenTLV only. Adapter source src/main.cpp is absent.")
+add_executable(opentlv-adapter src/main.cpp src/json.cpp)
+set_target_properties(opentlv-adapter PROPERTIES
+  CXX_STANDARD 17 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
+if(MSVC)
+  target_compile_options(opentlv-adapter PRIVATE /EHsc)
 endif()
+add_dependencies(opentlv-adapter testlab-build-info)
+target_include_directories(opentlv-adapter PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+target_link_libraries(opentlv-adapter PRIVATE OpenTLV::io OpenTLV::core)

@@ -13,7 +13,7 @@ the build and the [compatibility check](#compatibility-check) read it.
 
 The [CMake project](../CMakeLists.txt) builds the pinned OpenTLV library
 and generates the version and revision constants for the handshake. It also
-builds the `opentlv-adapter` executable when [#24] supplies `src/main.cpp`.
+builds the `opentlv-adapter` executable from the sources in `src/`.
 
 ## Native language and build method
 
@@ -30,7 +30,7 @@ builds the `opentlv-adapter` executable when [#24] supplies `src/main.cpp`.
   against. The protocol needs only objects, arrays, strings, booleans, and
   integers. The adapter parses them under the strict rules of the
   [protocol records][records], such as unique member names and the integer
-  range. [#24] tests the reader and writer against the pinned
+  range. The [adapter checks](#check-the-adapter) exercise it against the pinned
   [example transcripts](#probe-contracts).
 - **OpenTLV build.** The adapter's CMake project reads the archive URL and
   digest from `pins.json` and declares the archive with `FetchContent`
@@ -44,7 +44,7 @@ builds the `opentlv-adapter` executable when [#24] supplies `src/main.cpp`.
   directory. It records the OpenTLV version and commit from `pins.json`.
   The adapter revision is the full commit SHA of a clean TestLab checkout.
   For a dirty checkout or a source tree without Git metadata the constant
-  is empty and the adapter should omit the optional handshake revision.
+  is empty and the adapter omits the optional handshake revision.
 - **Platforms.** The reference platform matches the reference row of the
   OpenTLV [compiler matrix][opentlv matrix]. Other toolchains that OpenTLV
   tests, such as Clang 18 and MSVC v143, are expected to work but are not
@@ -179,12 +179,41 @@ whole procedure leaves the checkout clean.
    This downloads and verifies the OpenTLV release archive. For a build
    with an existing download, add
    `-DOPENTLV_ARCHIVE=/absolute/path/to/opentlv-0.2.0-source.tar.gz` to
-   the configure command. The build produces the static libraries and
-   `build/adapter/generated/build-info.hpp`. With the adapter source
-   present, the same commands also compile and link `opentlv-adapter`.
+   the configure command. The build produces the static libraries,
+   `build/adapter/generated/build-info.hpp`, and the `opentlv-adapter`
+   executable.
 
 [#26] adds the Probe command that runs the adapter on the pinned Corpus
 snapshot.
+
+## Check the adapter
+
+With the Probe environment active, run the following command from the
+repository root. For a multi-configuration generator, use the executable
+from the `Release` directory.
+
+```sh
+python tests/adapter.py build/adapter/opentlv-adapter build/deps/opentlv-probe/src/opentlv_probe/protocol
+```
+
+The check replays both pinned transcript inputs against the real reader
+and validates the messages with the four pinned schemas. It checks all
+256 combinations of widths and byte orders, empty input, repeated tags,
+full-width tags, and rejection after a complete prefix.
+
+The handshake identifies `opentlv-adapter` version `0.1.0-dev` and the
+pinned OpenTLV library. Its complete limit list declares
+`native-input-size`, the maximum buffer size representable by the
+reader's `size_t` on this target. This bounds the supplied input buffer.
+Even a full-width declared length larger than the available value yields
+the reader's truncation diagnostic. Allocation and unexpected library
+errors end the process with a diagnostic on standard error.
+
+The adapter advances an `opentlv::reader` to the end of the input before
+emitting an accepted sequence. It formats the reader's opaque tag bytes
+in most-significant-octet-first order and copies values in wire order.
+On truncation it returns only the outcome and the reason derived from the
+reader's diagnostic field.
 
 ## Update a pin
 
@@ -223,7 +252,6 @@ request:
   TestLab does not check that two builds are identical.
 
 [#23]: https://github.com/OpenTLV/opentlv-testlab/issues/23
-[#24]: https://github.com/OpenTLV/opentlv-testlab/issues/24
 [#26]: https://github.com/OpenTLV/opentlv-testlab/issues/26
 [Corpus #29]: https://github.com/OpenTLV/opentlv-corpus/issues/29
 [Probe #16]: https://github.com/OpenTLV/opentlv-probe/issues/16
