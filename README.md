@@ -16,18 +16,18 @@ will contain no runner, Corpus loader, or evaluator of its own.
 
 ## Status
 
-TestLab is not implemented yet. The repository contains documentation,
-licensing metadata, the governance record, and the local and hosted quality
-checks. It contains no adapter, build configuration, dependency pin, test
-execution configuration, or integration job. The
+TestLab builds the pinned OpenTLV library with CMake and verifies the
+[integration dependency pins](docs/dependencies.md) against the Probe and
+Corpus checkouts, installed Probe contracts, and OpenTLV source archive.
+The adapter, test execution configuration, and integration job are planned. The
 [development readiness](docs/governance.md#development-readiness) record
 lists the bootstrap evidence, the deferred release work, and the known
 limitations.
 
-The design below was approved in [#21]. Everything in it is planned, not
-implemented. Its first goal is one real test execution: [Fixed TLV edition 1]
-conformance cases run through the Probe command-line interface against the
-OpenTLV library as the only implementation. The child issues of [#21] track
+The design below was approved in [#21]. Its first goal is to run
+[Fixed TLV edition 1] conformance
+cases through the Probe command-line interface against the OpenTLV
+library as the only implementation. The child issues of [#21] track
 each part. The execution needs a reviewed snapshot of active Fixed cases
 from [Corpus #29] and the minimal Probe command-line interface, with its
 published protocol and report contracts, from [Probe #16].
@@ -44,8 +44,10 @@ published protocol and report contracts, from [Probe #16].
 
 ### Native adapter
 
-[#24] implements the adapter for the OpenTLV library, and [#25] selects and
-documents its native language and build method.
+[#24] implements the adapter for the OpenTLV library in C++17. It builds
+with CMake against the pinned OpenTLV release archive and uses no
+third-party library. [#25] selected this
+[language and build method](docs/dependencies.md#native-language-and-build-method).
 
 - **Protocol.** The adapter will implement the versioned JSON Lines
   protocol from Probe's published specification, message schemas, and
@@ -74,18 +76,21 @@ documents its native language and build method.
 
 ### Pinned dependencies
 
-[#25] pins each dependency at a reviewed version or revision and records it
-together with the adapter revision:
+[`pins.json`](pins.json) pins each dependency at a reviewed version or
+revision. [Integration dependencies](docs/dependencies.md) documents the
+pins, the clean-checkout build, and the compatibility check, and defines how
+the adapter records its own revision.
 
-- **Probe.** The command-line interface, the JSON Lines specification, the
-  message schemas, the example transcripts, and the report schema, all from
-  the same Probe revision. Mixing contract revisions could invalidate an
-  otherwise correct integration, so their compatibility is checked and an
-  unexpected schema identity is reported.
-- **Corpus.** The reviewed revision or release that contains the initial
+- **Probe.** Commit `ee3fd56`, with the command-line interface, protocol
+  version 1 with its specification, message schemas, and example
+  transcripts, and report schema 1, all from that revision. Mixing contract
+  revisions could invalidate an otherwise correct integration, so the
+  compatibility check verifies the digest and identity of every contract
+  file and reports any unexpected one.
+- **Corpus.** Commit `07e8541`, the reviewed initial snapshot of 18 active
   Fixed edition 1 cases.
-- **OpenTLV library.** The version or revision that the adapter builds
-  against.
+- **OpenTLV library.** Release 0.2.0, as its source archive with a pinned
+  SHA-256 digest.
 
 ### Test execution
 
@@ -148,6 +153,7 @@ unresolved.
 | Path | Contents |
 | --- | --- |
 | `.github/` | GitHub Actions workflows and the Dependabot configuration |
+| `CMakeLists.txt`, `cmake/` | Native build, revision metadata, and compatibility checks for integration pins |
 | `docs/` | Contributor documentation and the governance record |
 | `LICENSES/` | License texts referenced by the SPDX metadata |
 
@@ -158,15 +164,18 @@ configuration and hash-locked tool pins of the
 [local quality checks](docs/development.md#run-the-local-checks).
 `requirements-actions.txt` pins the
 [workflow analyzer](docs/ci.md#workflow-analyzers) of the hosted checks.
-`build/`
-is an ignored local scratch directory. No source, test, or build
+`pins.json` pins the [integration dependencies](docs/dependencies.md).
+`build/` is an ignored local scratch and build directory. No source or test
 directories exist yet. They are added together with the native adapter.
 
 ## Development
 
 The [development guide](docs/development.md) describes how to set up a clean
 checkout, install the pinned contributor tools, run the local quality
-checks, and prepare a pull request. [Continuous integration](docs/ci.md)
+checks, and prepare a pull request.
+[Integration dependencies](docs/dependencies.md) describes the pinned
+dependencies and how to build from a clean checkout.
+[Continuous integration](docs/ci.md)
 describes the hosted checks that run on every pull request and push to
 `main`.
 

@@ -1,0 +1,75 @@
+{
+  "opentlv": {
+    "version": "0.2.0",
+    "tag": "v0.2.0",
+    "commit": "63cde84f5b7f7f45785e29eff58e30c5bb7caf4c",
+    "archive": {
+      "url": "https://github.com/OpenTLV/opentlv/releases/download/v0.2.0/opentlv-0.2.0-source.tar.gz",
+      "sha256": "269747c15f694d8d5150bea1ac5c12ac25d1e98317f52f9a2eea2070c0db4f28"
+    }
+  },
+  "probe": {
+    "repository": "https://github.com/OpenTLV/opentlv-probe.git",
+    "commit": "ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb",
+    "package_version": "0.1.0.dev0",
+    "protocol_version": 1,
+    "report_schema_version": 1,
+    "contracts": [
+      {
+        "path": "docs/adapter-protocol.md",
+        "sha256": "2c7023aa0346ed24fc9c53e10a315a2f81a0a43f489bc839301fd581204d5349"
+      },
+      {
+        "path": "src/opentlv_probe/protocol/schemas/adapter-hello-1.schema.json",
+        "id": "urn:opentlv:probe:schema:adapter-hello:1",
+        "sha256": "671258a595578e3a42c41419367bab9759e171c0ec86bdb2b2c1e5b85c0a0d3e"
+      },
+      {
+        "path": "src/opentlv_probe/protocol/schemas/adapter-handshake-1.schema.json",
+        "id": "urn:opentlv:probe:schema:adapter-handshake:1",
+        "sha256": "90eb8a5124e0c3f125d34fc571107e520193f3eda4b4fb6946789ed28ce20f06"
+      },
+      {
+        "path": "src/opentlv_probe/protocol/schemas/adapter-request-1.schema.json",
+        "id": "urn:opentlv:probe:schema:adapter-request:1",
+        "sha256": "19a12118edd916e8e5fe6d811005a7746e2d4dcb70481f66e3c3c4e346b035cd"
+      },
+      {
+        "path": "src/opentlv_probe/protocol/schemas/adapter-response-1.schema.json",
+        "id": "urn:opentlv:probe:schema:adapter-response:1",
+        "sha256": "8c3a5293a599249b44147ac1be72bb2423c584ba2f215b80131081b5c218e535"
+      },
+      {
+        "path": "src/opentlv_probe/protocol/transcripts/1/decode.stdin.jsonl",
+        "sha256": "2566baadde3515bc48f5568cdfa1fe0009d5560ad02209e36a66d4f745f534ec"
+      },
+      {
+        "path": "src/opentlv_probe/protocol/transcripts/1/decode.stdout.jsonl",
+        "sha256": "2bed8fd5bd98b81936b72abee84b5fb634057dba8b92cb54320f21bea84b3b1b"
+      },
+      {
+        "path": "src/opentlv_probe/protocol/transcripts/1/limits.stdin.jsonl",
+        "sha256": "633cc563c5515af8cd48f4c0f10462ed71613d73bec1442fa14a3e48e288eaa7"
+      },
+      {
+        "path": "src/opentlv_probe/protocol/transcripts/1/limits.stdout.jsonl",
+        "sha256": "2d0fea8e1e86037b92479cf770d75becab943ab19a11085d349adcd3fab529d2"
+      },
+      {
+        "path": "docs/report.md",
+        "sha256": "0b70b164d66eba5d9fddf7b828ba81191c4a95234556f15c853dec703c50f3a6"
+      },
+      {
+        "path": "src/opentlv_probe/report/schemas/report-1.schema.json",
+        "id": "urn:opentlv:probe:schema:report:1",
+        "sha256": "6c3e879d16851056a05bff49dad13fd2f84139dd4d2ac173fb69536fae77ae36"
+      }
+    ]
+  },
+  "corpus": {
+    "repository": "https://github.com/OpenTLV/opentlv-corpus.git",
+    "commit": "07e8541618ca216a83d4c7d995eadf5e58291cbb",
+    "registry_schema": "urn:opentlv:corpus:schema:registry:1",
+    "standard": "urn:opentlv:corpus:standard:fixed:1"
+  }
+}

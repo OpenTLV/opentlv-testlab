@@ -1,0 +1,240 @@
+<!--
+SPDX-FileCopyrightText: 2026 Marek Cingel
+SPDX-License-Identifier: MIT
+-->
+
+# Integration dependencies and native build
+
+This document records the language and build method of the native OpenTLV
+adapter, the pinned revisions of OpenTLV, OpenTLV Probe, and the OpenTLV
+Corpus, and how a contributor checks and uses them from a clean checkout.
+[`pins.json`](../pins.json) is the machine-readable source of every pin;
+the build and the [compatibility check](#compatibility-check) read it.
+
+The [CMake project](../CMakeLists.txt) builds the pinned OpenTLV library
+and generates the version and revision constants for the handshake. It also
+builds the `opentlv-adapter` executable when [#24] supplies `src/main.cpp`.
+
+## Native language and build method
+
+| Aspect | Decision |
+| --- | --- |
+| Language | ISO C++17 without compiler extensions |
+| Library API | The public C++17 headers of OpenTLV, such as `<opentlv/tlv.hpp>`; the adapter links the `OpenTLV::core` and `OpenTLV::io` targets |
+| JSON | A strict JSON Lines reader and writer for the protocol records, maintained in the adapter; no third-party library |
+| Build system | CMake 3.24 or newer |
+| OpenTLV source | The pinned release archive, downloaded at configure time and verified against its SHA-256 digest |
+| Reference platform | Ubuntu 24.04 x64 with GCC and G++ 13, the hosted runner of the integration job |
+
+- **One dependency.** OpenTLV is the only library that the adapter builds
+  against. The protocol needs only objects, arrays, strings, booleans, and
+  integers. The adapter parses them under the strict rules of the
+  [protocol records][records], such as unique member names and the integer
+  range. [#24] tests the reader and writer against the pinned
+  [example transcripts](#probe-contracts).
+- **OpenTLV build.** The adapter's CMake project reads the archive URL and
+  digest from `pins.json` and declares the archive with `FetchContent`
+  and `URL_HASH SHA256=<digest>`. CMake stops the configure step when the
+  downloaded file has another digest. OpenTLV is built as a static library
+  in the same build tree, with its tests and benchmarks off, as they are
+  by default. No package manager and no installed copy of OpenTLV is used.
+- **Offline builds.** Set `OPENTLV_ARCHIVE` to the path of a local release
+  archive at configure time. CMake verifies the same digest.
+- **Identity.** Each build writes `generated/build-info.hpp` in the build
+  directory. It records the OpenTLV version and commit from `pins.json`.
+  The adapter revision is the full commit SHA of a clean TestLab checkout.
+  For a dirty checkout or a source tree without Git metadata the constant
+  is empty and the adapter should omit the optional handshake revision.
+- **Platforms.** The reference platform matches the reference row of the
+  OpenTLV [compiler matrix][opentlv matrix]. Other toolchains that OpenTLV
+  tests, such as Clang 18 and MSVC v143, are expected to work but are not
+  verified by TestLab. Known implementation limits can depend on the
+  target: on a 32-bit target, a native buffer size has four bytes. The
+  adapter declares the limits of the target it is built for.
+
+The Python environment that runs Probe is a separate tool environment. The
+adapter contains no Python, and TestLab adds no Python test framework.
+
+## Pins
+
+| Dependency | Pin | Reviewed source |
+| --- | --- | --- |
+| [OpenTLV] | Version `0.2.0`, signed tag `v0.2.0`, commit `63cde84f5b7f7f45785e29eff58e30c5bb7caf4c`; source archive `opentlv-0.2.0-source.tar.gz` with SHA-256 `269747c15f694d8d5150bea1ac5c12ac25d1e98317f52f9a2eea2070c0db4f28` | The [v0.2.0 release][opentlv release]; the digest matches its `SHA256SUMS` |
+| [OpenTLV Probe] | Commit `ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb`, package version `0.1.0.dev0`, protocol version `1` | The [integration pins for TestLab][probe handoff] of [Probe #16] |
+| [OpenTLV Corpus] | Commit `07e8541618ca216a83d4c7d995eadf5e58291cbb`, registry schema `urn:opentlv:corpus:schema:registry:1`, standard `urn:opentlv:corpus:standard:fixed:1` | The [initial snapshot][corpus snapshot] of [Corpus #29] |
+
+- **OpenTLV.** The release workflow of OpenTLV signs the tag, publishes the
+  archive with its `SHA256SUMS`, and records a build provenance attestation
+  for it. [Verify a downloaded release][opentlv verify] describes how to
+  check the archive, the tag signature, and the attestation independently.
+- **Corpus.** The snapshot has 18 active conformance cases,
+  `fixed.flat.000001` through `fixed.flat.000018`, with the checks
+  `fixed.flat.000001/decode` through `fixed.flat.000018/decode`. No Corpus
+  release contains it, so the pin is the full commit SHA.
+
+### Probe contracts
+
+The adapter protocol and the report contract both come from the pinned
+Probe revision. `pins.json` records the SHA-256 digest of each file below
+and the identity of each schema.
+
+| File at the Probe revision | Identity | Content |
+| --- | --- | --- |
+| `docs/adapter-protocol.md` | Protocol version `1` | The [wire specification][wire] |
+| `src/opentlv_probe/protocol/schemas/adapter-hello-1.schema.json` | `urn:opentlv:probe:schema:adapter-hello:1` | Hello record |
+| `src/opentlv_probe/protocol/schemas/adapter-handshake-1.schema.json` | `urn:opentlv:probe:schema:adapter-handshake:1` | Handshake record |
+| `src/opentlv_probe/protocol/schemas/adapter-request-1.schema.json` | `urn:opentlv:probe:schema:adapter-request:1` | Request record |
+| `src/opentlv_probe/protocol/schemas/adapter-response-1.schema.json` | `urn:opentlv:probe:schema:adapter-response:1` | Response record |
+| `src/opentlv_probe/protocol/transcripts/1/` | None | The `decode` and `limits` example sessions, four files |
+| `docs/report.md` | Report schema `1` | The [report specification][report] |
+| `src/opentlv_probe/report/schemas/report-1.schema.json` | `urn:opentlv:probe:schema:report:1` | Report schema |
+
+Probe validates every adapter record and its own report with the schemas
+of the installed package. The compatibility check verifies that the
+installed package carries the pinned schemas and transcripts, so the
+adapter, the runner, and the report checks of [#23] use one set of
+contracts.
+
+## Compatibility check
+
+[`cmake/check-pins.cmake`](../cmake/check-pins.cmake) compares the
+dependencies with `pins.json`. Run it from the repository root in CMake
+script mode, with any of these inputs:
+
+```sh
+cmake -D PROBE_DIR=<dir> -D PROBE_PACKAGE_DIR=<dir> -D CORPUS_DIR=<dir> -D OPENTLV_ARCHIVE=<file> -P cmake/check-pins.cmake
+```
+
+| Input | Checks |
+| --- | --- |
+| None | Verify commit and digest formats, the OpenTLV tag and archive URL, and the complete set of Probe contracts and schema identities for the selected versions |
+| `PROBE_DIR`, a Probe checkout | It is the root of a Git checkout at the pinned commit with no tracked or untracked changes. The package version, the digest of every contract file, the identity of every schema, the protocol version of the handshake schema, and the report identity that the report schema requires match the pins |
+| `PROBE_PACKAGE_DIR`, the installed `opentlv_probe` directory | The digests and identities of the installed schemas and transcripts match the pins |
+| `CORPUS_DIR`, a Corpus checkout | It is the root of a Git checkout at the pinned commit with no tracked or untracked changes. Its registry has the pinned schema identity and registers the pinned standard |
+| `OPENTLV_ARCHIVE`, a downloaded source archive | Its SHA-256 digest matches the pin |
+
+The check lists the inputs it examined. It reports every unexpected
+revision, digest, or identity with the expected and the found value, and
+then exits with a nonzero status. A run with only some inputs checks only
+those; the listed inputs show what was covered. An untracked file fails
+the check because Probe would load it, for example an extra case file in
+the Corpus.
+
+## Build from a clean checkout
+
+Prerequisites:
+
+- Git, and network access to GitHub and PyPI.
+- CMake 3.24 or newer, and a C99 compiler and a C++17 compiler, such as
+  GCC and G++ 13 on the reference platform.
+- CPython 3.11 to 3.14 with `pip` and `venv` for Probe.
+
+Run these commands from the root of a TestLab clone in a POSIX shell, such
+as Bash on Linux or Git Bash on Windows. `build/` is ignored by Git, so the
+whole procedure leaves the checkout clean.
+
+1. Fetch the pinned Probe and Corpus revisions:
+
+   ```sh
+   git clone --no-checkout https://github.com/OpenTLV/opentlv-probe.git build/deps/opentlv-probe
+   git -C build/deps/opentlv-probe switch --detach ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb
+   git clone --no-checkout https://github.com/OpenTLV/opentlv-corpus.git build/deps/opentlv-corpus
+   git -C build/deps/opentlv-corpus switch --detach 07e8541618ca216a83d4c7d995eadf5e58291cbb
+   ```
+
+2. Install Probe into its own virtual environment, separate from the
+   contributor tools in `.venv/`. Probe's hash-locked
+   `requirements-test.txt` at the pinned revision fixes its build backend
+   and runtime dependencies. On Windows, activate the environment with
+   `. build/probe-venv/Scripts/activate`.
+
+   ```sh
+   python -m venv build/probe-venv
+   . build/probe-venv/bin/activate
+   python -m pip install --require-hashes --only-binary=:all: -r build/deps/opentlv-probe/requirements-test.txt
+   python -m pip install --no-deps --no-build-isolation ./build/deps/opentlv-probe
+   python -m pip check
+   opentlv-probe --version
+   ```
+
+   The last command prints `opentlv-probe 0.1.0.dev0`.
+
+3. Run the compatibility check on both checkouts and the installed
+   package:
+
+   ```sh
+   probe_package=$(python -I -c "import opentlv_probe, os; print(os.path.dirname(opentlv_probe.__file__))")
+   cmake -D PROBE_DIR=build/deps/opentlv-probe -D CORPUS_DIR=build/deps/opentlv-corpus -D PROBE_PACKAGE_DIR="$probe_package" -P cmake/check-pins.cmake
+   ```
+
+   It ends with `All pin checks passed`.
+
+4. Configure and build the native project:
+
+   ```sh
+   cmake -S . -B build/adapter -DCMAKE_BUILD_TYPE=Release
+   cmake --build build/adapter --config Release
+   ```
+
+   This downloads and verifies the OpenTLV release archive. For a build
+   with an existing download, add
+   `-DOPENTLV_ARCHIVE=/absolute/path/to/opentlv-0.2.0-source.tar.gz` to
+   the configure command. The build produces the static libraries and
+   `build/adapter/generated/build-info.hpp`. With the adapter source
+   present, the same commands also compile and link `opentlv-adapter`.
+
+[#26] adds the Probe command that runs the adapter on the pinned Corpus
+snapshot.
+
+## Update a pin
+
+Dependabot does not update `pins.json`. Update one dependency per pull
+request:
+
+1. Review the upstream changes since the current pin: the OpenTLV release
+   notes and changelog, the Probe changelog and every change to the
+   protocol or report contracts, or the Corpus cases and lifecycle events.
+   For OpenTLV, [verify the release][opentlv verify] before using it.
+2. Change the pin in `pins.json`. For Probe, list every contract file of
+   the selected protocol and report versions.
+3. Run the compatibility check against the new revision. Each mismatch
+   names the value found; review every changed digest or identity against
+   the upstream changes before copying it into `pins.json`.
+4. Update the tables and commands in this document, and the
+   [changelog](../CHANGELOG.md).
+5. Build the adapter and run the integration from a clean checkout. A
+   new protocol or report version needs a matching adapter or report check
+   change in the same pull request.
+
+## Limitations
+
+- No hosted job runs the compatibility check or the build yet. The
+  integration job of [#23] adds them.
+- The check verifies revisions, digests, and identities. It does not run
+  Probe or validate a report; [#23] validates the report against the
+  pinned schema.
+- The Python interpreter, `pip`, and `venv` come from the contributor's
+  system. Probe's lock is the file at the pinned Probe revision, not a
+  TestLab file.
+- The build downloads the OpenTLV archive from GitHub at configure time,
+  unless a local copy is given.
+- The pins make the build inputs reproducible: the same TestLab revision
+  builds the same sources. Compiled bytes depend on the toolchain, and
+  TestLab does not check that two builds are identical.
+
+[#23]: https://github.com/OpenTLV/opentlv-testlab/issues/23
+[#24]: https://github.com/OpenTLV/opentlv-testlab/issues/24
+[#26]: https://github.com/OpenTLV/opentlv-testlab/issues/26
+[Corpus #29]: https://github.com/OpenTLV/opentlv-corpus/issues/29
+[Probe #16]: https://github.com/OpenTLV/opentlv-probe/issues/16
+[OpenTLV]: https://github.com/OpenTLV/opentlv
+[OpenTLV Probe]: https://github.com/OpenTLV/opentlv-probe
+[OpenTLV Corpus]: https://github.com/OpenTLV/opentlv-corpus
+[opentlv release]: https://github.com/OpenTLV/opentlv/releases/tag/v0.2.0
+[opentlv verify]: https://github.com/OpenTLV/opentlv/blob/v0.2.0/docs/release-artifacts.md#verify-a-downloaded-release
+[opentlv matrix]: https://github.com/OpenTLV/opentlv/blob/v0.2.0/docs/testing.md#compiler-and-architecture-matrix
+[probe handoff]: https://github.com/OpenTLV/opentlv-probe/blob/4f8bec28d2f8cbd10d6ce66c937a84e9aa2bd596/docs/phase-2.md#integration-pins-for-testlab
+[wire]: https://github.com/OpenTLV/opentlv-probe/blob/ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb/docs/adapter-protocol.md
+[report]: https://github.com/OpenTLV/opentlv-probe/blob/ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb/docs/report.md
+[records]: https://github.com/OpenTLV/opentlv-probe/blob/ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb/docs/adapter-protocol.md#records
+[corpus snapshot]: https://github.com/OpenTLV/opentlv-corpus/blob/2877ad16ec1a271397b8ebf5054cd77b0bf31f85/docs/fixed-coverage.md#initial-snapshot

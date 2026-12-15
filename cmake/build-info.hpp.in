@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 Marek Cingel
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+namespace testlab {
+inline constexpr char adapter_revision[] = "@adapter_revision@";
+inline constexpr char library_version[] = "@library_version@";
+inline constexpr char library_revision[] = "@library_revision@";
+}
