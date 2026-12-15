@@ -68,7 +68,7 @@
   },
   "corpus": {
     "repository": "https://github.com/OpenTLV/opentlv-corpus.git",
-    "commit": "07e8541618ca216a83d4c7d995eadf5e58291cbb",
+    "commit": "9979244b61c6ee5d2e6c5c00ad4c82c651b00d6d",
     "registry_schema": "urn:opentlv:corpus:schema:registry:1",
     "standard": "urn:opentlv:corpus:standard:fixed:1"
   }

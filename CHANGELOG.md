@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pinned the audited Fixed TLV edition 1 dataset for the default conformance run, expanding coverage to 282 active decode checks. (#32)
 - Described TestLab in the README as the planned integration repository that connects the OpenTLV library to OpenTLV Probe through a native JSON Lines adapter, with its responsibilities, dependency pins, first Fixed TLV test execution, hosted integration and evidence, and the work outside that execution, including benchmarking, and stated that TestLab contains no runner or evaluator and that none of it is implemented yet. (#22)
 - Recorded the development readiness of the repository in the governance record, with the clean-checkout and hosted check evidence, the signatures and merge parents of every commit on `main`, the deferred release prerequisites, the Workspace integration status, the design decisions outside the bootstrap, and the known limitations. (#10)
 - Recorded the active `main-protection` ruleset for `main` in the governance record, with its rules, required checks and their source, empty bypass list, the first signed regular merge under it, and the rejection paths that remain untested. (#9)

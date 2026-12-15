@@ -63,7 +63,40 @@ OpenTLV revisions. The report also records the CLI arguments, Python and
 dependency versions, Corpus registry and lifecycle file hashes, negotiated
 protocol and effective session controls.
 
-## Observed execution
+## Complete dataset, local execution
+
+The default conformance selection at Corpus commit
+`9979244b61c6ee5d2e6c5c00ad4c82c651b00d6d` selected 282 active checks.
+Probe attempted, judged and passed all 282. The process exited 0 and the
+report recorded CI result `success`. The failed, unsupported, not
+applicable and error counts were all zero.
+
+| Case ID suffix | Accepted | Rejected |
+| --- | ---: | ---: |
+| 000001–000018, initial cases | 11 | 7 |
+| 000019–000274, tag and length configuration matrix | 256 | 0 |
+| 000275–000282, boundary and malformed inputs | 1 | 7 |
+| Total | 268 | 14 |
+
+Every reported observation matched its pinned case definition, including
+the accepted element sequences and the exact rejection reasons. Three
+inputs ended in a tag, three in a length field and eight in a value.
+The [evidence check](../tests/fixed_evidence.py) validated the original
+report against the pinned schema, matched the ordered check IDs, definition
+digests and states to the selection, and verified the handshake revisions,
+Corpus file hashes and process exit status. The report's SHA-256 was
+`cdac5b1c5b94631b8fdadc6f16bb64226ca037a5b1339418d5a41ca66ec6b9ef`.
+
+The local Release build used the clean adapter source at TestLab commit
+`7d81f7a3e700cd1451f3f4f056a437997f900d57`, CMake 4.2.3 and GCC
+15.2.0 on Linux. It linked OpenTLV 0.2.0 from the verified release
+archive. The run used the updated Corpus pin and Probe at
+`ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb` with Python 3.14.4 and
+jsonschema 4.26.0. The dependency check passed for both checkouts,
+the installed Probe contracts and the OpenTLV archive. Hosted verification
+of this dataset and its retained artifact is pending.
+
+## Initial 18-check local execution
 
 The clean TestLab checkout was `2ad78c6dcf3ce5dc9ef94a480359af4fb5d7ca66`
 (`opentlv-adapter` version `0.1.0-dev`). It used OpenTLV 0.2.0 at

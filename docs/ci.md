@@ -62,10 +62,9 @@ hashes and selection. It checks that unsupported results are accounted
 for separately and that a successful execution has judged observations.
 Probe supplies every verdict.
 
-Local validation of the workflow's Probe and evidence steps with GCC 15.2
-and Python 3.14 judged all 18 active checks. All passed, with zero
-unsupported and exit code 0. Verification of a GitHub-hosted run and its
-downloaded artifact is pending.
+The [local execution of the complete dataset](fixed-execution.md#complete-dataset-local-execution)
+passed all 282 checks with exit code 0. The GitHub Actions run and
+retained artifact for the audited Corpus pin are pending.
 
 **Merge gating.** The initial rollout proposes `fixed-e2e` as a visible,
 non-required check pending triage and maintainer approval. The documented
