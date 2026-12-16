@@ -26,7 +26,7 @@ Later parts of the findings work build on this policy:
 | Part | Defines |
 | --- | --- |
 | [#36] | The [findings registry](findings-registry.md), its stable IDs, lifecycle and evidence fields |
-| [#37] | The minimal reproduction and upstream report templates |
+| [#37] | The [minimal reproduction and upstream report templates](reporting.md) |
 | [#38] | The Bugs and Findings report |
 | [#39] | Reviewed known-defect declarations for Probe |
 
@@ -228,7 +228,8 @@ snapshot only after disclosure is agreed.
    of no security impact, the record may move to a public issue.
 3. **Reproduce.** Reproduce the observation from a clean checkout at the
    recorded revisions. Reduce it to the smallest input and configuration
-   that still show it.
+   that still show it, and record it with the
+   [minimal reproduction template](reporting.md#minimal-reproduction).
 4. **Establish the normative basis.** Cite the Corpus case and domain
    contract that determine the expected result. Confirm that the
    expectation itself is correct.
@@ -239,12 +240,14 @@ snapshot only after disclosure is agreed.
    to its owner, and contacting the maintainers of an external
    implementation. Each approval is recorded.
 7. **Act.** A person opens the issue or private report in the owner's
-   tracker. Nothing is reported upstream for unsupported capabilities or
+   tracker with the [upstream report template](reporting.md#upstream-report).
+   Nothing is reported upstream for unsupported capabilities or
    insufficient evidence.
 8. **Follow up.** Record the owner's response, the fix, and the regression
    evidence that shows it. Reclassify with the reason when evidence
-   changes. The registry record keeps every decision in its
-   [history](findings-registry.md#decision-history).
+   changes, and correct a wrong report as described in
+   [corrections](reporting.md#corrections). The registry record keeps every
+   decision in its [history](findings-registry.md#decision-history).
 
 ## Escalation paths
 
@@ -278,9 +281,9 @@ only; none of them reports a real defect.
 
 ## Limits
 
-- The templates, findings report, and known-defect declarations are not
-  defined yet; see [scope](#scope). The
-  [findings registry](findings-registry.md) is defined.
+- The findings report and known-defect declarations are not defined yet;
+  see [scope](#scope). The [findings registry](findings-registry.md) and
+  the [reproduction and report templates](reporting.md) are defined.
 - No automation enforces this policy. Reviewers check it in issues and pull
   requests.
 - With one maintainer, the triager, security reviewer, and approver are the

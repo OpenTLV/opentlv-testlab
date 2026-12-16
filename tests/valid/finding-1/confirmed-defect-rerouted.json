@@ -1,0 +1,195 @@
+{
+  "schema": "urn:opentlv:testlab:schema:finding:1",
+  "id": "TL-2026-905",
+  "title": "example-tlv adapter returns little-endian 2-octet tags in the wrong byte order",
+  "implementation": {
+    "name": "example-tlv",
+    "version": "1.4.0",
+    "revision": "1111111111111111111111111111111111111111"
+  },
+  "class": "confirmed-defect",
+  "owner": "adapter",
+  "status": "fixed",
+  "rationale": "Synthetic example. Fixed TLV edition 1 represents a tag as its integer value, most significant octet first, whatever its byte order. A direct call of the example-tlv decode API with the little-endian tag order of the case returns tag 1234. The adapter passed the big-endian order to the library and returned 3412, so the adapter owns the defect. The first report, to the library maintainers, was withdrawn with a correction.",
+  "basis": [
+    "https://github.com/OpenTLV/opentlv-corpus/blob/main/fixed/README.md"
+  ],
+  "security_review": {
+    "outcome": "no-security-impact",
+    "reviewer": "marekcingel",
+    "date": "2026-12-07",
+    "revisions": {
+      "implementation": {
+        "name": "example-tlv",
+        "version": "1.4.0",
+        "revision": "1111111111111111111111111111111111111111"
+      },
+      "testlab": "3333333333333333333333333333333333333333"
+    },
+    "rationale": "The tag of a complete, valid input is reported with its octets swapped. No octet outside the input is read, and no result is returned for a rejected input."
+  },
+  "disclosure": {
+    "approver": "marekcingel",
+    "date": "2026-12-07"
+  },
+  "observations": [
+    {
+      "kind": "probe-check",
+      "date": "2026-12-07",
+      "revisions": {
+        "implementation": {
+          "name": "example-tlv",
+          "version": "1.4.0",
+          "revision": "1111111111111111111111111111111111111111"
+        },
+        "adapter": {
+          "name": "example-tlv-adapter",
+          "version": "0.1.0",
+          "revision": "3333333333333333333333333333333333333333"
+        },
+        "testlab": "3333333333333333333333333333333333333333",
+        "probe": "4444444444444444444444444444444444444444",
+        "corpus": "5555555555555555555555555555555555555555"
+      },
+      "check_id": "fixed.flat.900005/decode",
+      "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+      "execution": "completed",
+      "verdict": "fail",
+      "undeclared_limit": false,
+      "support_conflict": false,
+      "observation": {
+        "outcome": "accept",
+        "elements": [
+          {
+            "tag": "3412",
+            "value": "aabbcc"
+          }
+        ]
+      },
+      "exit_code": 3,
+      "evidence": {
+        "report": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "run": "https://github.com/OpenTLV/opentlv-testlab/actions/runs/900005/attempts/1"
+      }
+    }
+  ],
+  "issues": [
+    {
+      "role": "discussion",
+      "url": "https://github.com/OpenTLV/opentlv-testlab/issues/900005"
+    },
+    {
+      "role": "report",
+      "url": "https://example.org/example-tlv/issues/2"
+    },
+    {
+      "role": "report",
+      "url": "https://github.com/OpenTLV/opentlv-testlab/issues/900006"
+    }
+  ],
+  "fixes": [
+    {
+      "date": "2026-12-11",
+      "change": "https://github.com/OpenTLV/opentlv-testlab/pull/900007",
+      "regression": [
+        {
+          "kind": "probe-check",
+          "date": "2026-12-11",
+          "revisions": {
+            "implementation": {
+              "name": "example-tlv",
+              "version": "1.4.0",
+              "revision": "1111111111111111111111111111111111111111"
+            },
+            "adapter": {
+              "name": "example-tlv-adapter",
+              "version": "0.1.1",
+              "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "testlab": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "probe": "4444444444444444444444444444444444444444",
+            "corpus": "5555555555555555555555555555555555555555"
+          },
+          "check_id": "fixed.flat.900005/decode",
+          "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "execution": "completed",
+          "verdict": "pass",
+          "undeclared_limit": false,
+          "support_conflict": false,
+          "observation": {
+            "outcome": "accept",
+            "elements": [
+              {
+                "tag": "1234",
+                "value": "aabbcc"
+              }
+            ]
+          },
+          "exit_code": 0,
+          "evidence": {
+            "report": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "run": "https://github.com/OpenTLV/opentlv-testlab/actions/runs/900008/attempts/1"
+          }
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "date": "2026-12-07",
+      "event": "recorded",
+      "actor": "marekcingel",
+      "reason": "Reproduced at the exact revisions and through the library API.",
+      "class": "confirmed-defect",
+      "owner": "library"
+    },
+    {
+      "seq": 2,
+      "date": "2026-12-08",
+      "event": "reported",
+      "actor": "marekcingel",
+      "reason": "Reported to the library maintainers after approval.",
+      "reference": "https://example.org/example-tlv/issues/2",
+      "approver": "marekcingel"
+    },
+    {
+      "seq": 3,
+      "date": "2026-12-09",
+      "event": "reclassified",
+      "actor": "marekcingel",
+      "reason": "The library maintainers showed that the direct API reproduction passed the big-endian tag order, the same error as the adapter. With the little-endian order of the case, the library returns tag 1234.",
+      "owner": "adapter"
+    },
+    {
+      "seq": 4,
+      "date": "2026-12-09",
+      "event": "updated",
+      "actor": "marekcingel",
+      "reason": "Corrected the title, which was 'example-tlv returns little-endian 2-octet tags in the wrong byte order'."
+    },
+    {
+      "seq": 5,
+      "date": "2026-12-09",
+      "event": "reopened",
+      "actor": "marekcingel",
+      "reason": "Posted a correction to the library report, which no longer applies. The defect is reported to its owner again."
+    },
+    {
+      "seq": 6,
+      "date": "2026-12-09",
+      "event": "reported",
+      "actor": "marekcingel",
+      "reason": "Adapter issue opened in TestLab after approval.",
+      "reference": "https://github.com/OpenTLV/opentlv-testlab/issues/900006",
+      "approver": "marekcingel"
+    },
+    {
+      "seq": 7,
+      "date": "2026-12-11",
+      "event": "fixed",
+      "actor": "marekcingel",
+      "reason": "The adapter passes the configured tag byte order; the check passes."
+    }
+  ]
+}
