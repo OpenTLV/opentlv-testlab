@@ -67,7 +67,9 @@ passed all 282 checks with exit code 0. The GitHub Actions run and
 retained artifact for the audited Corpus pin are pending.
 
 **Merge gating.** The initial rollout proposes `fixed-e2e` as a visible,
-non-required check pending triage and maintainer approval. The documented
+non-required check pending triage and maintainer approval. The
+[triage policy](triage.md) defines how a failure is classified, and how a
+run that may expose a vulnerability is handled. The documented
 `main` ruleset requires `quality` and `workflow-analyzers`.
 See the [governance record](governance.md#ruleset).
 

@@ -34,7 +34,7 @@ The design approved in [#21] uses OpenTLV as the sole implementation for
 
 | Component | Owns | Does not own |
 | --- | --- | --- |
-| TestLab | Concrete library adapters; pins of Probe, the Corpus, and each implementation; test execution configurations; hosted integration jobs and their evidence; later, known-defect declarations | Case data, expectations, the case contract, Corpus loading and selection, evaluation, verdicts, the report schema |
+| TestLab | Concrete library adapters; pins of Probe, the Corpus, and each implementation; test execution configurations; hosted integration jobs and their evidence; [finding triage and disclosure](docs/triage.md); later, known-defect declarations | Case data, expectations, the case contract, Corpus loading and selection, evaluation, verdicts, the report schema |
 | [OpenTLV Probe] | Offline loading and validation of a pinned Corpus snapshot; lifecycle selection; digest verification; the versioned JSON Lines adapter protocol; bounded adapter execution; generic evaluation; the versioned report schema; the exit code | Case data, expectations, domain-specific logic, concrete library adapters |
 | [OpenTLV Corpus] | Reviewed test cases, normative domain contracts, the case contract and schemas, identities, lifecycle, and the definition digest | Execution, protocols, comparison code, reports, adapters |
 
@@ -132,7 +132,9 @@ describes the artifact contents and merge policy.
 - **Known defects.** A later phase adds exact known-defect declarations,
   with upstream references, disclosure, and investigation, which TestLab
   will own. Probe will apply them to the CI result without changing
-  conformance results.
+  conformance results. The [triage and disclosure policy](docs/triage.md)
+  defines how maintainers classify findings and review their security
+  impact first.
 - **Further scope.** Additional libraries and bindings, differential
   testing, other formats, encoding, round trips, structural decoding,
   fuzzing, releases, and OpenTLV Workspace changes are deferred.
@@ -179,6 +181,9 @@ to project discussions and reviews.
 
 For usage questions, consult the [support guide].
 Report a suspected vulnerability privately through the [security policy].
+[Finding triage and responsible disclosure](docs/triage.md) describes how
+maintainers handle what a TestLab execution observes, in OpenTLV and in
+external implementations.
 
 Changes reach `main` through pull requests with signed commits, as defined
 by the organization [governance baseline]. The

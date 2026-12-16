@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Documented the finding triage and responsible disclosure policy, with the classification and ownership of observations, the security-impact review required before public disclosure, private handling and public CI evidence boundaries, the human-approved decision workflow and escalation paths, and synthetic examples, and without automatic upstream reporting. (#35)
 - Added the hosted `fixed-e2e` check for the pinned native build and Fixed TLV conformance run. It preserves Probe's exit status, validates the report, and uploads available evidence on success or failure. (#23)
 - Documented and ran the pinned Fixed TLV conformance selection through the Probe CLI. OpenTLV passed all 18 active checks, with zero unsupported. Added instructions to verify the saved report and reproduce the run. (#26)
 - Added the native OpenTLV Fixed edition 1 decode adapter for Probe protocol version 1 and validated its observations against the pinned wire schemas and example transcripts. (#24)
