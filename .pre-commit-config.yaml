@@ -105,6 +105,22 @@ repos:
         pass_filenames: false
         always_run: true
 
+      # Bugs and Findings report: the committed report against the registry
+      # records, and the tests of the report with synthetic records. See
+      # docs/findings-registry.md#bugs-and-findings-report.
+      - id: findings-report
+        name: Check that the Bugs and Findings report is current
+        entry: python scripts/findings.py report --check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: findings-report-tests
+        name: Test the Bugs and Findings report
+        entry: python -m unittest discover -s tests -p test_findings_report.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
       # Reproduction and upstream report templates: the synthetic examples
       # against their templates and registry records. See
       # docs/reporting.md#checks.

@@ -137,6 +137,8 @@ results.
 | `yamllint` | YAML | Rejects syntax errors and style warnings |
 | `findings` | Whole registry | Rejects [findings registry](findings-registry.md#checks) records that violate the schema or the registry rules |
 | `findings-tests` | Tests | Runs the tests of the findings registry check with synthetic records |
+| `findings-report` | Whole registry | Rejects a [Bugs and Findings report](findings-registry.md#report-checks) that differs from the registry records |
+| `findings-report-tests` | Tests | Runs the tests of the Bugs and Findings report with synthetic records |
 | `reporting-tests` | Tests | Checks the synthetic examples of the [report templates](reporting.md#checks) against their templates and registry records |
 | `pymarkdown` | Markdown | Rejects Markdown style violations |
 | `reuse` | Whole repository | Rejects files without copyright or license information, invalid license identifiers, and missing or unused license texts. See [licensing metadata](licensing.md) |

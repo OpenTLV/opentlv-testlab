@@ -34,7 +34,7 @@ The design approved in [#21] uses OpenTLV as the sole implementation for
 
 | Component | Owns | Does not own |
 | --- | --- | --- |
-| TestLab | Concrete library adapters; pins of Probe, the Corpus, and each implementation; test execution configurations; hosted integration jobs and their evidence; [finding triage and disclosure](docs/triage.md); the [findings registry](docs/findings-registry.md); [reproduction and upstream report templates](docs/reporting.md); later, known-defect declarations | Case data, expectations, the case contract, Corpus loading and selection, evaluation, verdicts, the report schema |
+| TestLab | Concrete library adapters; pins of Probe, the Corpus, and each implementation; test execution configurations; hosted integration jobs and their evidence; [finding triage and disclosure](docs/triage.md); the [findings registry](docs/findings-registry.md) and its [Bugs and Findings report](docs/bugs-and-findings.md); [reproduction and upstream report templates](docs/reporting.md); later, known-defect declarations | Case data, expectations, the case contract, Corpus loading and selection, evaluation, verdicts, the report schema |
 | [OpenTLV Probe] | Offline loading and validation of a pinned Corpus snapshot; lifecycle selection; digest verification; the versioned JSON Lines adapter protocol; bounded adapter execution; generic evaluation; the versioned report schema; the exit code | Case data, expectations, domain-specific logic, concrete library adapters |
 | [OpenTLV Corpus] | Reviewed test cases, normative domain contracts, the case contract and schemas, identities, lifecycle, and the definition digest | Execution, protocols, comparison code, reports, adapters |
 
@@ -148,9 +148,9 @@ describes the artifact contents and merge policy.
 | `docs/` | Contributor documentation and the governance record |
 | `LICENSES/` | License texts referenced by the SPDX metadata |
 | `schemas/` | JSON Schema of the [findings registry](docs/findings-registry.md) records |
-| `scripts/` | Schema and consistency check of the findings registry |
+| `scripts/` | Schema and consistency check of the findings registry, and the renderer of its report |
 | `src/` | Native adapter and JSON record handling |
-| `tests/` | Adapter checks against the pinned Probe wire contracts, tests of the findings registry check with synthetic records, and checks of the synthetic report examples |
+| `tests/` | Adapter checks against the pinned Probe wire contracts, tests of the findings registry check and its report with synthetic records, and checks of the synthetic report examples |
 
 The root holds the repository metadata and configuration. It includes
 `.editorconfig` and `.gitattributes`, which define the
@@ -186,7 +186,8 @@ Report a suspected vulnerability privately through the [security policy].
 [Finding triage and responsible disclosure](docs/triage.md) describes how
 maintainers handle what a TestLab execution observes, in OpenTLV and in
 external implementations. The [findings registry](docs/findings-registry.md)
-records the disclosed, non-security findings, and
+records the disclosed, non-security findings, the
+[Bugs and Findings report](docs/bugs-and-findings.md) lists them, and
 [reproduction and upstream reporting](docs/reporting.md) gives the templates
 that maintainers use to report them to their owners.
 
