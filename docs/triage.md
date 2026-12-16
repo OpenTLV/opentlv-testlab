@@ -30,8 +30,11 @@ Later parts of the findings work build on this policy:
 | [#38] | The Bugs and Findings report |
 | [#39] | Reviewed known-defect declarations for Probe |
 
-Until the registry exists, the GitHub issue of a finding holds its triage
-record.
+Until the registry exists, the triage record of a finding starts in a
+private vulnerability report of TestLab or of the affected repository. It
+moves to a public GitHub issue only after the security reviewer records an
+assessment of no security impact. The record of a finding with potential
+or confirmed impact stays in the private channel.
 
 ## Principles
 
@@ -85,8 +88,11 @@ any component.
 
 The [Probe report] defines the verdicts, execution statuses, flags, and CI
 results. Probe exit code 3 means that a conformance mismatch is unresolved.
-Triage resolves it only by a later, reviewed decision, never by changing
-the run.
+Triage never changes the exit code, verdict, or CI result of a run,
+including a run whose finding it later classifies. Only a reviewed
+known-defect declaration from [#39] can let Probe tolerate a matching
+mismatch, and only in the CI result of a later run. The `fail` verdict and
+the observation stay in that report.
 
 ## Classification
 
@@ -212,12 +218,13 @@ snapshot only after disclosure is agreed.
 
 ## Decision workflow
 
-1. **Capture.** Record the TestLab commit and pins, the implementation
+1. **Capture.** In the private channel, record the TestLab commit and pins, the implementation
    name, version, and revision, the Probe and Corpus commits, the check ID,
    definition digest, verdict, execution status, observation, exit code,
    and the run URL or the SHA-256 of the local report.
 2. **Screen.** The security reviewer screens the observation. A potential
-   vulnerability continues only in the private channel.
+   vulnerability continues only in the private channel. With an assessment
+   of no security impact, the record may move to a public issue.
 3. **Reproduce.** Reproduce the observation from a clean checkout at the
    recorded revisions. Reduce it to the smallest input and configuration
    that still show it.
