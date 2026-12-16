@@ -345,6 +345,10 @@ unreportable class that is reported or fixed, and every Probe result
 combination outside the table above. The `quality` CI job runs
 both hooks.
 
+The `findings-workflow` CI job applies the registry check and the report
+to a synthetic record that it builds from the Probe reports of each stage
+of a finding; see [findings workflow verification](findings-workflow.md).
+
 ### Synthetic fixtures
 
 The fixtures are fictional and report no real defect. `example-tlv` is

@@ -549,6 +549,10 @@ The tests also check that the correction sequence of
 when the earlier report is dropped or the finding is reported again without
 being reopened.
 
+The `findings-workflow` CI job fills in the minimal reproduction template
+from a synthetic record and the evidence of a Probe run, and checks it with
+the same rules; see [findings workflow verification](findings-workflow.md).
+
 ## Limits
 
 - The checks cover only the templates and synthetic examples in this guide.

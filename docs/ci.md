@@ -17,8 +17,9 @@ runs Probe against the pinned Corpus.
 | Quality | `.github/workflows/quality.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `quality` | Installs the hash-locked contributor tools, runs `pip check`, and runs every pre-commit hook on all files |
 | Workflow analyzers | `.github/workflows/workflow-analyzers.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `workflow-analyzers` | Checks every workflow with actionlint, and every workflow and the Dependabot configuration with zizmor |
 | Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `fixed-e2e` | Builds the adapter, runs Probe, validates and retains evidence |
+| Findings workflow | `.github/workflows/findings-workflow.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `findings-workflow` | Verifies the findings and known-defect workflow with synthetic evidence, and retains it |
 
-All three jobs run on GitHub-hosted Ubuntu 24.04 x86-64 runners with CPython
+All four jobs run on GitHub-hosted Ubuntu 24.04 x86-64 runners with CPython
 3.11, the oldest release that the contributor tools support. A pull request
 run checks the merge commit of the pull request with `main`. A push run
 checks the resulting commit on `main`. To check a branch on demand, use
@@ -78,12 +79,34 @@ The [local execution of the complete dataset](fixed-execution.md#complete-datase
 passed all 282 checks with exit code 0. The GitHub Actions run and
 retained artifact for the audited Corpus pin are pending.
 
-**Merge gating.** The initial rollout proposes `fixed-e2e` as a visible,
-non-required check pending triage and maintainer approval. The
-[triage policy](triage.md) defines how a failure is classified, and how a
-run that may expose a vulnerability is handled. The documented
-`main` ruleset requires `quality` and `workflow-analyzers`.
-See the [governance record](governance.md#ruleset).
+**Merge gating.** `fixed-e2e` is a visible check that is not required for
+merge. The [triage policy](triage.md) defines how a failure is classified,
+and how a run that may expose a vulnerability is handled. See
+[merge gating](#merge-gating) for the reassessment.
+
+### Findings workflow
+
+`findings-workflow` fetches the pinned Probe and Corpus revisions, installs
+the pinned Probe package, and runs the compatibility check of
+`fixed-e2e`, without the native build. It then runs
+`python tests/findings_workflow.py`, which takes a synthetic finding
+through the whole workflow in eight Probe runs: new, reproduced, tolerated,
+beside a new finding, changed, declared again, fixed, and without its
+declaration. Probe's scripted stub adapter answers for the fictional
+`example-tlv`, so no real library runs. TestLab's registry, reproduction,
+report, and declaration checks are applied to the evidence of each run;
+see [findings workflow verification](findings-workflow.md).
+
+**Job outcome.** Any Probe result, record, reproduction, declaration check,
+or report that differs from the expected one fails the job. A failed stage
+stops the script, and the later stages do not run.
+
+**Evidence.** The run summary shows the table of the stages. The artifact
+`findings-workflow-<run ID>-<attempt>` contains the synthetic evidence of
+each stage, the record, the reproduction, and the rendered report. A step
+before the upload checks that the evidence directory holds only those
+files and no credential, and the upload runs only when that check passes;
+see [public artifact handling](findings-workflow.md#public-artifact-handling).
 
 ### Quality
 
@@ -217,6 +240,53 @@ checks. It is configured in the repository settings rather than in a
 workflow file, and it is not a required check; see the
 [governance record](governance.md#actions-and-dependency-security).
 
+## Merge gating
+
+The `main` ruleset requires `quality` and `workflow-analyzers`; see the
+[governance record](governance.md#ruleset). `fixed-e2e` and
+`findings-workflow` report visible checks that are not required for merge.
+No workflow or pull request changes the ruleset: a maintainer changes it in
+the repository settings, and the governance record lists the result.
+
+The rollout of `fixed-e2e` in #23 deferred the decision until triage was
+ready. #40 reassessed it on 2026-12-16:
+
+| Prerequisite | State |
+| --- | --- |
+| Failures are classified, assigned, and screened for security impact | Ready: [triage policy](triage.md), #35 |
+| Disclosed findings are recorded, reproduced, reported, and listed | Ready: [findings registry](findings-registry.md), [reproduction and upstream reporting](reporting.md), [Bugs and Findings report](bugs-and-findings.md), #36 to #38 |
+| A confirmed, non-security defect can be tolerated without hiding a new one | Ready: [known-defect declarations](known-defects.md), #39 |
+| The workflow works end to end with the pinned Probe | `findings-workflow`, #40. Ready after its first passing runs on a pull request and on `main` |
+
+Requiring each check would have these effects:
+
+- **`fixed-e2e`.** A new or changed finding of OpenTLV, a stale
+  declaration, a pin that breaks the build, or an execution error blocks
+  every merge until a pull request resolves it. That pull request can
+  declare a confirmed, non-security defect. It cannot declare a potential
+  vulnerability, because a declaration is public, and
+  [private handling](triage.md#private-handling) allows no public pull
+  request or rerun about it. The check then blocks every merge until the
+  fix is pinned, and the ruleset has no bypass.
+- **`findings-workflow`.** It uses no real library, so it fails only when
+  TestLab's tools, the workflow, or a pin is broken, which the pull request
+  that caused it must fix.
+- **Both.** Each depends on GitHub to clone Probe and the Corpus, and on
+  PyPI for Probe's dependencies, so an outage of either service blocks
+  merges.
+
+Recommendation: require both checks, after each has passed on a pull
+request head and on `main` at the current pins, as the organization
+[ruleset guidance] requires. Blocking merges while a potential
+vulnerability is handled privately fails closed. If a maintainer decides to
+lift a requirement during such a block, they record the reason in the
+private channel, and restore it with the pin of the fix.
+
+The decision and the ruleset change belong to the maintainer. Until then,
+the ruleset is unchanged and both checks stay visible but not required. The
+job names are the check names; keep them stable, as
+[check names](#check-names) describes.
+
 ## Failure propagation
 
 - Every `run` step uses `bash` with `-e` and `-o pipefail`, set through
@@ -248,7 +318,7 @@ workflow file, and it is not a required check; see the
 | Fork pull requests | Workflows from external contributors run only after a maintainer approves them |
 | Secrets | No workflow uses a secret. The online zizmor step uses only the read-only `GITHUB_TOKEN`, on pushes to `main` |
 | Downloads | The contributor tools and zizmor are installed by hash and binary-only. actionlint is checked against a pinned SHA-256 hash before it runs |
-| Timeouts | Fifteen minutes for `fixed-e2e`, ten minutes each for `quality` and `workflow-analyzers` |
+| Timeouts | Fifteen minutes for `fixed-e2e`, ten minutes each for `quality`, `workflow-analyzers`, and `findings-workflow` |
 | Concurrency | A new push to a pull request cancels its older runs. Pushes to `main` and manual runs keep their own runs |
 | Runners and caches | GitHub-hosted ephemeral runners with no dependency cache |
 
@@ -299,3 +369,4 @@ git ls-remote https://github.com/actions/checkout refs/tags/v7.0.1
 [actionlint release]: https://github.com/rhysd/actionlint/releases/tag/v1.7.12
 [zizmor]: https://docs.zizmor.sh/
 [PyPI JSON API]: https://pypi.org/pypi/zizmor/json
+[ruleset guidance]: https://github.com/OpenTLV/.github/blob/main/docs/governance.md#import-the-main-protection-ruleset

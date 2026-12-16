@@ -29,6 +29,7 @@ Later parts of the findings work build on this policy:
 | [#37] | The [minimal reproduction and upstream report templates](reporting.md) |
 | [#38] | The [Bugs and Findings report](findings-registry.md#bugs-and-findings-report), rendered from the registry |
 | [#39] | The reviewed [known-defect declarations](known-defects.md) for Probe |
+| [#40] | The [end-to-end verification](findings-workflow.md) of the workflow with synthetic evidence, and the reassessment of [merge gating](ci.md#merge-gating) |
 
 The triage record of a finding starts in a private vulnerability report
 of TestLab or of the affected repository. It moves to a public GitHub issue
@@ -201,6 +202,9 @@ are visible to the public. A public run may contain only:
 - reviewed cases from a pinned, public Corpus snapshot;
 - the Probe report, the selection, the dependency pins, the known-defect
   declarations, and the build provenance that the workflow records;
+- the synthetic evidence of the
+  [findings workflow verification](findings-workflow.md#public-artifact-handling),
+  which a check limits to its expected files before the upload;
 - no secrets, tokens, credentials, or non-public inputs.
 
 If a public run unexpectedly shows a potential vulnerability, such as a
@@ -285,13 +289,15 @@ only; none of them reports a real defect.
   requests.
 - With one maintainer, the triager, security reviewer, and approver are the
   same person.
-- The `fixed-e2e` check stays non-required until triage is ready and
-  maintainers approve; see [merge gating](ci.md#fixed-tlv-conformance).
+- The `fixed-e2e` check is not required for merge. Triage is ready, and
+  whether to require it is the maintainer's decision; see
+  [merge gating](ci.md#merge-gating).
 
 [#36]: https://github.com/OpenTLV/opentlv-testlab/issues/36
 [#37]: https://github.com/OpenTLV/opentlv-testlab/issues/37
 [#38]: https://github.com/OpenTLV/opentlv-testlab/issues/38
 [#39]: https://github.com/OpenTLV/opentlv-testlab/issues/39
+[#40]: https://github.com/OpenTLV/opentlv-testlab/issues/40
 [@marekcingel]: https://github.com/marekcingel
 [OpenTLV Probe]: https://github.com/OpenTLV/opentlv-probe
 [OpenTLV Corpus]: https://github.com/OpenTLV/opentlv-corpus
