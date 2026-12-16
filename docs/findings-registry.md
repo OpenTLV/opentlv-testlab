@@ -104,6 +104,21 @@ Copy every value from the Probe report unchanged. The registry never
 changes or recomputes a verdict, and a record never turns a `fail` into
 another result.
 
+The schema accepts only the combinations that a Probe report version 1 can
+contain, so a mistyped value cannot reach a later consumer, such as a
+known-defect declaration:
+
+| `execution` | `verdict` | `observation` |
+| --- | --- | --- |
+| `completed` | `pass` or `fail` | The canonical observation |
+| `unsupported` | `unsupported` | `null` |
+| `not-applicable` | `not-applicable` | `null` |
+| `bad-request`, `protocol-error`, `crashed`, `timeout`, `harness-error`, `not-run` | `error` | `null` |
+
+`undeclared_limit` and `support_conflict` are `true` only for an
+`unsupported` check, and never both: Probe sets the first for an
+undeclared limit and the second for any other cause.
+
 At least one observation must have exactly the record's `implementation`
 identity, and every observation must name the same implementation. Add
 the observations of later runs, such as a recurrence at a newer revision,
@@ -199,7 +214,7 @@ missing `findings/` directory is an empty registry.
 | --- | --- |
 | `file-name` | The directory holds only files named `TL-YYYY-NNN.json` |
 | `json` | The file is UTF-8 JSON without duplicate members |
-| `schema` | The record is valid against the schema, including formats such as dates |
+| `schema` | The record is valid against the schema, including formats such as dates and the Probe result combinations |
 | `id-file`, `id-year`, `id-sequence` | The ID equals the file name, its year is the year of the `recorded` event, and the serials of each year run from `001` without gaps |
 | `history-seq`, `history-first`, `history-date` | The history sequence, its first event, and the order of its dates |
 | `history-transition`, `history-unchanged`, `history-class` | The allowed transitions, effective reclassifications, and the class and owner after each event |
@@ -211,11 +226,13 @@ missing `findings/` directory is an empty registry.
 | `issue-duplicate` | No issue URL is listed twice |
 | `review-date` | The security review, the disclosure approval, and the `recorded` event are in order |
 
-The `findings-tests` hook runs `python -m unittest discover -s tests`. The
-tests check that every fixture in `tests/valid/finding-1/` passes, that
-schema-valid changes to a fixture fail with the expected code, and that
-the schema rejects other outcomes than `no-security-impact` and every
-unreportable class that is reported or fixed. The `quality` CI job runs
+The `findings-tests` hook runs
+`python -m unittest discover -s tests -p test_findings.py`, the registry
+tests only. The tests check that every fixture in `tests/valid/finding-1/`
+passes, that schema-valid changes to a fixture fail with the expected code,
+and that the schema rejects other outcomes than `no-security-impact`, every
+unreportable class that is reported or fixed, and every Probe result
+combination outside the table above. The `quality` CI job runs
 both hooks.
 
 ### Synthetic fixtures

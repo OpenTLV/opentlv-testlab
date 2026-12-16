@@ -428,7 +428,8 @@
           },
           "description": false,
           "reference": false
-        }
+        },
+        "$ref": "#/$defs/probe_result"
       },
       "else": {
         "required": [
@@ -446,6 +447,156 @@
           "evidence": false
         }
       }
+    },
+    "probe_result": {
+      "description": "The combinations of execution status, verdict, observation, and flags that a Probe report version 1 can contain: completed gives pass or fail with an observation; unsupported and not-applicable give the same verdict; every other status gives error; only completed has an observation; undeclared_limit and support_conflict come only from an unsupported response, and never together.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "execution": {
+                "const": "completed"
+              }
+            },
+            "required": [
+              "execution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "pass",
+                  "fail"
+                ]
+              },
+              "observation": {
+                "type": "object"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "observation": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "execution": {
+                "const": "unsupported"
+              }
+            },
+            "required": [
+              "execution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "const": "unsupported"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "execution": {
+                "const": "not-applicable"
+              }
+            },
+            "required": [
+              "execution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "const": "not-applicable"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "execution": {
+                "enum": [
+                  "bad-request",
+                  "protocol-error",
+                  "crashed",
+                  "timeout",
+                  "harness-error",
+                  "not-run"
+                ]
+              }
+            },
+            "required": [
+              "execution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "const": "error"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "undeclared_limit": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "undeclared_limit"
+                ]
+              },
+              {
+                "properties": {
+                  "support_conflict": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "support_conflict"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "execution": {
+                "const": "unsupported"
+              }
+            }
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "undeclared_limit": {
+                "const": true
+              },
+              "support_conflict": {
+                "const": true
+              }
+            },
+            "required": [
+              "undeclared_limit",
+              "support_conflict"
+            ]
+          }
+        }
+      ]
     },
     "evidence": {
       "description": "The SHA-256 of the Probe report file, the URL of the hosted run that retained it, or both.",

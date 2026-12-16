@@ -100,7 +100,7 @@ repos:
         always_run: true
       - id: findings-tests
         name: Test the findings registry checks
-        entry: python -m unittest discover -s tests
+        entry: python -m unittest discover -s tests -p test_findings.py
         language: system
         pass_filenames: false
         always_run: true

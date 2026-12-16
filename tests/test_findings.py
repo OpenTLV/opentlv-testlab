@@ -145,6 +145,51 @@ class SchemaRules(unittest.TestCase):
             with self.subTest(name):
                 self.assert_schema_rejects(mutate)
 
+    def test_probe_result_combinations(self):
+        """Exactly the execution status and verdict pairs of the Probe report contract."""
+        allowed = {
+            "completed": {"pass", "fail"},
+            "unsupported": {"unsupported"},
+            "not-applicable": {"not-applicable"},
+            **{status: {"error"} for status in (
+                "bad-request", "protocol-error", "crashed", "timeout", "harness-error", "not-run")},
+        }
+        verdicts = ("pass", "fail", "not-applicable", "unsupported", "error")
+        for execution, accepted in allowed.items():
+            for verdict in verdicts:
+                with self.subTest(execution=execution, verdict=verdict):
+                    record = fixed()
+                    observation = record["observations"][0]
+                    observation.update(execution=execution, verdict=verdict)
+                    if execution != "completed":
+                        observation["observation"] = None
+                    found = {problem.code for problem in findings.record_problems(record, SCHEMA)}
+                    self.assertEqual("schema" not in found, verdict in accepted, found)
+
+    def test_probe_result_rejections(self):
+        observation = lambda r: r["observations"][0]
+        cases = {
+            "crashed with pass": lambda r: observation(r).update(execution="crashed", verdict="pass",
+                                                                 observation=None),
+            "crashed with an observation": lambda r: observation(r).update(execution="crashed", verdict="error"),
+            "completed without an observation": lambda r: observation(r).update(observation=None),
+            "regression check with error and pass": lambda r: r["fixes"][0]["regression"][0].update(
+                execution="timeout", observation=None),
+            "undeclared limit on a completed check": lambda r: observation(r).update(undeclared_limit=True),
+            "support conflict on an error": lambda r: observation(r).update(
+                execution="timeout", verdict="error", observation=None, support_conflict=True),
+        }
+        for name, mutate in cases.items():
+            with self.subTest(name):
+                self.assert_schema_rejects(mutate)
+
+        def both_flags(r):
+            observation(r).update(undeclared_limit=True, support_conflict=True)
+        self.assert_schema_rejects(both_flags, base=lambda: fixture("undocumented-behavior-reported"))
+        record = fixture("undocumented-behavior-reported")
+        record["observations"][0].update(undeclared_limit=False, support_conflict=True)
+        self.assertEqual(codes(record), set())
+
     def test_unreportable_classes_are_never_reported_or_fixed(self):
         for status in ("reported", "fixed"):
             for klass in ("raw-observation", "unsupported-capability", "insufficient-evidence"):
