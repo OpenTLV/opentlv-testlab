@@ -142,6 +142,15 @@ with Probe's report check. It then checks that:
 
 It never decides an outcome or a disposition itself.
 
+### End-to-end verification
+
+The `findings-workflow` check takes a synthetic finding through each row of
+the [effect on the run](#effect-on-the-run) with the pinned Probe, except
+the revised digest and missing evidence: a new and a known finding, a
+changed observation, a fixed defect, and the removal of its declaration.
+Each declaration of the scenario first passes the TestLab rules. See
+[findings workflow verification](findings-workflow.md).
+
 ## Effect on the run
 
 The [contract][contract outcomes] decides the outcome of each declaration
@@ -216,7 +225,7 @@ contract requires.
 - Only the OpenTLV library is pinned, so only its declarations pass the
   `implementation` rule. Another implementation needs its own pin first.
 - The `fixed-e2e` check is not required for merge; see
-  [merge gating](ci.md#fixed-tlv-conformance).
+  [merge gating](ci.md#merge-gating).
 
 [contract]: https://github.com/OpenTLV/opentlv-probe/blob/63cd1ee220dab0e6d253208b1012d898fdc552f3/docs/known-defects.md
 [contract declarations]: https://github.com/OpenTLV/opentlv-probe/blob/63cd1ee220dab0e6d253208b1012d898fdc552f3/docs/known-defects.md#declarations

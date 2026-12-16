@@ -124,10 +124,17 @@ describes the artifact contents and merge policy.
   configuration or implementation limit must be visible and must not count
   as a pass. No configuration is fabricated, no support is reduced, and no
   expectation is altered to exercise this path.
-- **Merge gating.** The proposed rollout starts the job as a visible check
-  that is not required for merge, until triage is ready and maintainers
-  approve. The job outcome and whether the check is required are documented
-  separately.
+- **Findings workflow.** The
+  [`findings-workflow` check](docs/findings-workflow.md) takes a synthetic
+  finding of a fictional implementation through triage, the registry, the
+  minimal reproduction, the report, and the known-defect declarations, with
+  the pinned Probe and its stub adapter on pinned Corpus checks. Its hosted
+  evidence shows a new, a tolerated, a changed, and a fixed finding.
+- **Merge gating.** Both jobs are visible checks that are not required for
+  merge. Triage is ready, and the
+  [reassessment](docs/ci.md#merge-gating) recommends requiring them; the
+  maintainer decides and changes the ruleset. The outcome of each job and
+  whether its check is required are documented separately.
 
 ### Not in the first test execution
 
@@ -148,7 +155,7 @@ describes the artifact contents and merge policy.
 | `schemas/` | JSON Schema of the [findings registry](docs/findings-registry.md) records |
 | `scripts/` | Schema and consistency check of the findings registry, the renderer of its report, and the check of the known-defect declarations |
 | `src/` | Native adapter and JSON record handling |
-| `tests/` | Adapter checks against the pinned Probe wire contracts, tests of the findings registry check, its report, and the known-defect declaration check with synthetic records, the evidence check of the Fixed TLV run, and checks of the synthetic report examples |
+| `tests/` | Adapter checks against the pinned Probe wire contracts, tests of the findings registry check, its report, and the known-defect declaration check with synthetic records, the evidence check of the Fixed TLV run, checks of the synthetic report examples, and the end-to-end verification of the findings workflow |
 
 The root holds the repository metadata and configuration. It includes
 `.editorconfig` and `.gitattributes`, which define the
@@ -189,7 +196,9 @@ external implementations. The [findings registry](docs/findings-registry.md)
 records the disclosed, non-security findings, the
 [Bugs and Findings report](docs/bugs-and-findings.md) lists them, and
 [reproduction and upstream reporting](docs/reporting.md) gives the templates
-that maintainers use to report them to their owners.
+that maintainers use to report them to their owners. The
+[findings workflow verification](docs/findings-workflow.md) checks the whole
+workflow with synthetic evidence.
 
 Changes reach `main` through pull requests with signed commits, as defined
 by the organization [governance baseline]. The
