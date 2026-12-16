@@ -366,12 +366,17 @@ renders them.
 | `insufficient-evidence-open.json` | A timeout that did not recur, without an owner, with an observation from outside Probe |
 | `confirmed-defect-rerouted.json` | A defect first reported to the library, then corrected, reclassified to the adapter, reopened, reported in TestLab, and fixed. It keeps both reports and the old title in its history |
 
-## Later work
+## Known-defect declarations
 
-- The known-defect declarations of [#39] are taken from records: the
-  implementation identity, check ID, definition digest, and canonical
-  observation of a finding's Probe check observations, with the finding ID
-  as the opaque reference that the Probe contract of [Probe #29] defines.
+The [known-defect declarations](known-defects.md) that the Fixed TLV run
+passes to Probe are taken from records: each copies the implementation
+identity, check ID, definition digest, and canonical observation of a
+failed Probe check observation of an open or reported confirmed defect,
+with the record ID as the opaque finding reference that the Probe contract
+of [Probe #29] defines. Their check fails when a declared record is fixed,
+closed, or reclassified, or when its evidence differs from the declaration,
+so remove or update the declaration in the pull request that changes the
+record.
 
 ## Limits
 
@@ -388,5 +393,4 @@ renders them.
 - With one maintainer, the actor, security reviewer, and approver are the
   same person; see [roles](triage.md#roles).
 
-[#39]: https://github.com/OpenTLV/opentlv-testlab/issues/39
 [Probe #29]: https://github.com/OpenTLV/opentlv-probe/issues/29

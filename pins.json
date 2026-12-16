@@ -10,10 +10,11 @@
   },
   "probe": {
     "repository": "https://github.com/OpenTLV/opentlv-probe.git",
-    "commit": "ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb",
+    "commit": "63cd1ee220dab0e6d253208b1012d898fdc552f3",
     "package_version": "0.1.0.dev0",
     "protocol_version": 1,
-    "report_schema_version": 1,
+    "report_schema_version": 2,
+    "known_defects_schema_version": 1,
     "contracts": [
       {
         "path": "docs/adapter-protocol.md",
@@ -57,12 +58,21 @@
       },
       {
         "path": "docs/report.md",
-        "sha256": "0b70b164d66eba5d9fddf7b828ba81191c4a95234556f15c853dec703c50f3a6"
+        "sha256": "f524c68cbc8729ce9f7b39b44935288ccedd4de38f7a9fc3fa07058ea3b2c165"
       },
       {
-        "path": "src/opentlv_probe/report/schemas/report-1.schema.json",
-        "id": "urn:opentlv:probe:schema:report:1",
-        "sha256": "6c3e879d16851056a05bff49dad13fd2f84139dd4d2ac173fb69536fae77ae36"
+        "path": "src/opentlv_probe/report/schemas/report-2.schema.json",
+        "id": "urn:opentlv:probe:schema:report:2",
+        "sha256": "88dfea90afa30a8f745b8409fbdb3161a7b93195016e4477bd5ff92fefb4f9e4"
+      },
+      {
+        "path": "docs/known-defects.md",
+        "sha256": "abb8925b864f19e76cae5c5e920907138f6377831a9d781ab07a77cbf038c57d"
+      },
+      {
+        "path": "src/opentlv_probe/declarations/schemas/known-defects-1.schema.json",
+        "id": "urn:opentlv:probe:schema:known-defects:1",
+        "sha256": "21a1044c0ad251a7d6a5551ea34f7cbd871817b6ae67d9fb475f8ad197f95a3b"
       }
     ]
   },

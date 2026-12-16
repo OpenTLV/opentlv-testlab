@@ -12,10 +12,15 @@ build on Windows uses `build/adapter/Release/opentlv-adapter.exe` after
 `--`.
 
 ```sh
-opentlv-probe run --corpus build/deps/opentlv-corpus --report build/fixed-report.json -- build/adapter/opentlv-adapter
+opentlv-probe run --corpus build/deps/opentlv-corpus --known-defects known-defects.json --report build/fixed-report.json -- build/adapter/opentlv-adapter
 ```
 
 Probe defaults to the conformance collection and all its active cases.
+`--known-defects` applies TestLab's
+[known-defect declarations](known-defects.md), so Probe writes report
+version 2. A declaration changes only the disposition of a failed check
+and the CI result; every verdict and observation stays as Probe evaluated
+it.
 The pinned snapshot contains only Fixed edition 1 cases in that collection.
 Probe writes the JSON report to the named file, prints its summary to
 stderr, and returns its own exit code. Keep the report as written, including
@@ -26,8 +31,9 @@ build directory for each run whose evidence you want to keep.
 
 Use the same pinned Probe environment and checkouts. The following commands
 validate the saved file against the Draft 2020-12 schema verified by the pin
-check. They also compare every reported check ID, definition digest and
-lifecycle state with the selection printed by Probe.
+check, and its declaration references with Probe's own report check. They
+also compare every reported check ID, definition digest and lifecycle state
+with the selection printed by Probe.
 
 ```sh
 opentlv-probe select --corpus build/deps/opentlv-corpus > build/fixed-selection.tsv
@@ -36,10 +42,13 @@ import json
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from opentlv_probe import report_error
 
 report = json.loads(Path("build/fixed-report.json").read_bytes())
-schema = Path("build/deps/opentlv-probe/src/opentlv_probe/report/schemas/report-1.schema.json")
+schema = Path("build/deps/opentlv-probe/src/opentlv_probe/report/schemas/report-2.schema.json")
 Draft202012Validator(json.loads(schema.read_bytes())).validate(report)
+if report_error(report) is not None:
+    raise SystemExit(report_error(report))
 
 implementation, = report["implementations"]
 checks = implementation["checks"]
@@ -51,17 +60,62 @@ if ["\t".join(row) for row in reported] != selected:
 print(implementation["adapter"], implementation["implementation"])
 print(report["reproduction"], report["selection"], report["corpus"]["files"])
 print(implementation["counts"], report["ci"])
+print(report["known_defects"]["sha256"], implementation["declarations"])
 for check in checks:
-    print(check["check_id"], check["verdict"], check["support"], check["response"],
+    print(check["check_id"], check["verdict"], check["disposition"], check["support"], check["response"],
           "undeclared_limit", check["undeclared_limit"])
 PY
 ```
 
-Keep the [dependency pins](../pins.json) with the report. They identify
-the Probe and Corpus commits. The handshake records the adapter and
+With the dependency checkouts in `build/deps/`, the same checks and more,
+as the hosted job runs them, are:
+
+```sh
+python tests/fixed_evidence.py
+```
+
+It needs `build/probe-exit.txt` with the exit status of the run.
+
+Keep the [dependency pins](../pins.json) and `known-defects.json` with the
+report. The pins identify the Probe and Corpus commits, and the report
+records the SHA-256 of the declaration document. The handshake records the adapter and
 OpenTLV revisions. The report also records the CLI arguments, Python and
 dependency versions, Corpus registry and lifecycle file hashes, negotiated
 protocol and effective session controls.
+
+## Known-defect declarations, local execution
+
+The run with the declarations of [#39] used Probe at
+`63cd1ee220dab0e6d253208b1012d898fdc552f3`, the same Corpus pin and
+OpenTLV 0.2.0, and the empty `known-defects.json`. It was built with GCC
+15.2.0, CMake 4.2.3 and Python 3.14.4 on Linux, from a local clone of
+these changes before they were committed. The compatibility check passed
+for both checkouts, the installed Probe contracts, including the
+known-defect contract and report schema 2, and the OpenTLV archive.
+
+Probe wrote report version 2 and judged and passed all 282 checks, with
+0 known and 0 unresolved findings and no declarations. The process exited 0
+with CI result `success`, and the [evidence check](../tests/fixed_evidence.py)
+passed. The baseline below is unchanged.
+
+Local runs with a temporary wrapper that changed the observation of
+`fixed.flat.000012/decode` to an empty acceptance, and with temporary
+declarations, confirmed the integration. The wrapper and the declarations
+were not committed, and no real defect is declared.
+
+| Run | Check | Declaration | Exit code |
+| --- | --- | --- | --- |
+| Changed observation, no declaration | `fail`, `unresolved` | None | 3 |
+| Changed observation, exact reviewed declaration | `fail`, `known` | `matched` | 0 |
+| Changed observation, declaration of another observation | `fail`, `unresolved` | `stale`, `observation-changed` | 1 |
+| Unchanged adapter, the same declaration | `pass` | `stale`, `passed` | 1 |
+| Invalid declaration document | Not run | Refused | 2, no report |
+
+In each report, Probe's report check found no violation, the other 281
+checks passed, and the `fail` verdict and the observation of the changed
+check were kept. The declaration and disposition checks of the evidence
+check accepted the reports of the second to fourth runs, and refused the
+fourth with its declaration changed to `out-of-scope`.
 
 ## Complete dataset, local execution
 
@@ -128,3 +182,5 @@ does report an unsupported check, inspect its `support`, `execution` and
 `response` alongside the handshake limits. The `unsupported` verdict has
 its own count outside `judged` and `pass`. Probe sets `undeclared_limit`
 when the adapter reports a limit absent from its declaration.
+
+[#39]: https://github.com/OpenTLV/opentlv-testlab/issues/39

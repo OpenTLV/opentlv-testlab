@@ -92,7 +92,8 @@ function(pin_check_checkout out name dir commit)
 endfunction()
 
 # Checks one pinned Probe contract file: its SHA-256 digest, its schema
-# identity, and the protocol version or report identity that it declares.
+# identity, and the protocol version, or the report or known-defect document
+# identity, that it declares.
 function(pin_check_contract file label index)
   if(NOT EXISTS "${file}" OR IS_DIRECTORY "${file}")
     pin_fail("missing Probe contract file: ${file}")
@@ -111,9 +112,9 @@ function(pin_check_contract file label index)
   if(id MATCHES "^urn:opentlv:probe:schema:adapter-handshake:")
     string(JSON found ERROR_VARIABLE error GET "${schema}" properties version const)
     pin_expect("protocol version of ${label}" "${protocol_version}" "${found}")
-  elseif(id MATCHES "^urn:opentlv:probe:schema:report:")
+  elseif(id MATCHES "^urn:opentlv:probe:schema:(report|known-defects):")
     string(JSON found ERROR_VARIABLE error GET "${schema}" properties schema const)
-    pin_expect("report identity required by ${label}" "${id}" "${found}")
+    pin_expect("${CMAKE_MATCH_1} identity required by ${label}" "${id}" "${found}")
   endif()
 endfunction()
 
@@ -173,9 +174,10 @@ foreach(index IN LISTS contract_indices)
   endif()
 endforeach()
 
-# Both specifications and the complete protocol and report contracts must be
-# present even when validating the manifest without dependency checkouts.
-set(required_paths docs/adapter-protocol.md docs/report.md)
+# The specifications and the complete protocol, report, and known-defect
+# contracts must be present even when validating the manifest without
+# dependency checkouts.
+set(required_paths docs/adapter-protocol.md docs/report.md docs/known-defects.md)
 foreach(record IN ITEMS hello handshake request response)
   list(APPEND required_paths
     "src/opentlv_probe/protocol/schemas/adapter-${record}-${protocol_version}.schema.json")
@@ -188,6 +190,9 @@ foreach(session IN ITEMS decode limits)
 endforeach()
 pin_json_get(report_version "${pins}" "Probe report schema version" probe report_schema_version)
 list(APPEND required_paths "src/opentlv_probe/report/schemas/report-${report_version}.schema.json")
+pin_json_get(known_defects_version "${pins}" "Probe known-defect schema version" probe known_defects_schema_version)
+list(APPEND required_paths
+  "src/opentlv_probe/declarations/schemas/known-defects-${known_defects_version}.schema.json")
 foreach(path IN LISTS required_paths)
   if(NOT path IN_LIST contract_paths)
     pin_fail("missing Probe contract in pins.json: ${path}")

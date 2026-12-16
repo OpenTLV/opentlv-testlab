@@ -28,7 +28,7 @@ Later parts of the findings work build on this policy:
 | [#36] | The [findings registry](findings-registry.md), its stable IDs, lifecycle and evidence fields |
 | [#37] | The [minimal reproduction and upstream report templates](reporting.md) |
 | [#38] | The [Bugs and Findings report](findings-registry.md#bugs-and-findings-report), rendered from the registry |
-| [#39] | Reviewed known-defect declarations for Probe |
+| [#39] | The reviewed [known-defect declarations](known-defects.md) for Probe |
 
 The triage record of a finding starts in a private vulnerability report
 of TestLab or of the affected repository. It moves to a public GitHub issue
@@ -91,9 +91,9 @@ The [Probe report] defines the verdicts, execution statuses, flags, and CI
 results. Probe exit code 3 means that a conformance mismatch is unresolved.
 Triage never changes the exit code, verdict, or CI result of a run,
 including a run whose finding it later classifies. Only a reviewed
-known-defect declaration from [#39] can let Probe tolerate a matching
-mismatch, and only in the CI result of a later run. The `fail` verdict and
-the observation stay in that report.
+[known-defect declaration](known-defects.md) of a confirmed defect can let
+Probe tolerate a matching mismatch, and only in the CI result of a later
+run. The `fail` verdict and the observation stay in that report.
 
 ## Classification
 
@@ -199,8 +199,8 @@ TestLab's hosted runs and their [evidence artifacts](ci.md#fixed-tlv-conformance
 are visible to the public. A public run may contain only:
 
 - reviewed cases from a pinned, public Corpus snapshot;
-- the Probe report, the selection, the dependency pins, and the build
-  provenance that the workflow records;
+- the Probe report, the selection, the dependency pins, the known-defect
+  declarations, and the build provenance that the workflow records;
 - no secrets, tokens, credentials, or non-public inputs.
 
 If a public run unexpectedly shows a potential vulnerability, such as a
@@ -281,10 +281,6 @@ only; none of them reports a real defect.
 
 ## Limits
 
-- Known-defect declarations are not defined yet; see [scope](#scope). The
-  [findings registry](findings-registry.md), the
-  [reproduction and report templates](reporting.md), and the
-  [Bugs and Findings report](bugs-and-findings.md) are defined.
 - No automation enforces this policy. Reviewers check it in issues and pull
   requests.
 - With one maintainer, the triager, security reviewer, and approver are the
