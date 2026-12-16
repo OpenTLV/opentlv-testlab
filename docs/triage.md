@@ -27,7 +27,7 @@ Later parts of the findings work build on this policy:
 | --- | --- |
 | [#36] | The [findings registry](findings-registry.md), its stable IDs, lifecycle and evidence fields |
 | [#37] | The [minimal reproduction and upstream report templates](reporting.md) |
-| [#38] | The Bugs and Findings report |
+| [#38] | The [Bugs and Findings report](findings-registry.md#bugs-and-findings-report), rendered from the registry |
 | [#39] | Reviewed known-defect declarations for Probe |
 
 The triage record of a finding starts in a private vulnerability report
@@ -281,9 +281,10 @@ only; none of them reports a real defect.
 
 ## Limits
 
-- The findings report and known-defect declarations are not defined yet;
-  see [scope](#scope). The [findings registry](findings-registry.md) and
-  the [reproduction and report templates](reporting.md) are defined.
+- Known-defect declarations are not defined yet; see [scope](#scope). The
+  [findings registry](findings-registry.md), the
+  [reproduction and report templates](reporting.md), and the
+  [Bugs and Findings report](bugs-and-findings.md) are defined.
 - No automation enforces this policy. Reviewers check it in issues and pull
   requests.
 - With one maintainer, the triager, security reviewer, and approver are the

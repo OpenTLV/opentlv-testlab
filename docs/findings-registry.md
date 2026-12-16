@@ -16,14 +16,18 @@ with their evidence, issue links, and the history of decisions and fixes.
 The registry is a directory of JSON files in this repository. Git versions
 it, pull requests review every change, and GitHub issues own the
 discussion. There is no database, service, or bot. No script creates,
-publishes, or reports a finding.
+publishes, or reports a finding. The
+[Bugs and Findings report](#bugs-and-findings-report) renders the records
+as one human-readable page.
 
 | Path | Contents |
 | --- | --- |
 | `findings/TL-YYYY-NNN.json` | One record per finding. The directory is created with the first record |
 | [`schemas/finding-1.schema.json`](../schemas/finding-1.schema.json) | The JSON Schema of a record, version 1 |
-| [`scripts/findings.py`](../scripts/findings.py) | The schema and consistency check of the whole registry |
+| [`scripts/findings.py`](../scripts/findings.py) | The schema and consistency check of the whole registry, and the renderer of the report |
+| [`docs/bugs-and-findings.md`](bugs-and-findings.md) | The Bugs and Findings report, generated from the records |
 | [`tests/test_findings.py`](../tests/test_findings.py), `tests/valid/finding-1/` | Tests of the check with synthetic records |
+| [`tests/test_findings_report.py`](../tests/test_findings_report.py), [`tests/valid/bugs-and-findings.md`](../tests/valid/bugs-and-findings.md) | Tests of the report, and the report of the synthetic records |
 
 The registry has no records yet. The complete Fixed TLV run has passed
 every check, so there is no finding to record.
@@ -190,15 +194,118 @@ fixes.
    synthetic wording from the rationale.
 3. Add the record's exact path to `REUSE.toml`, because JSON cannot carry a
    licensing header.
-4. Run the [local checks](development.md#run-the-local-checks). They run
-   the registry check and its tests.
-5. Open a pull request that links the discussion issue. A maintainer
-   reviews the record and its evidence against the policy.
+4. Render the [report](#bugs-and-findings-report) with
+   `python scripts/findings.py report`.
+5. Run the [local checks](development.md#run-the-local-checks). They run
+   the registry check, the report check, and their tests.
+6. Open a pull request that links the discussion issue. A maintainer
+   reviews the record, its evidence, and the rendered report against the
+   policy.
 
-For a later decision, change the current members and append the matching
-event in the same commit. [Reproduction and upstream reporting](reporting.md)
-describes the report that a `reported` event links, and the
+For a later decision, change the current members, append the matching
+event, and render the report again in the same commit.
+[Reproduction and upstream reporting](reporting.md) describes the report
+that a `reported` event links, and the
 [correction](reporting.md#corrections) of a report that was wrong.
+
+## Bugs and Findings report
+
+[`docs/bugs-and-findings.md`](bugs-and-findings.md) is the human-readable
+report of the registry. It is generated from the records, never edited by
+hand, and published with them on `main`. It has no other copy and no
+release. To render it after a change to `findings/`, run:
+
+```sh
+python scripts/findings.py report
+```
+
+The command renders the report only when the whole registry passes the
+[registry check](#checks). A record that fails the check, such as a record
+without an assessment of no security impact or without a disclosure
+approval, stops the command: it prints the problems in the format of the
+check, and it writes no report.
+
+### Sections
+
+The report lists each finding once, in the section of its current class.
+A reclassified finding moves to the section of its new class, and its
+history shows the earlier class. A summary counts the findings of each
+section by status.
+
+| Section | Class | Reported to the owner |
+| --- | --- | --- |
+| Confirmed defects | Confirmed defect | After approval |
+| Undocumented behavior | Undocumented behavior | After approval |
+| Limitations | Unsupported capability | Never |
+| Unresolved findings | Insufficient evidence | Never |
+| Observations | Raw observation | Never |
+
+Each finding then has its own part, with:
+
+- the title, class, owner, status, exact implementation identity,
+  rationale, normative basis, security review, disclosure approval,
+  discussion and report issues, and a link to its record;
+- each observation: for a Probe check, the check ID, definition digest,
+  execution status, verdict, flags, canonical observation, exit code, and
+  evidence; for another observation, its description and reference;
+- each fix, with the date it was verified, the change, and its regression
+  evidence;
+- every history event in order, with the status, class, owner, report, or
+  fix that it set, and its reason.
+
+### What the report copies
+
+- **No evaluation.** The report copies each execution status, verdict,
+  flag, canonical observation, and exit code from the record, which copies
+  them from the Probe report. It reads no Probe report, computes no
+  verdict, and derives no status. The status and class are the record's
+  own, which the registry check compares with the replayed history.
+- **No other evidence.** The report shows only the members of records that
+  passed the security review and were approved for publication. It reads
+  nothing outside the registry and contacts no service.
+- **Literal text.** Record text is shown on one line: each run of white
+  space, including line breaks, becomes one space, and a control character
+  becomes U+FFFD. Markdown characters are escaped, and a URL in text is not
+  linked, so that a record cannot change the structure of the report or
+  add a link, image, or HTML. URLs of the basis, issues, fixes, and
+  evidence are links, with the characters that a URL cannot contain
+  percent-encoded.
+
+### Report checks
+
+The `findings-report` pre-commit hook runs:
+
+```sh
+python scripts/findings.py report --check
+```
+
+It changes nothing. It fails with the same problems as the registry check,
+and with `report-stale` when the committed report differs from the
+rendering of the current records. A record change committed without the
+rendered report fails, so the report keeps the status, fixes, and history
+of every record.
+
+The `findings-report-tests` hook runs
+`python -m unittest discover -s tests -p test_findings_report.py`. The
+tests check that both committed reports are current, that each fixture is
+listed in the section of its class and counted by its status, that the
+status, Probe results, fixes, and every history event equal the record,
+that a changed verdict is shown as recorded and never derived from the
+observation, that record text cannot add a table cell, link, or HTML, and
+that a registry with a problem, such as an unreviewed record, is never
+rendered. The `quality` CI job runs both hooks.
+
+The [synthetic example](../tests/valid/bugs-and-findings.md) renders the
+[synthetic fixtures](#synthetic-fixtures). Render it again after a fixture
+changes:
+
+```sh
+python scripts/findings.py report --fixtures --registry tests/valid/finding-1 --output tests/valid/bugs-and-findings.md
+```
+
+`--fixtures` renders every `*.json` file of the directory that passes the
+record rules, without the registry rules for IDs and file names, and marks
+the report as synthetic.
 
 ## Checks
 
@@ -247,7 +354,9 @@ hexadecimal digit, and their issue, pull request, and run numbers start at
 `900001`. Their IDs use serials from `901`, so that they stand out from
 registry records. The registry rules for IDs apply only to `findings/`. The
 [report examples](reporting.md#synthetic-examples) use the values of these
-fixtures.
+fixtures, and the
+[synthetic Bugs and Findings report](../tests/valid/bugs-and-findings.md)
+renders them.
 
 | Fixture | Shows |
 | --- | --- |
@@ -259,7 +368,6 @@ fixtures.
 
 ## Later work
 
-- The Bugs and Findings report of [#38] renders reviewed records.
 - The known-defect declarations of [#39] are taken from records: the
   implementation identity, check ID, definition digest, and canonical
   observation of a finding's Probe check observations, with the finding ID
@@ -273,9 +381,12 @@ fixtures.
   request diff.
 - The check cannot verify that an assessment is right, that evidence
   matches its digest, or that a link exists. It never contacts a service.
+- The report shows the current records only. Earlier versions of a record
+  and of the report are in the Git history.
+- The report check cannot judge whether record text is neutral or right.
+  The maintainer reviews the rendered report in the pull request.
 - With one maintainer, the actor, security reviewer, and approver are the
   same person; see [roles](triage.md#roles).
 
-[#38]: https://github.com/OpenTLV/opentlv-testlab/issues/38
 [#39]: https://github.com/OpenTLV/opentlv-testlab/issues/39
 [Probe #29]: https://github.com/OpenTLV/opentlv-probe/issues/29
