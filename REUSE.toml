@@ -14,6 +14,7 @@ path = [
   "pins.json",
   "schemas/finding-1.schema.json",
   "tests/valid/finding-1/confirmed-defect-fixed.json",
+  "tests/valid/finding-1/confirmed-defect-rerouted.json",
   "tests/valid/finding-1/insufficient-evidence-open.json",
   "tests/valid/finding-1/undocumented-behavior-reported.json",
   "tests/valid/finding-1/unsupported-capability-closed.json",

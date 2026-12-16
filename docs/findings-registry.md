@@ -183,7 +183,8 @@ fixes.
 ## Adding or updating a record
 
 1. Complete the triage [decision workflow](triage.md#decision-workflow) up
-   to the approval to publish. Open the public discussion issue in TestLab.
+   to the approval to publish. Open the public discussion issue in TestLab, and post the
+   [minimal reproduction](reporting.md#minimal-reproduction) in it.
 2. Copy the closest example from `tests/valid/finding-1/`, give it the next
    ID, and replace every value with the finding's own evidence. Remove the
    synthetic wording from the rationale.
@@ -195,7 +196,9 @@ fixes.
    reviews the record and its evidence against the policy.
 
 For a later decision, change the current members and append the matching
-event in the same commit.
+event in the same commit. [Reproduction and upstream reporting](reporting.md)
+describes the report that a `reported` event links, and the
+[correction](reporting.md#corrections) of a report that was wrong.
 
 ## Checks
 
@@ -239,10 +242,12 @@ both hooks.
 
 The fixtures are fictional and report no real defect. `example-tlv` is
 not a real library. Their check IDs use Corpus serials from `900001`,
-which the Corpus never allocates, their revisions and digests are repeated
-digits, and their issue and run numbers start at `900001`. Their IDs use
-serials from `901`, so that they stand out from registry records. The
-registry rules for IDs apply only to `findings/`.
+which the Corpus never allocates, their revisions and digests repeat one
+hexadecimal digit, and their issue, pull request, and run numbers start at
+`900001`. Their IDs use serials from `901`, so that they stand out from
+registry records. The registry rules for IDs apply only to `findings/`. The
+[report examples](reporting.md#synthetic-examples) use the values of these
+fixtures.
 
 | Fixture | Shows |
 | --- | --- |
@@ -250,6 +255,7 @@ registry rules for IDs apply only to `findings/`.
 | `unsupported-capability-closed.json` | A correctly declared unsupported configuration, closed without a report |
 | `undocumented-behavior-reported.json` | An undeclared limit, recorded as insufficient evidence and reclassified to the adapter |
 | `insufficient-evidence-open.json` | A timeout that did not recur, without an owner, with an observation from outside Probe |
+| `confirmed-defect-rerouted.json` | A defect first reported to the library, then corrected, reclassified to the adapter, reopened, reported in TestLab, and fixed. It keeps both reports and the old title in its history |
 
 ## Later work
 
@@ -258,7 +264,6 @@ registry rules for IDs apply only to `findings/`.
   implementation identity, check ID, definition digest, and canonical
   observation of a finding's Probe check observations, with the finding ID
   as the opaque reference that the Probe contract of [Probe #29] defines.
-- The reproduction and upstream report templates of [#37] link the record.
 
 ## Limits
 
@@ -271,7 +276,6 @@ registry rules for IDs apply only to `findings/`.
 - With one maintainer, the actor, security reviewer, and approver are the
   same person; see [roles](triage.md#roles).
 
-[#37]: https://github.com/OpenTLV/opentlv-testlab/issues/37
 [#38]: https://github.com/OpenTLV/opentlv-testlab/issues/38
 [#39]: https://github.com/OpenTLV/opentlv-testlab/issues/39
 [Probe #29]: https://github.com/OpenTLV/opentlv-probe/issues/29

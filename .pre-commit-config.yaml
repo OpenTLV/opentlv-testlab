@@ -105,6 +105,16 @@ repos:
         pass_filenames: false
         always_run: true
 
+      # Reproduction and upstream report templates: the synthetic examples
+      # against their templates and registry records. See
+      # docs/reporting.md#checks.
+      - id: reporting-tests
+        name: Test the report templates and examples
+        entry: python -m unittest discover -s tests -p test_reporting.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
       # Markdown
       - id: pymarkdown
         name: Lint Markdown

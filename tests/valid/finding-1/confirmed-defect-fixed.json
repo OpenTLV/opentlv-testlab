@@ -59,7 +59,7 @@
       "support_conflict": false,
       "observation": {
         "outcome": "reject",
-        "reason": "truncated.tag"
+        "reason": "truncated.header.tag"
       },
       "exit_code": 3,
       "evidence": {
