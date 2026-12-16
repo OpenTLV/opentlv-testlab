@@ -1,0 +1,878 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:opentlv:testlab:schema:finding:1",
+  "title": "OpenTLV TestLab finding record, version 1",
+  "description": "One disclosed, non-security finding in the findings registry, findings/<id>.json, as defined by docs/findings-registry.md. The ID allocation, the history sequence, transitions and derived state, and the links between history, issues, and fixes are registry rules that scripts/findings.py checks, not schema rules.",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "implementation",
+    "class",
+    "owner",
+    "status",
+    "rationale",
+    "basis",
+    "security_review",
+    "disclosure",
+    "observations",
+    "issues",
+    "fixes",
+    "history"
+  ],
+  "properties": {
+    "schema": {
+      "const": "urn:opentlv:testlab:schema:finding:1"
+    },
+    "id": {
+      "$ref": "#/$defs/finding_id"
+    },
+    "title": {
+      "$ref": "#/$defs/label"
+    },
+    "implementation": {
+      "description": "The exact implementation under test that the finding was confirmed against.",
+      "$ref": "#/$defs/identity"
+    },
+    "class": {
+      "$ref": "#/$defs/class"
+    },
+    "owner": {
+      "$ref": "#/$defs/owner"
+    },
+    "status": {
+      "enum": [
+        "open",
+        "reported",
+        "fixed",
+        "closed"
+      ]
+    },
+    "rationale": {
+      "description": "Why the evidence supports the class and the owner.",
+      "$ref": "#/$defs/text"
+    },
+    "basis": {
+      "description": "The normative evidence: links to the Corpus case, domain contract, and the standards they cite.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/https_url"
+      }
+    },
+    "security_review": {
+      "$ref": "#/$defs/security_review"
+    },
+    "disclosure": {
+      "$ref": "#/$defs/disclosure"
+    },
+    "observations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/observation"
+      }
+    },
+    "issues": {
+      "description": "GitHub issues own the discussion. A report link is the owner's tracker entry.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/issue"
+      },
+      "contains": {
+        "properties": {
+          "role": {
+            "const": "discussion"
+          }
+        }
+      }
+    },
+    "fixes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fix"
+      }
+    },
+    "history": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "enum": [
+              "confirmed-defect",
+              "unsupported-capability",
+              "undocumented-behavior"
+            ]
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "owner": {
+            "type": "string"
+          },
+          "basis": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "reported",
+              "fixed"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "class": {
+            "$ref": "#/$defs/reportable_class"
+          },
+          "issues": {
+            "contains": {
+              "properties": {
+                "role": {
+                  "const": "report"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "fixed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "fixes": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "class": {
+      "enum": [
+        "raw-observation",
+        "confirmed-defect",
+        "unsupported-capability",
+        "undocumented-behavior",
+        "insufficient-evidence"
+      ]
+    },
+    "reportable_class": {
+      "description": "The classes that may be reported to their owner and fixed.",
+      "enum": [
+        "confirmed-defect",
+        "undocumented-behavior"
+      ]
+    },
+    "owner": {
+      "description": "The component that must change; null while a raw observation or insufficient evidence has none.",
+      "enum": [
+        "library",
+        "adapter",
+        "testlab-configuration",
+        "corpus",
+        "probe",
+        null
+      ]
+    },
+    "finding_id": {
+      "$ref": "#/$defs/no_lf",
+      "description": "TL-YYYY-NNN: the year the record was added and its serial in that year, from 001.",
+      "type": "string",
+      "pattern": "^TL-[0-9]{4}-([0-9]{3}|[1-9][0-9]{3,})$",
+      "not": {
+        "pattern": "-0+$"
+      }
+    },
+    "identity": {
+      "description": "An exact build identity, as the Probe handshake reports it, with its revision required.",
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "revision"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/label"
+        },
+        "version": {
+          "$ref": "#/$defs/label"
+        },
+        "revision": {
+          "$ref": "#/$defs/label"
+        }
+      },
+      "additionalProperties": false
+    },
+    "revisions": {
+      "description": "The exact revisions that produced or assessed the evidence. A Probe check observation also names the adapter, Probe, and Corpus.",
+      "type": "object",
+      "required": [
+        "implementation",
+        "testlab"
+      ],
+      "properties": {
+        "implementation": {
+          "$ref": "#/$defs/identity"
+        },
+        "adapter": {
+          "$ref": "#/$defs/identity"
+        },
+        "testlab": {
+          "$ref": "#/$defs/commit"
+        },
+        "probe": {
+          "$ref": "#/$defs/commit"
+        },
+        "corpus": {
+          "$ref": "#/$defs/commit"
+        }
+      },
+      "additionalProperties": false
+    },
+    "security_review": {
+      "description": "The recorded security-impact assessment. The registry holds only findings assessed as having no security impact.",
+      "type": "object",
+      "required": [
+        "outcome",
+        "reviewer",
+        "date",
+        "revisions",
+        "rationale"
+      ],
+      "properties": {
+        "outcome": {
+          "const": "no-security-impact"
+        },
+        "reviewer": {
+          "$ref": "#/$defs/login"
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        },
+        "revisions": {
+          "$ref": "#/$defs/revisions"
+        },
+        "rationale": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    },
+    "disclosure": {
+      "description": "The approval to publish the finding.",
+      "type": "object",
+      "required": [
+        "approver",
+        "date"
+      ],
+      "properties": {
+        "approver": {
+          "$ref": "#/$defs/login"
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        }
+      },
+      "additionalProperties": false
+    },
+    "observation": {
+      "description": "A reproducible observation: a Probe check result, or behavior seen outside Probe.",
+      "type": "object",
+      "required": [
+        "kind",
+        "date",
+        "revisions"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "probe-check",
+            "other"
+          ]
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        },
+        "revisions": {
+          "$ref": "#/$defs/revisions"
+        },
+        "check_id": {
+          "$ref": "#/$defs/check_id"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "execution": {
+          "description": "The Probe execution status.",
+          "enum": [
+            "completed",
+            "unsupported",
+            "not-applicable",
+            "bad-request",
+            "protocol-error",
+            "crashed",
+            "timeout",
+            "harness-error",
+            "not-run"
+          ]
+        },
+        "verdict": {
+          "description": "The Probe verdict, unchanged.",
+          "enum": [
+            "pass",
+            "fail",
+            "not-applicable",
+            "unsupported",
+            "error"
+          ]
+        },
+        "undeclared_limit": {
+          "type": "boolean"
+        },
+        "support_conflict": {
+          "type": "boolean"
+        },
+        "observation": {
+          "description": "The canonical observation of the adapter response, unchanged, or null when the response has none.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "exit_code": {
+          "description": "The Probe exit code of the run.",
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "reference": {
+          "$ref": "#/$defs/https_url"
+        }
+      },
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "probe-check"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "check_id",
+          "digest",
+          "execution",
+          "verdict",
+          "undeclared_limit",
+          "support_conflict",
+          "observation",
+          "exit_code",
+          "evidence"
+        ],
+        "properties": {
+          "revisions": {
+            "required": [
+              "adapter",
+              "probe",
+              "corpus"
+            ]
+          },
+          "description": false,
+          "reference": false
+        },
+        "$ref": "#/$defs/probe_result"
+      },
+      "else": {
+        "required": [
+          "description"
+        ],
+        "properties": {
+          "check_id": false,
+          "digest": false,
+          "execution": false,
+          "verdict": false,
+          "undeclared_limit": false,
+          "support_conflict": false,
+          "observation": false,
+          "exit_code": false,
+          "evidence": false
+        }
+      }
+    },
+    "probe_result": {
+      "description": "The combinations of execution status, verdict, observation, and flags that a Probe report version 1 can contain: completed gives pass or fail with an observation; unsupported and not-applicable give the same verdict; every other status gives error; only completed has an observation; undeclared_limit and support_conflict come only from an unsupported response, and never together.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "execution": {
+                "const": "completed"
+              }
+            },
+            "required": [
+              "execution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "pass",
+                  "fail"
+                ]
+              },
+              "observation": {
+                "type": "object"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "observation": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "execution": {
+                "const": "unsupported"
+              }
+            },
+            "required": [
+              "execution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "const": "unsupported"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "execution": {
+                "const": "not-applicable"
+              }
+            },
+            "required": [
+              "execution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "const": "not-applicable"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "execution": {
+                "enum": [
+                  "bad-request",
+                  "protocol-error",
+                  "crashed",
+                  "timeout",
+                  "harness-error",
+                  "not-run"
+                ]
+              }
+            },
+            "required": [
+              "execution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "const": "error"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "undeclared_limit": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "undeclared_limit"
+                ]
+              },
+              {
+                "properties": {
+                  "support_conflict": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "support_conflict"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "execution": {
+                "const": "unsupported"
+              }
+            }
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "undeclared_limit": {
+                "const": true
+              },
+              "support_conflict": {
+                "const": true
+              }
+            },
+            "required": [
+              "undeclared_limit",
+              "support_conflict"
+            ]
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "description": "The SHA-256 of the Probe report file, the URL of the hosted run that retained it, or both.",
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "report": {
+          "$ref": "#/$defs/digest"
+        },
+        "run": {
+          "$ref": "#/$defs/no_lf",
+          "type": "string",
+          "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/actions/runs/[1-9][0-9]*(/attempts/[1-9][0-9]*)?$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "issue": {
+      "type": "object",
+      "required": [
+        "role",
+        "url"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "discussion",
+            "report"
+          ]
+        },
+        "url": {
+          "$ref": "#/$defs/https_url"
+        }
+      },
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "role": {
+            "const": "discussion"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "then": {
+        "properties": {
+          "url": {
+            "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/issues/[1-9][0-9]*$"
+          }
+        }
+      }
+    },
+    "fix": {
+      "description": "One verified fix: the change and the regression evidence that shows it.",
+      "type": "object",
+      "required": [
+        "date",
+        "change",
+        "regression"
+      ],
+      "properties": {
+        "date": {
+          "$ref": "#/$defs/date"
+        },
+        "change": {
+          "description": "The commit, pull request, or release that contains the fix.",
+          "$ref": "#/$defs/https_url"
+        },
+        "regression": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/observation"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "event": {
+      "description": "One entry of the append-only decision history.",
+      "type": "object",
+      "required": [
+        "seq",
+        "date",
+        "event",
+        "actor",
+        "reason"
+      ],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        },
+        "event": {
+          "enum": [
+            "recorded",
+            "reclassified",
+            "reported",
+            "fixed",
+            "reopened",
+            "closed",
+            "updated"
+          ]
+        },
+        "actor": {
+          "$ref": "#/$defs/login"
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        },
+        "class": {
+          "$ref": "#/$defs/class"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "reference": {
+          "$ref": "#/$defs/https_url"
+        },
+        "approver": {
+          "$ref": "#/$defs/login"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "recorded"
+              }
+            },
+            "required": [
+              "event"
+            ]
+          },
+          "then": {
+            "required": [
+              "class",
+              "owner"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "reclassified"
+              }
+            },
+            "required": [
+              "event"
+            ]
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "class"
+                ]
+              },
+              {
+                "required": [
+                  "owner"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "reported"
+              }
+            },
+            "required": [
+              "event"
+            ]
+          },
+          "then": {
+            "required": [
+              "reference",
+              "approver"
+            ]
+          },
+          "else": {
+            "properties": {
+              "reference": false,
+              "approver": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "enum": [
+                  "recorded",
+                  "reclassified"
+                ]
+              }
+            },
+            "required": [
+              "event"
+            ]
+          },
+          "else": {
+            "properties": {
+              "class": false,
+              "owner": false
+            }
+          }
+        }
+      ]
+    },
+    "check_id": {
+      "$ref": "#/$defs/no_lf",
+      "description": "A Probe check ID: a Corpus case ID and an assertion key.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]{0,15}\\.[a-z][a-z0-9]{0,15}\\.[0-9]{6}/[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "commit": {
+      "$ref": "#/$defs/no_lf",
+      "description": "A full Git commit ID, SHA-1 or SHA-256.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+    },
+    "date": {
+      "$ref": "#/$defs/no_lf",
+      "description": "A calendar date, YYYY-MM-DD.",
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "digest": {
+      "$ref": "#/$defs/no_lf",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "https_url": {
+      "$ref": "#/$defs/no_lf",
+      "description": "An HTTPS URL with a DNS host name and an optional port. The rest of the URL is not validated.",
+      "type": "string",
+      "pattern": "^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]{1,5})?([/?#]\\S*)?$"
+    },
+    "label": {
+      "description": "One line of 1 to 128 characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "login": {
+      "$ref": "#/$defs/no_lf",
+      "description": "A GitHub account login.",
+      "type": "string",
+      "maxLength": 39,
+      "pattern": "^[A-Za-z0-9](-?[A-Za-z0-9])*$"
+    },
+    "no_lf": {
+      "description": "A string without LF. Every pattern that ends in $ also refers to this, because some validators let $ match before a final LF.",
+      "not": {
+        "type": "string",
+        "pattern": "\\n"
+      }
+    },
+    "text": {
+      "description": "Text with at least one character that is not white space.",
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

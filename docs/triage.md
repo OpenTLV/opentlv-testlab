@@ -25,16 +25,17 @@ Later parts of the findings work build on this policy:
 
 | Part | Defines |
 | --- | --- |
-| [#36] | The findings registry, its stable IDs, lifecycle and evidence fields |
+| [#36] | The [findings registry](findings-registry.md), its stable IDs, lifecycle and evidence fields |
 | [#37] | The minimal reproduction and upstream report templates |
 | [#38] | The Bugs and Findings report |
 | [#39] | Reviewed known-defect declarations for Probe |
 
-Until the registry exists, the triage record of a finding starts in a
-private vulnerability report of TestLab or of the affected repository. It
-moves to a public GitHub issue only after the security reviewer records an
-assessment of no security impact. The record of a finding with potential
-or confirmed impact stays in the private channel.
+The triage record of a finding starts in a private vulnerability report
+of TestLab or of the affected repository. It moves to a public GitHub issue
+and the [findings registry](findings-registry.md) only after the security
+reviewer records an assessment of no security impact and the approver
+approves publication. The record of a finding with potential or confirmed
+impact stays in the private channel.
 
 ## Principles
 
@@ -232,7 +233,8 @@ snapshot only after disclosure is agreed.
    contract that determine the expected result. Confirm that the
    expectation itself is correct.
 5. **Classify and assign.** Choose the class and the owner, and record the
-   rationale and the evidence that supports it.
+   rationale and the evidence that supports it. A disclosed finding keeps
+   them in its [registry record](findings-registry.md).
 6. **Approve.** The approver approves publishing the finding, reporting it
    to its owner, and contacting the maintainers of an external
    implementation. Each approval is recorded.
@@ -241,7 +243,8 @@ snapshot only after disclosure is agreed.
    insufficient evidence.
 8. **Follow up.** Record the owner's response, the fix, and the regression
    evidence that shows it. Reclassify with the reason when evidence
-   changes.
+   changes. The registry record keeps every decision in its
+   [history](findings-registry.md#decision-history).
 
 ## Escalation paths
 
@@ -275,8 +278,9 @@ only; none of them reports a real defect.
 
 ## Limits
 
-- The registry, templates, findings report, and known-defect declarations
-  are not defined yet; see [scope](#scope).
+- The templates, findings report, and known-defect declarations are not
+  defined yet; see [scope](#scope). The
+  [findings registry](findings-registry.md) is defined.
 - No automation enforces this policy. Reviewers check it in issues and pull
   requests.
 - With one maintainer, the triager, security reviewer, and approver are the

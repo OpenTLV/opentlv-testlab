@@ -1,0 +1,97 @@
+{
+  "schema": "urn:opentlv:testlab:schema:finding:1",
+  "id": "TL-2026-904",
+  "title": "One hosted run of example-tlv timed out",
+  "implementation": {
+    "name": "example-tlv",
+    "version": "1.4.0",
+    "revision": "1111111111111111111111111111111111111111"
+  },
+  "class": "insufficient-evidence",
+  "owner": null,
+  "status": "open",
+  "rationale": "Synthetic example. One hosted run reported a timeout. It did not recur locally or on a rerun at the same revisions, so the cause and owner are unknown.",
+  "basis": [],
+  "security_review": {
+    "outcome": "no-security-impact",
+    "reviewer": "marekcingel",
+    "date": "2026-12-08",
+    "revisions": {
+      "implementation": {
+        "name": "example-tlv",
+        "version": "1.4.0",
+        "revision": "1111111111111111111111111111111111111111"
+      },
+      "testlab": "3333333333333333333333333333333333333333"
+    },
+    "rationale": "Reviewed as no reproducible impact: the input is a small valid case and does not recur."
+  },
+  "disclosure": {
+    "approver": "marekcingel",
+    "date": "2026-12-08"
+  },
+  "observations": [
+    {
+      "kind": "probe-check",
+      "date": "2026-12-07",
+      "revisions": {
+        "implementation": {
+          "name": "example-tlv",
+          "version": "1.4.0",
+          "revision": "1111111111111111111111111111111111111111"
+        },
+        "adapter": {
+          "name": "example-tlv-adapter",
+          "version": "0.1.0",
+          "revision": "3333333333333333333333333333333333333333"
+        },
+        "testlab": "3333333333333333333333333333333333333333",
+        "probe": "4444444444444444444444444444444444444444",
+        "corpus": "5555555555555555555555555555555555555555"
+      },
+      "check_id": "fixed.flat.900004/decode",
+      "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+      "execution": "timeout",
+      "verdict": "error",
+      "undeclared_limit": false,
+      "support_conflict": false,
+      "observation": null,
+      "exit_code": 1,
+      "evidence": {
+        "report": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "run": "https://github.com/OpenTLV/opentlv-testlab/actions/runs/900005/attempts/1"
+      }
+    },
+    {
+      "kind": "other",
+      "date": "2026-12-08",
+      "revisions": {
+        "implementation": {
+          "name": "example-tlv",
+          "version": "1.4.0",
+          "revision": "1111111111111111111111111111111111111111"
+        },
+        "testlab": "3333333333333333333333333333333333333333"
+      },
+      "description": "Twenty local runs of the single check at the same revisions completed with pass."
+    }
+  ],
+  "issues": [
+    {
+      "role": "discussion",
+      "url": "https://github.com/OpenTLV/opentlv-testlab/issues/900005"
+    }
+  ],
+  "fixes": [],
+  "history": [
+    {
+      "seq": 1,
+      "date": "2026-12-09",
+      "event": "recorded",
+      "actor": "marekcingel",
+      "reason": "Kept open to collect evidence; not reported upstream.",
+      "class": "insufficient-evidence",
+      "owner": null
+    }
+  ]
+}

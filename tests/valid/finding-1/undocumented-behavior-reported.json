@@ -1,0 +1,109 @@
+{
+  "schema": "urn:opentlv:testlab:schema:finding:1",
+  "id": "TL-2026-903",
+  "title": "example-tlv adapter does not declare its 64 KiB input limit",
+  "implementation": {
+    "name": "example-tlv",
+    "version": "1.4.0",
+    "revision": "1111111111111111111111111111111111111111"
+  },
+  "class": "undocumented-behavior",
+  "owner": "adapter",
+  "status": "reported",
+  "rationale": "Synthetic example. The adapter reports a 64 KiB input limit that its handshake does not declare. The library documents the limit, so the adapter owns the missing declaration.",
+  "basis": [
+    "https://github.com/OpenTLV/opentlv-corpus/blob/main/fixed/README.md",
+    "https://github.com/OpenTLV/opentlv-probe/blob/main/docs/report.md"
+  ],
+  "security_review": {
+    "outcome": "no-security-impact",
+    "reviewer": "marekcingel",
+    "date": "2026-12-04",
+    "revisions": {
+      "implementation": {
+        "name": "example-tlv",
+        "version": "1.4.0",
+        "revision": "1111111111111111111111111111111111111111"
+      },
+      "testlab": "3333333333333333333333333333333333333333"
+    },
+    "rationale": "The limit is enforced before parsing; the input is rejected as a limit, not partially decoded."
+  },
+  "disclosure": {
+    "approver": "marekcingel",
+    "date": "2026-12-04"
+  },
+  "observations": [
+    {
+      "kind": "probe-check",
+      "date": "2026-12-04",
+      "revisions": {
+        "implementation": {
+          "name": "example-tlv",
+          "version": "1.4.0",
+          "revision": "1111111111111111111111111111111111111111"
+        },
+        "adapter": {
+          "name": "example-tlv-adapter",
+          "version": "0.1.0",
+          "revision": "3333333333333333333333333333333333333333"
+        },
+        "testlab": "3333333333333333333333333333333333333333",
+        "probe": "4444444444444444444444444444444444444444",
+        "corpus": "5555555555555555555555555555555555555555"
+      },
+      "check_id": "fixed.flat.900003/decode",
+      "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+      "execution": "unsupported",
+      "verdict": "unsupported",
+      "undeclared_limit": true,
+      "support_conflict": false,
+      "observation": null,
+      "exit_code": 0,
+      "evidence": {
+        "report": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "run": "https://github.com/OpenTLV/opentlv-testlab/actions/runs/900003/attempts/1"
+      }
+    }
+  ],
+  "issues": [
+    {
+      "role": "discussion",
+      "url": "https://github.com/OpenTLV/opentlv-testlab/issues/900003"
+    },
+    {
+      "role": "report",
+      "url": "https://github.com/OpenTLV/opentlv-testlab/issues/900004"
+    }
+  ],
+  "fixes": [],
+  "history": [
+    {
+      "seq": 1,
+      "date": "2026-12-05",
+      "event": "recorded",
+      "actor": "marekcingel",
+      "reason": "Owner not decided until the library documentation is checked.",
+      "class": "insufficient-evidence",
+      "owner": null
+    },
+    {
+      "seq": 2,
+      "date": "2026-12-06",
+      "event": "reclassified",
+      "actor": "marekcingel",
+      "reason": "The library documents the limit; the adapter omits it from its handshake.",
+      "class": "undocumented-behavior",
+      "owner": "adapter"
+    },
+    {
+      "seq": 3,
+      "date": "2026-12-06",
+      "event": "reported",
+      "actor": "marekcingel",
+      "reason": "Adapter declaration issue opened in TestLab after approval.",
+      "reference": "https://github.com/OpenTLV/opentlv-testlab/issues/900004",
+      "approver": "marekcingel"
+    }
+  ]
+}

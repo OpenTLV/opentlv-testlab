@@ -135,6 +135,8 @@ results.
 | `pretty-format-json` | `*.json`, `.pymarkdown` | Rewrites the file with two-space indentation, keeping the key order and non-ASCII characters |
 | `check-toml` | TOML | Rejects invalid TOML |
 | `yamllint` | YAML | Rejects syntax errors and style warnings |
+| `findings` | Whole registry | Rejects [findings registry](findings-registry.md#checks) records that violate the schema or the registry rules |
+| `findings-tests` | Tests | Runs the tests of the findings registry check with synthetic records |
 | `pymarkdown` | Markdown | Rejects Markdown style violations |
 | `reuse` | Whole repository | Rejects files without copyright or license information, invalid license identifiers, and missing or unused license texts. See [licensing metadata](licensing.md) |
 
@@ -222,6 +224,7 @@ wheels. Do not edit `requirements-dev.txt` by hand.
 
 | Tool | Version | Checks |
 | --- | --- | --- |
+| [jsonschema] | 4.26.0 | Validates [findings registry](findings-registry.md) records against their JSON Schema |
 | [pre-commit] | 4.7.0 | Runs the hooks in `.pre-commit-config.yaml` |
 | [pre-commit-hooks] | 6.0.0 | File size, path case conflicts, merge conflict markers, broken symbolic links, private keys, executable files and shebangs, byte order marks, whitespace, final newlines, line endings, JSON syntax and formatting, and TOML syntax |
 | [yamllint] | 1.38.0 | YAML syntax and style, configured in `.yamllint.yaml` |
@@ -363,6 +366,7 @@ output.
 [governance baseline]: https://github.com/OpenTLV/.github/blob/main/docs/governance.md
 [Using Python on Windows]: https://docs.python.org/3/using/windows.html
 [about Execution Policies]: https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies
+[jsonschema]: https://python-jsonschema.readthedocs.io/
 [pre-commit]: https://pre-commit.com/
 [pre-commit-hooks]: https://github.com/pre-commit/pre-commit-hooks
 [yamllint]: https://yamllint.readthedocs.io/

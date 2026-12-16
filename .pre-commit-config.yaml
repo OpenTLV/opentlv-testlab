@@ -89,6 +89,22 @@ repos:
         language: system
         types: [yaml]
 
+      # Findings registry: every record against the schema and the registry
+      # rules, and the tests of the check with synthetic records. See
+      # docs/findings-registry.md.
+      - id: findings
+        name: Check the findings registry
+        entry: python scripts/findings.py check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: findings-tests
+        name: Test the findings registry checks
+        entry: python -m unittest discover -s tests -p test_findings.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
       # Markdown
       - id: pymarkdown
         name: Lint Markdown
