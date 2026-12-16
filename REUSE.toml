@@ -11,6 +11,7 @@ version = 1
 path = [
   # JSON, which has no comment syntax.
   ".pymarkdown",
+  "known-defects.json",
   "pins.json",
   "schemas/finding-1.schema.json",
   "tests/valid/finding-1/confirmed-defect-fixed.json",

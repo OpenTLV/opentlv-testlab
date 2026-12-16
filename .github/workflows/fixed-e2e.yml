@@ -37,6 +37,7 @@ jobs:
         run: |
           mkdir -p build
           cp pins.json build/pins.json
+          cp known-defects.json build/known-defects.json
           {
             git rev-parse HEAD
             echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
@@ -68,12 +69,16 @@ jobs:
             -D PROBE_PACKAGE_DIR="$probe_package" -P cmake/check-pins.cmake
           cmake -S . -B build/adapter -DCMAKE_BUILD_TYPE=Release
           cmake --build build/adapter --config Release
+      - name: Read the known-defect declarations with the pinned Probe
+        env:
+          OPENTLV_TESTLAB_REQUIRE_PROBE: '1'
+        run: python -m unittest discover -s tests -p test_known_defects.py
       - name: Run the active conformance selection
         id: probe
         run: |
           trap 'echo "$?" > build/probe-exit.txt' EXIT
-          opentlv-probe run --corpus build/deps/opentlv-corpus --report build/fixed-report.json -- \
-            build/adapter/opentlv-adapter
+          opentlv-probe run --corpus build/deps/opentlv-corpus --known-defects known-defects.json \
+            --report build/fixed-report.json -- build/adapter/opentlv-adapter
       - name: Record the pinned selection
         if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
         run: opentlv-probe select --corpus build/deps/opentlv-corpus > build/fixed-selection.tsv
@@ -88,6 +93,7 @@ jobs:
           if-no-files-found: error
           path: |
             build/pins.json
+            build/known-defects.json
             build/provenance.txt
             build/probe-exit.txt
             build/fixed-report.json

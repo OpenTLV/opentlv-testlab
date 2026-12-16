@@ -34,7 +34,7 @@ The design approved in [#21] uses OpenTLV as the sole implementation for
 
 | Component | Owns | Does not own |
 | --- | --- | --- |
-| TestLab | Concrete library adapters; pins of Probe, the Corpus, and each implementation; test execution configurations; hosted integration jobs and their evidence; [finding triage and disclosure](docs/triage.md); the [findings registry](docs/findings-registry.md) and its [Bugs and Findings report](docs/bugs-and-findings.md); [reproduction and upstream report templates](docs/reporting.md); later, known-defect declarations | Case data, expectations, the case contract, Corpus loading and selection, evaluation, verdicts, the report schema |
+| TestLab | Concrete library adapters; pins of Probe, the Corpus, and each implementation; test execution configurations; hosted integration jobs and their evidence; [finding triage and disclosure](docs/triage.md); the [findings registry](docs/findings-registry.md) and its [Bugs and Findings report](docs/bugs-and-findings.md); [reproduction and upstream report templates](docs/reporting.md); [known-defect declarations](docs/known-defects.md) | Case data, expectations, the case contract, Corpus loading and selection, evaluation, verdicts, the report schema |
 | [OpenTLV Probe] | Offline loading and validation of a pinned Corpus snapshot; lifecycle selection; digest verification; the versioned JSON Lines adapter protocol; bounded adapter execution; generic evaluation; the versioned report schema; the exit code | Case data, expectations, domain-specific logic, concrete library adapters |
 | [OpenTLV Corpus] | Reviewed test cases, normative domain contracts, the case contract and schemas, identities, lifecycle, and the definition digest | Execution, protocols, comparison code, reports, adapters |
 
@@ -75,12 +75,13 @@ revision. [Integration dependencies](docs/dependencies.md) documents the
 pins, the clean-checkout build, and the compatibility check, and defines how
 the adapter records its own revision.
 
-- **Probe.** Commit `ee3fd56`, with the command-line interface, protocol
+- **Probe.** Commit `63cd1ee`, with the command-line interface, protocol
   version 1 with its specification, message schemas, and example
-  transcripts, and report schema 1, all from that revision. Mixing contract
-  revisions could invalidate an otherwise correct integration, so the
-  compatibility check verifies the digest and identity of every contract
-  file and reports any unexpected one.
+  transcripts, report schema 2, and known-defect declaration contract 1,
+  all from that revision. Mixing contract revisions could invalidate an
+  otherwise correct integration, so the compatibility check verifies the
+  digest and identity of every contract file and reports any unexpected
+  one.
 - **Corpus.** Commit `9979244`, the audited Fixed edition 1 dataset covering
   all 256 tag and length configuration spellings.
 - **OpenTLV library.** Release 0.2.0, as its source archive with a pinned
@@ -99,8 +100,11 @@ The command returns Probe's exit code.
 | 2 | Command-line misuse |
 | 3 | Unresolved conformance mismatch |
 
-Until known-defect declarations exist, every conformance mismatch is
-unresolved.
+The run passes TestLab's [known-defect declarations](docs/known-defects.md)
+to Probe. A failed check that a reviewed declaration matches exactly keeps
+its `fail` verdict but is `known`, and does not cause exit code 3. A stale
+required declaration is a failure, exit code 1. Every other conformance
+mismatch is unresolved. There are no declarations yet.
 
 ### Hosted integration and evidence
 
@@ -129,12 +133,6 @@ describes the artifact contents and merge policy.
 
 - **Benchmarking.** Benchmarking is not part of the first test execution
   and has no approved design.
-- **Known defects.** A later phase adds exact known-defect declarations,
-  with upstream references, disclosure, and investigation, which TestLab
-  will own. Probe will apply them to the CI result without changing
-  conformance results. The [triage and disclosure policy](docs/triage.md)
-  defines how maintainers classify findings and review their security
-  impact first.
 - **Further scope.** Additional libraries and bindings, differential
   testing, other formats, encoding, round trips, structural decoding,
   fuzzing, releases, and OpenTLV Workspace changes are deferred.
@@ -148,9 +146,9 @@ describes the artifact contents and merge policy.
 | `docs/` | Contributor documentation and the governance record |
 | `LICENSES/` | License texts referenced by the SPDX metadata |
 | `schemas/` | JSON Schema of the [findings registry](docs/findings-registry.md) records |
-| `scripts/` | Schema and consistency check of the findings registry, and the renderer of its report |
+| `scripts/` | Schema and consistency check of the findings registry, the renderer of its report, and the check of the known-defect declarations |
 | `src/` | Native adapter and JSON record handling |
-| `tests/` | Adapter checks against the pinned Probe wire contracts, tests of the findings registry check and its report with synthetic records, and checks of the synthetic report examples |
+| `tests/` | Adapter checks against the pinned Probe wire contracts, tests of the findings registry check, its report, and the known-defect declaration check with synthetic records, the evidence check of the Fixed TLV run, and checks of the synthetic report examples |
 
 The root holds the repository metadata and configuration. It includes
 `.editorconfig` and `.gitattributes`, which define the
@@ -160,6 +158,8 @@ configuration and hash-locked tool pins of the
 `requirements-actions.txt` pins the
 [workflow analyzer](docs/ci.md#workflow-analyzers) of the hosted checks.
 `pins.json` pins the [integration dependencies](docs/dependencies.md).
+`known-defects.json` holds the [known-defect declarations](docs/known-defects.md)
+of the Fixed TLV run.
 `build/` is an ignored local scratch and build directory.
 
 ## Development

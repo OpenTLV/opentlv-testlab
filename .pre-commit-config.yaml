@@ -121,6 +121,22 @@ repos:
         pass_filenames: false
         always_run: true
 
+      # Known-defect declarations: every declaration against the findings
+      # registry and the pins, and the tests of the check with synthetic
+      # records. See docs/known-defects.md.
+      - id: known-defects
+        name: Check the known-defect declarations
+        entry: python scripts/known_defects.py check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: known-defects-tests
+        name: Test the known-defect declaration checks
+        entry: python -m unittest discover -s tests -p test_known_defects.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
       # Reproduction and upstream report templates: the synthetic examples
       # against their templates and registry records. See
       # docs/reporting.md#checks.

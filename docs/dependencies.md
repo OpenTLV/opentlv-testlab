@@ -60,7 +60,7 @@ adapter contains no Python, and TestLab adds no Python test framework.
 | Dependency | Pin | Reviewed source |
 | --- | --- | --- |
 | [OpenTLV] | Version `0.2.0`, signed tag `v0.2.0`, commit `63cde84f5b7f7f45785e29eff58e30c5bb7caf4c`; source archive `opentlv-0.2.0-source.tar.gz` with SHA-256 `269747c15f694d8d5150bea1ac5c12ac25d1e98317f52f9a2eea2070c0db4f28` | The [v0.2.0 release][opentlv release]; the digest matches its `SHA256SUMS` |
-| [OpenTLV Probe] | Commit `ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb`, package version `0.1.0.dev0`, protocol version `1` | The [integration pins for TestLab][probe handoff] of [Probe #16] |
+| [OpenTLV Probe] | Commit `63cd1ee220dab0e6d253208b1012d898fdc552f3`, package version `0.1.0.dev0`, protocol version `1`, report version `2`, known-defect contract version `1` | The [integration pins for TestLab][probe handoff] of [Probe #16], and the [known-defect declaration contract][known-defect contract] of [Probe #29] |
 | [OpenTLV Corpus] | Commit `9979244b61c6ee5d2e6c5c00ad4c82c651b00d6d`, registry schema `urn:opentlv:corpus:schema:registry:1`, standard `urn:opentlv:corpus:standard:fixed:1` | The [Fixed edition 1 coverage audit][corpus audit] for [Corpus #30] |
 
 - **OpenTLV.** The release workflow of OpenTLV signs the tag, publishes the
@@ -73,9 +73,10 @@ adapter contains no Python, and TestLab adds no Python test framework.
 
 ### Probe contracts
 
-The adapter protocol and the report contract both come from the pinned
-Probe revision. `pins.json` records the SHA-256 digest of each file below
-and the identity of each schema.
+The adapter protocol, the report contract, and the known-defect
+declaration contract all come from the pinned Probe revision. `pins.json`
+records the SHA-256 digest of each file below and the identity of each
+schema.
 
 | File at the Probe revision | Identity | Content |
 | --- | --- | --- |
@@ -85,14 +86,18 @@ and the identity of each schema.
 | `src/opentlv_probe/protocol/schemas/adapter-request-1.schema.json` | `urn:opentlv:probe:schema:adapter-request:1` | Request record |
 | `src/opentlv_probe/protocol/schemas/adapter-response-1.schema.json` | `urn:opentlv:probe:schema:adapter-response:1` | Response record |
 | `src/opentlv_probe/protocol/transcripts/1/` | None | The `decode` and `limits` example sessions, four files |
-| `docs/report.md` | Report schema `1` | The [report specification][report] |
-| `src/opentlv_probe/report/schemas/report-1.schema.json` | `urn:opentlv:probe:schema:report:1` | Report schema |
+| `docs/report.md` | Report schema `2` | The [report specification][report] |
+| `src/opentlv_probe/report/schemas/report-2.schema.json` | `urn:opentlv:probe:schema:report:2` | Report schema with known-defect declarations |
+| `docs/known-defects.md` | Known-defect contract `1` | The [known-defect declaration contract][known-defect contract] |
+| `src/opentlv_probe/declarations/schemas/known-defects-1.schema.json` | `urn:opentlv:probe:schema:known-defects:1` | Schema of [`known-defects.json`](known-defects.md) |
 
 Probe validates every adapter record and its own report with the schemas
 of the installed package. The compatibility check verifies that the
 installed package carries the pinned schemas and transcripts, so the
-adapter, the runner, and the report checks of [#23] use one set of
-contracts.
+adapter, the runner, the report checks of [#23], and the
+[known-defect declarations](known-defects.md) use one set of contracts.
+The run always passes `known-defects.json`, so Probe writes report version
+2, and TestLab pins only that version.
 
 ## Compatibility check
 
@@ -107,7 +112,7 @@ cmake -D PROBE_DIR=<dir> -D PROBE_PACKAGE_DIR=<dir> -D CORPUS_DIR=<dir> -D OPENT
 | Input | Checks |
 | --- | --- |
 | None | Verify commit and digest formats, the OpenTLV tag and archive URL, and the complete set of Probe contracts and schema identities for the selected versions |
-| `PROBE_DIR`, a Probe checkout | It is the root of a Git checkout at the pinned commit with no tracked or untracked changes. The package version, the digest of every contract file, the identity of every schema, the protocol version of the handshake schema, and the report identity that the report schema requires match the pins |
+| `PROBE_DIR`, a Probe checkout | It is the root of a Git checkout at the pinned commit with no tracked or untracked changes. The package version, the digest of every contract file, the identity of every schema, the protocol version of the handshake schema, and the document identity that the report and known-defect schemas require match the pins |
 | `PROBE_PACKAGE_DIR`, the installed `opentlv_probe` directory | The digests and identities of the installed schemas and transcripts match the pins |
 | `CORPUS_DIR`, a Corpus checkout | It is the root of a Git checkout at the pinned commit with no tracked or untracked changes. Its registry has the pinned schema identity and registers the pinned standard |
 | `OPENTLV_ARCHIVE`, a downloaded source archive | Its SHA-256 digest matches the pin |
@@ -136,7 +141,7 @@ whole procedure leaves the checkout clean.
 
    ```sh
    git clone --no-checkout https://github.com/OpenTLV/opentlv-probe.git build/deps/opentlv-probe
-   git -C build/deps/opentlv-probe switch --detach ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb
+   git -C build/deps/opentlv-probe switch --detach 63cd1ee220dab0e6d253208b1012d898fdc552f3
    git clone --no-checkout https://github.com/OpenTLV/opentlv-corpus.git build/deps/opentlv-corpus
    git -C build/deps/opentlv-corpus switch --detach 9979244b61c6ee5d2e6c5c00ad4c82c651b00d6d
    ```
@@ -253,6 +258,7 @@ request:
 [#23]: https://github.com/OpenTLV/opentlv-testlab/issues/23
 [Corpus #30]: https://github.com/OpenTLV/opentlv-corpus/issues/30
 [Probe #16]: https://github.com/OpenTLV/opentlv-probe/issues/16
+[Probe #29]: https://github.com/OpenTLV/opentlv-probe/issues/29
 [OpenTLV]: https://github.com/OpenTLV/opentlv
 [OpenTLV Probe]: https://github.com/OpenTLV/opentlv-probe
 [OpenTLV Corpus]: https://github.com/OpenTLV/opentlv-corpus
@@ -260,7 +266,8 @@ request:
 [opentlv verify]: https://github.com/OpenTLV/opentlv/blob/v0.2.0/docs/release-artifacts.md#verify-a-downloaded-release
 [opentlv matrix]: https://github.com/OpenTLV/opentlv/blob/v0.2.0/docs/testing.md#compiler-and-architecture-matrix
 [probe handoff]: https://github.com/OpenTLV/opentlv-probe/blob/4f8bec28d2f8cbd10d6ce66c937a84e9aa2bd596/docs/phase-2.md#integration-pins-for-testlab
-[wire]: https://github.com/OpenTLV/opentlv-probe/blob/ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb/docs/adapter-protocol.md
-[report]: https://github.com/OpenTLV/opentlv-probe/blob/ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb/docs/report.md
-[records]: https://github.com/OpenTLV/opentlv-probe/blob/ee3fd56f1171e0c22b52b162f5ad7b9c5622e2fb/docs/adapter-protocol.md#records
+[wire]: https://github.com/OpenTLV/opentlv-probe/blob/63cd1ee220dab0e6d253208b1012d898fdc552f3/docs/adapter-protocol.md
+[report]: https://github.com/OpenTLV/opentlv-probe/blob/63cd1ee220dab0e6d253208b1012d898fdc552f3/docs/report.md
+[records]: https://github.com/OpenTLV/opentlv-probe/blob/63cd1ee220dab0e6d253208b1012d898fdc552f3/docs/adapter-protocol.md#records
+[known-defect contract]: https://github.com/OpenTLV/opentlv-probe/blob/63cd1ee220dab0e6d253208b1012d898fdc552f3/docs/known-defects.md
 [corpus audit]: https://github.com/OpenTLV/opentlv-corpus/blob/2a3b34943aead9cfad308ad57165eabb5e4104de/docs/fixed-coverage.md#final-dataset

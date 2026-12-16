@@ -37,13 +37,20 @@ semantics.
 It checks the Probe and Corpus commits and installed Probe contracts,
 verifies the OpenTLV archive during configuration, then invokes the
 [documented Probe command](fixed-execution.md) on the default active
-conformance selection.
+conformance selection with the
+[known-defect declarations](known-defects.md) of `known-defects.json`.
+Before the run, it reads the declarations with the pinned Probe package
+through the tests of the declaration check, which cannot be skipped in
+this job.
 
-**Job outcome.** The Probe step returns the CLI exit status. A mismatch
-(3), execution failure or zero judged checks (1), or CLI error (2) fails
-the job. Report verification and evidence upload also run after a failure.
-A missing report after a successful run, invalid evidence, or an upload
-error fails the job in its own step.
+**Job outcome.** The Probe step returns the CLI exit status. An unresolved
+mismatch (3), an execution failure, zero judged checks, a stale required
+declaration or missing evidence for one (1), or a CLI error, including an
+invalid declaration document (2), fails the job. A failed check that a
+reviewed declaration matches exactly keeps its `fail` verdict and does not
+fail the job on its own. Report verification and evidence upload also
+run after a failure. A missing report after a successful run, invalid
+evidence, or an upload error fails the job in its own step.
 
 **Evidence.** Open the run summary and download
 `fixed-e2e-<run ID>-<attempt>`. The artifact contains the available files
@@ -52,15 +59,20 @@ from the following table. A setup failure can leave only build provenance.
 | File | Contents |
 | --- | --- |
 | `pins.json`, `provenance.txt` | Dependency pins, TestLab commit, run attempt URL, compiler and CMake versions, checked-out dependency commits |
+| `known-defects.json` | The known-defect declarations that the run passed to Probe |
 | `probe-exit.txt` | Process exit status of the direct Probe invocation |
-| `fixed-report.json` | Original report bytes, including session diagnostics, per-check observations, support, counts and reproduction command |
+| `fixed-report.json` | Original report bytes, version 2, including session diagnostics, per-check observations, support, finding dispositions, declaration outcomes, counts and reproduction command |
 | `fixed-selection.tsv` | Check IDs, definition digests and lifecycle states printed by the pinned Probe CLI |
 
 The [evidence check](../tests/fixed_evidence.py) validates the report
-identity and schema, protocol records, revisions, command, Corpus file
-hashes and selection. It checks that unsupported results are accounted
-for separately and that a successful execution has judged observations.
-Probe supplies every verdict.
+identity and schema, its declaration references, protocol records,
+revisions, command, Corpus file hashes and selection. It checks that
+unsupported results are accounted for separately, that a successful
+execution has judged observations, that the report records the committed
+declarations unchanged, that only failed checks have a disposition, and
+that no declaration is out of scope; see
+[evidence of the run](known-defects.md#evidence-of-the-run). Probe supplies
+every verdict, disposition, and declaration outcome.
 
 The [local execution of the complete dataset](fixed-execution.md#complete-dataset-local-execution)
 passed all 282 checks with exit code 0. The GitHub Actions run and
