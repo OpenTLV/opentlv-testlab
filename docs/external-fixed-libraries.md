@@ -5,24 +5,24 @@ SPDX-License-Identifier: MIT
 
 # External libraries for Fixed TLV differential testing
 
-**Test the C port of Jhuster/TLV first.** It leads the four candidates in
-GitHub stars. On 2026-12-21, [Jhuster/TLV][jh-meta] had 200 stars,
-[uttlv][py-meta] 29, [go-tlv][go-meta] 23 and [tlv-rs][rust-meta] 0.
-This popularity ranking explains the choice of the first library to test.
+## Decision
 
-In the direct C API test, the Jhuster/TLV decoder
-matched the single Corpus input for its native 4-byte little-endian layout
-on x86-64 Linux. A second, valid input with a repeated tag showed why its
-keyed result cannot represent a strict sequence. The C++, Java and Android
-ports also expose one value per tag. [Port comparison](#jhustertlv).
+**TestLab selected the C port of Jhuster/TLV first** to exercise how TestLab
+records a real library's supported configurations and operation limits.
+On 2026-12-21, [Jhuster/TLV][jh-meta] had 200 GitHub stars, [uttlv][py-meta]
+29, [go-tlv][go-meta] 23 and [tlv-rs][rust-meta] 0. Its C decoder matched
+the single Corpus input for its native layout on x86-64 Linux. A separate
+valid input showed that its keyed result loses element order and repeated
+tags. Record strict sequence decode as unsupported. [Exploratory evidence](#exploratory-evidence).
 
-**Next, use Rust's `tlv-rs` for strict-sequence testing through Probe.** Its raw decoder
-returns the tag octets, a borrowed value and the number of octets consumed.
-That is enough to observe ordered elements, preserve leading zeroes and handle
-independent byte orders for 154 of the 282 active checks. The remaining 128
-checks need length widths of 3, 5, 6 or 7 octets. Go's `go-tlv` offers those
-widths and would extend the comparison. Python's `uttlv` exposes
-a tag-keyed mapping that loses repeated elements.
+**Second, use Rust's `tlv-rs` for broader conformance testing through Probe.**
+It preserves repeated tags and leading zeroes. A direct run matched all
+140 expected element sequences and rejected all 14 malformed inputs within
+its 154 eligible checks.
+
+**Third, evaluate Go's `go-tlv` to extend configuration coverage.** Its
+supported widths could add 72 checks beyond the Rust selection, pending
+runtime verification. Python's `uttlv` also loses repeated tags.
 
 ## Contract and selection
 
@@ -115,14 +115,53 @@ checks nor exact leaf-reason coverage is established for Go.
 
 ## Exploratory evidence
 
-On x86-64 Linux with GCC 15.2.0, the C port's `tlv_box_parse` and
+### Reproduce the Jhuster/TLV C observations
+
+On x86-64 Linux with GCC 15.2.0 and Python 3.14.4, the C port's `tlv_box_parse` and
 `key_list_foreach` returned tag `00123456` and value `0000ff0200ff` for
 case 130. A separate valid sequence supplied tags 2, 1, 2 with four-byte
 ASCII values `aaaa`, `bbbb`, `cccc`. Iteration returned 1/`bbbb`, then
-2/`aaaa`. This directly verifies both the enumeration order and the lost
-occurrence. The source compiled with `-std=gnu99 -Wno-error=implicit-function-declaration`
-because the parser calls a helper before its declaration. The C++, Java and
-Android entries above are based on pinned source inspection.
+2/`aaaa`. The [retained stdout](evidence/jhuster-c/observations.txt) lists
+the results in the library's iteration order. Each line below a subject
+name contains the eight-digit tag and the value octets in hexadecimal.
+Strict sequence decode is unsupported, with zero eligible Probe checks.
+This direct run produces no Probe verdict or known-defect declaration.
+
+From the TestLab root on little-endian x86-64 Linux, use GCC, Git, curl
+and Python 3. The [pins](../pins.json) identify the source ZIP by revision
+and SHA-256 and the Corpus by commit. For a fresh checkout:
+
+```sh
+set -eu
+mkdir -p build/deps
+git clone --no-checkout https://github.com/OpenTLV/opentlv-corpus.git build/deps/opentlv-corpus
+url=$(python3 -c 'import json; print(json.load(open("pins.json"))["jhuster_tlv"]["archive"]["url"])')
+curl --fail --location "$url" --output build/deps/jhuster-tlv.zip
+```
+
+With these two inputs present, repeat the experiment offline. Save each run
+to a fresh file so that a differing observation remains available for review.
+
+```sh
+set -eu
+output=$(mktemp build/jhuster-observations.XXXXXX)
+echo "$output"
+python3 tests/jhuster_direct.py --archive build/deps/jhuster-tlv.zip \
+  --corpus build/deps/opentlv-corpus > "$output"
+cat "$output"
+```
+
+The [driver](../tests/jhuster_direct.py) verifies the archive digest before
+compilation and reads the case from the pinned Git object. It builds the
+unmodified C sources with `-std=gnu11 -Wno-error=implicit-function-declaration`
+because the parser calls a helper before its declaration. Only the two input
+byte arrays go into the [observer](../tests/jhuster_direct.c). The driver
+emits the observer's stdout, compares case 130 with the Corpus expectation
+and checks the complete output byte for byte against the retained run.
+Exit status zero means both observations reproduced. Licensing details are in
+[third-party material](licensing.md#third-party-material).
+
+### Rust and Python observations
 
 On x86-64 Linux, a local Rust 1.88.0 program used `tlv-rs = "=0.3.0"` and
 `scroll = "=0.13.0"` (default features disabled for scroll). For each of the
@@ -174,31 +213,26 @@ would substitute adapter behavior for the library observation. [Parser][py-src].
 
 ## Follow-up integration tasks
 
-1. Make the Jhuster/TLV C experiment reproducible on x86-64 Linux. Build
-   the pinned source, run case `fixed.flat.000130` and record the tag and
-   value returned by the library. Run the separate repeated-tag example
-   described in [exploratory evidence](#exploratory-evidence) and record
-   the elements in iteration order. Publish the build command, revision
-   and observations. Keep both results identified as direct C API tests.
+1. Exercise mismatch triage, known-defect declarations and failing CI
+   outcomes with TestLab's [synthetic findings workflow](findings-workflow.md).
+   For a real discrepancy on a supported operation, retain the observation
+   and establish whether the adapter or library owns the behavior. Follow
+   the [upstream reporting process](reporting.md) for a confirmed external
+   defect. The C port's one-value-per-tag API is a capability limit.
 2. Build a Rust adapter against the reviewed crate and commit its dependency
    lockfile. Declare the Fixed flat, strict sequence request, an empty
    capability list and a configuration schema restricting the length width
    to 1, 2, 4 and 8. Keep the error mapping tied to the raw decoder. Report a
    host conversion limit as unsupported and an unexpected internal failure
    as an execution error. Retain the implementation version in the handshake.
-3. Verify the protocol transcripts and run the pinned 282-check selection on
+3. Verify the Rust adapter's protocol transcripts and run the pinned 282-check selection on
    64-bit Linux and Windows. Confirm that Probe sends 154 requests, excludes
    the other 128 by configuration and reports the observed rejection reason
    granularity. Compare the eligible results with the native adapter by
    check ID and definition digest. Keep expectations exclusively in Probe.
-4. If additional width coverage is wanted, evaluate go-tlv's configured
-   `Decoder.DecodeBytes` in a separate session. The shared-order
-   predicate adds 72 matrix checks with length widths outside Rust's set.
-   Verify the empty sequence, LE observations, native error mapping and
-   execution on the intended platforms before adopting it in CI. Preserve
-   discrepancies on supported inputs. A panic or process exit is an
-   execution failure. A future adapter must not infer a missing reason by
-   parsing a second copy of the input.
+4. Run go-tlv's configured `Decoder.DecodeBytes` on its 175 eligible
+   checks. Verify the predicted additional coverage and the observed
+   little-endian and empty-sequence behavior before proposing CI integration.
 
 [fixed]: https://github.com/OpenTLV/opentlv-corpus/blob/ec448c7021138d6cb1159bcf07990ad88a4dead6/fixed/README.md
 [jh-tree]: https://github.com/Jhuster/TLV/tree/daf64b6629526ed6b571bfdd226381df6671294e

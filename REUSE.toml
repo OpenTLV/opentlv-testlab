@@ -11,6 +11,8 @@ version = 1
 path = [
   # Retain the OpenPGP certificate exactly as exported.
   "docs/release-signing-key.asc",
+  # Retain the C observer's stdout byte for byte.
+  "docs/evidence/jhuster-c/observations.txt",
   # JSON, which has no comment syntax.
   ".pymarkdown",
   "docs/evidence/fixed-candidate/cursor-report.json",
