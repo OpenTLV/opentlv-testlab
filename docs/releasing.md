@@ -242,16 +242,6 @@ positive path: the attestation, the App token, the signed tag, the tag
 creation bypass, the Release, and the assets. Its tag is permanent, as
 every release tag is.
 
-### Rejected tag operations
-
-The governance baseline allows rejection tests only on authorized
-disposable refs or in a sandbox repository, never on this repository's
-release tags. Run them in a disposable repository with a separate test App,
-test signing key, and `release` environment, the immutable tags ruleset
-unchanged, and a copy of the creation ruleset with the test App's ID, as
-[test in a disposable repository] describes. Record the repository, run
-IDs, actor identities, and remote tag object IDs of each exercise.
-
 ## Publish a release
 
 1. Confirm the [publisher settings](#publisher-settings) and their record
@@ -469,6 +459,5 @@ original commit.
 [retry rules]: https://github.com/OpenTLV/.github/blob/main/docs/releases.md#retry-an-interrupted-publication
 [enforce and verify immutable tags]: https://github.com/OpenTLV/.github/blob/main/docs/releases.md#enforce-and-verify-immutable-tags
 [publisher setup]: https://github.com/OpenTLV/.github/blob/main/docs/releases.md#set-up-the-opentlvgithub-publisher
-[test in a disposable repository]: https://github.com/OpenTLV/.github/blob/main/docs/releases.md#test-in-a-disposable-repository
 [contribution guidelines]: https://github.com/OpenTLV/.github/blob/main/CONTRIBUTING.md#changelogs
 [SemVer 2.0.0]: https://semver.org/spec/v2.0.0.html

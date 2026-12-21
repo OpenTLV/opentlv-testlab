@@ -12,8 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-21
+
 ### Changed
 
+- Promote the Fixed TLV integration to stable with the native adapter for OpenTLV 0.2.0, Probe 0.1.0 and Corpus 0.2.0. The release includes the source and the results of 282 conformance checks. (#41)
 - Documented the first TestLab prerelease verification, including the signed tag, archive checksums, attestations, Fixed E2E results and release workflow checks. (#42)
 
 ## [0.1.0-rc.1] - 2026-12-21
@@ -49,5 +52,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Documented the repository purpose, status, and deferred architecture decisions, the development workflow, and the licensing metadata, and added SPDX and REUSE metadata to every file. (#4)
 - Documented the repository governance record with the verified repository settings, community defaults, commit signatures, and remaining limitations. (#3)
 
-[Unreleased]: https://github.com/OpenTLV/opentlv-testlab/compare/v0.1.0-rc.1...HEAD
+[Unreleased]: https://github.com/OpenTLV/opentlv-testlab/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/OpenTLV/opentlv-testlab/compare/v0.1.0-rc.1...v0.1.0
 [0.1.0-rc.1]: https://github.com/OpenTLV/opentlv-testlab/releases/tag/v0.1.0-rc.1

@@ -75,14 +75,14 @@ revision. [Integration dependencies](docs/dependencies.md) documents the
 pins, the clean-checkout build, and the compatibility check, and defines how
 the adapter records its own revision.
 
-- **Probe.** Commit `63cd1ee`, with the command-line interface, protocol
+- **Probe.** Release 0.1.0 at `e216e60`, with the command-line interface, protocol
   version 1 with its specification, message schemas, and example
   transcripts, report schema 2, and known-defect declaration contract 1,
   all from that revision. Mixing contract revisions could invalidate an
   otherwise correct integration, so the compatibility check verifies the
   digest and identity of every contract file and reports any unexpected
   one.
-- **Corpus.** Commit `9979244`, the audited Fixed edition 1 dataset covering
+- **Corpus.** Release 0.2.0 at `ec448c7`, the audited Fixed edition 1 dataset covering
   all 256 tag and length configuration spellings.
 - **OpenTLV library.** Release 0.2.0, as its source archive with a pinned
   SHA-256 digest.

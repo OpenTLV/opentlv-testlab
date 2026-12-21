@@ -369,8 +369,6 @@ attestation and publication in every run.
 | [Missing changelog version](https://github.com/OpenTLV/opentlv-testlab/actions/runs/50780164201) | The notes tool expected a dated section for `0.1.0` and found `0.1.0-rc.1`. |
 | [Dispatch from a test branch](https://github.com/OpenTLV/opentlv-testlab/actions/runs/50780204126) | The branch check rejected a dispatch with the same commit and version as the successful preview. |
 
-Issue #42 still tracks [rejected tag operations in a disposable repository](releasing.md#rejected-tag-operations).
-
 ## Licensing
 
 The repository is distributed under the [MIT License](../LICENSE). Its
@@ -505,8 +503,6 @@ jobs. A new required check needs a change to the `main` ruleset; see
   pull request or a maintainer creates it.
 - The clean checkout was verified locally on Windows only; Linux is covered
   by CI, and macOS was not checked.
-- The [release rehearsal](#release-rehearsal) records successful publication.
-  The separate disposable-repository tag-rule checks remain pending.
 - CI checks only repository hygiene, metadata, and workflows, because no
   implementation exists yet; see [limits](ci.md#limits).
 

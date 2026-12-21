@@ -227,6 +227,6 @@ contract requires.
 - The `fixed-e2e` check is not required for merge; see
   [merge gating](ci.md#merge-gating).
 
-[contract]: https://github.com/OpenTLV/opentlv-probe/blob/63cd1ee220dab0e6d253208b1012d898fdc552f3/docs/known-defects.md
-[contract declarations]: https://github.com/OpenTLV/opentlv-probe/blob/63cd1ee220dab0e6d253208b1012d898fdc552f3/docs/known-defects.md#declarations
-[contract outcomes]: https://github.com/OpenTLV/opentlv-probe/blob/63cd1ee220dab0e6d253208b1012d898fdc552f3/docs/known-defects.md#outcome-of-a-declaration
+[contract]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/known-defects.md
+[contract declarations]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/known-defects.md#declarations
+[contract outcomes]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/known-defects.md#outcome-of-a-declaration
