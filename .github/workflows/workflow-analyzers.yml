@@ -4,7 +4,8 @@
 # Workflow analyzer gate. Checks every workflow with actionlint for syntax,
 # expression, and action input errors, and every workflow and any Dependabot
 # configuration with zizmor for security issues. The job name
-# `workflow-analyzers` is the stable check name. See docs/ci.md.
+# `workflow-analyzers` is the stable check name. Full CI calls this workflow
+# with the online audits. See docs/ci.md.
 name: Workflow analyzers
 
 on:
@@ -13,14 +14,22 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      online:
+        description: Run the zizmor audits that query GitHub
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels its older run. Runs for pushes to main
-# and manual runs are never cancelled, so each merge to main is checked.
+# A new push to a pull request cancels its older run. Runs for pushes to main,
+# manual runs, and calls from Full CI are never cancelled, so each merge to
+# main and each release candidate is checked. A called workflow sees the
+# caller's github.workflow, so the group names this workflow literally.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: workflow-analyzers-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -55,10 +64,10 @@ jobs:
         run: |
           python -m pip install --require-hashes --only-binary=:all: -r requirements-actions.txt
       - name: Check workflow security offline
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && !inputs.online
         run: zizmor --offline --strict-collection --collect=workflows,dependabot .
       - name: Check workflow security online
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.online
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

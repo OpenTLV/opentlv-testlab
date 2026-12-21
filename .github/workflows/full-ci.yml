@@ -1,0 +1,124 @@
+# SPDX-FileCopyrightText: 2026 Marek Cingel
+# SPDX-License-Identifier: MIT
+
+# Full CI for one exact candidate revision: the commit of the run. Runs every
+# check of the repository, `quality`, `workflow-analyzers` with the online
+# audits, `fixed-e2e`, and `findings-workflow`, and ends with the `full-ci`
+# job, which passes only when all four passed and records the validated
+# revision and the name of the Fixed TLV evidence artifact. The Release
+# workflow calls this workflow for its candidate. See docs/ci.md#full-ci.
+name: Full CI
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      candidate-sha:
+        description: The full commit SHA that Full CI validated
+        value: ${{ jobs.full-ci.outputs.candidate-sha }}
+      evidence-artifact:
+        description: Name of the Actions artifact with the Fixed TLV evidence of the candidate
+        value: ${{ jobs.full-ci.outputs.evidence-artifact }}
+
+permissions:
+  contents: read
+
+# Every run validates its own candidate and is never cancelled. A called
+# workflow sees the caller's run ID, so the group names this workflow
+# literally.
+concurrency:
+  group: full-ci-${{ github.run_id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+# Each reusable workflow loads from the commit of the run, with `./` as with
+# `$/`. actionlint 1.7.12 rejects `$/`, so each call uses `./` with a
+# zizmor exception for self-repository. See docs/ci.md#suppressions.
+jobs:
+  quality:
+    uses: ./.github/workflows/quality.yml  # zizmor: ignore[self-repository]
+
+  workflow-analyzers:
+    uses: ./.github/workflows/workflow-analyzers.yml  # zizmor: ignore[self-repository]
+    with:
+      online: true
+
+  fixed-e2e:
+    uses: ./.github/workflows/fixed-e2e.yml  # zizmor: ignore[self-repository]
+
+  findings-workflow:
+    uses: ./.github/workflows/findings-workflow.yml  # zizmor: ignore[self-repository]
+
+  # A skipped job does not fail a workflow, so this job runs after any
+  # result of the others, unless the run is cancelled, and fails unless all
+  # of them succeeded.
+  full-ci:
+    name: full-ci
+    if: ${{ !cancelled() }}
+    needs: [quality, workflow-analyzers, fixed-e2e, findings-workflow]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      candidate-sha: ${{ steps.evidence.outputs.candidate-sha }}
+      evidence-artifact: ${{ steps.evidence.outputs.evidence-artifact }}
+    steps:
+      - name: Require every check to have passed
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          ANALYZERS: ${{ needs.workflow-analyzers.result }}
+          FIXED_E2E: ${{ needs.fixed-e2e.result }}
+          FINDINGS: ${{ needs.findings-workflow.result }}
+        run: |
+          echo "quality: $QUALITY"
+          echo "workflow-analyzers: $ANALYZERS"
+          echo "fixed-e2e: $FIXED_E2E"
+          echo "findings-workflow: $FINDINGS"
+          [[ "$QUALITY" == success && "$ANALYZERS" == success && "$FIXED_E2E" == success &&
+             "$FINDINGS" == success ]] || {
+            echo "::error::Full CI requires quality, workflow-analyzers, fixed-e2e, and findings-workflow to succeed"
+            exit 1
+          }
+      - name: Record the validated revision
+        id: evidence
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+          EVIDENCE_ARTIFACT: ${{ needs.fixed-e2e.outputs.evidence-artifact }}
+        run: |
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::The candidate SHA $GITHUB_SHA is not a full commit SHA"
+            exit 1
+          }
+          [[ "$EVIDENCE_ARTIFACT" =~ ^fixed-e2e-[0-9]+-[0-9]+$ ]] || {
+            echo "::error::fixed-e2e returned no evidence artifact"
+            exit 1
+          }
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            main_candidate=yes
+          else
+            main_candidate=no
+          fi
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          {
+            echo "candidate-sha=$GITHUB_SHA"
+            echo "evidence-artifact=$EVIDENCE_ARTIFACT"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo '## Full CI evidence'
+            echo
+            echo '| Field | Value |'
+            echo '| --- | --- |'
+            echo "| Repository | \`$GITHUB_REPOSITORY\` |"
+            echo "| Candidate SHA | \`$GITHUB_SHA\` |"
+            echo "| Ref | \`$GITHUB_REF\` |"
+            echo "| Main candidate | $main_candidate |"
+            echo "| Event | \`$EVENT_NAME\` |"
+            echo "| Workflow | \`$WORKFLOW_REF\` |"
+            echo "| Run | $run_url, attempt $GITHUB_RUN_ATTEMPT |"
+            echo '| quality, findings-workflow | success |'
+            echo '| workflow-analyzers | success, with the online audits |'
+            echo "| fixed-e2e | success, evidence artifact \`$EVIDENCE_ARTIFACT\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

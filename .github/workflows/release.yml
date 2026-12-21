@@ -1,0 +1,391 @@
+# SPDX-FileCopyrightText: 2026 Marek Cingel
+# SPDX-License-Identifier: MIT
+
+# Release workflow. A maintainer dispatches it on protected main with the
+# reviewed candidate commit and its changelog version. The `candidate` job
+# requires that commit to be the dispatch commit and prepares the release
+# notes with the pinned organization tools. Full CI then validates the same
+# commit, the `assets` job packages and verifies the release assets from
+# the candidate and its Full CI evidence, and the `release-gate` job fails
+# unless every job succeeded for that commit. Only with `publish` does the
+# `attest` job record build provenance for the archives, and the protected
+# `publish` job sign the tag, publish the GitHub Release, and attach the
+# verified assets. See docs/releasing.md.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate-sha:
+        description: >-
+          Full commit SHA of the reviewed candidate; it must be the tip of
+          main when the workflow is dispatched
+        required: true
+        type: string
+      version:
+        description: Full SemVer version of the first dated CHANGELOG.md section (without v)
+        required: true
+        type: string
+      publish:
+        description: Attest the assets, sign the tag, and publish the GitHub Release after the release gate passes
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Validation runs stay independent. The publish job serializes publication
+# across versions.
+concurrency:
+  group: release-${{ github.run_id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  candidate:
+    name: candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.capture.outputs.sha }}
+      tree: ${{ steps.contents.outputs.tree }}
+    steps:
+      - name: Require the reviewed candidate on protected main
+        id: capture
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate-sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          echo "Event: $EVENT_NAME, ref: $GITHUB_REF (protected: $GITHUB_REF_PROTECTED)"
+          echo "Dispatch commit: $GITHUB_SHA"
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+          [[ "$EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/main ]] ||
+            fail "Dispatch the release workflow on main"
+          [[ "$GITHUB_REF_PROTECTED" == true ]] || fail "main must be a protected branch"
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] ||
+            fail "candidate-sha must be a full lowercase commit SHA"
+          [[ "$CANDIDATE_SHA" == "$GITHUB_SHA" ]] ||
+            fail "The candidate $CANDIDATE_SHA is not the dispatch commit $GITHUB_SHA"
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - name: Check out the reviewed candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Record the release contents
+        id: contents
+        run: |
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || {
+            echo "::error::The checked-out commit is not $GITHUB_SHA"
+            exit 1
+          }
+          echo "tree=$(git rev-parse --verify 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - name: Check out the organization release tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: OpenTLV/.github
+          ref: 63a5c506f72173c8e7aca02c5bd5596c59ad76d7
+          path: release-tools
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Prepare the release notes from the candidate
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python -B release-tools/scripts/release_notes.py \
+            --changelog CHANGELOG.md --version "$VERSION" --output "$RUNNER_TEMP/release-notes.md"
+          {
+            echo "## OpenTLV TestLab $VERSION"
+            echo
+            echo "Candidate \`$GITHUB_SHA\`"
+            echo
+            cat "$RUNNER_TEMP/release-notes.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Full CI runs at the dispatch commit, which the candidate job requires
+  # to be the reviewed candidate. GitHub reads a local reusable workflow
+  # from the commit of the run. actionlint 1.7.12 rejects the `$/`
+  # self-repository syntax; see docs/ci.md#suppressions.
+  full-ci:
+    needs: candidate
+    uses: ./.github/workflows/full-ci.yml  # zizmor: ignore[self-repository]
+
+  # Packages the release assets once, from the candidate and the evidence
+  # that its Full CI run retained, and builds the adapter from the source
+  # archive alone. Later jobs verify and use these exact bytes.
+  assets:
+    name: assets
+    needs: [candidate, full-ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    outputs:
+      artifact: >-
+        ${{ steps.retain.outputs.artifact-id &&
+        format('release-assets-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require the candidate validated by Full CI
+        env:
+          CANDIDATE_SHA: ${{ needs.candidate.outputs.sha }}
+          VALIDATED_SHA: ${{ needs.full-ci.outputs.candidate-sha }}
+        run: |
+          [[ "$CANDIDATE_SHA" == "$GITHUB_SHA" && "$VALIDATED_SHA" == "$GITHUB_SHA" &&
+             "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || {
+            echo "::error::The checkout, the candidate $CANDIDATE_SHA, and Full CI ($VALIDATED_SHA) differ"
+            exit 1
+          }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Download the Fixed TLV evidence of the candidate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ needs.full-ci.outputs.evidence-artifact }}
+          path: ${{ runner.temp }}/fixed-e2e
+      - name: Build and verify the release assets
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python -B scripts/release_assets.py build --dir "$RUNNER_TEMP/release-assets" \
+            --sha "$GITHUB_SHA" --version "$VERSION" --evidence "$RUNNER_TEMP/fixed-e2e" |
+            tee "$RUNNER_TEMP/asset-digests.txt"
+      - name: Build the adapter from the source archive alone
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          source="$RUNNER_TEMP/source"
+          mkdir "$source"
+          tar -xzf "$RUNNER_TEMP/release-assets/opentlv-testlab-$VERSION-source.tar.gz" -C "$source"
+          root="$source/opentlv-testlab-$VERSION"
+          cmake -S "$root" -B "$root/build/adapter" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$root/build/adapter" --config Release
+          test -x "$root/build/adapter/opentlv-adapter"
+      - name: Retain the release assets
+        id: retain
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release-assets-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: ${{ runner.temp }}/release-assets/
+      - name: Record the asset digests
+        run: |
+          {
+            echo '## Release assets'
+            echo
+            echo '```text'
+            cat "$RUNNER_TEMP/asset-digests.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Runs after any result of the other jobs, unless the run is cancelled,
+  # so that a failed or skipped job fails this check instead of skipping it.
+  release-gate:
+    name: release-gate
+    if: ${{ !cancelled() }}
+    needs: [candidate, full-ci, assets]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require the candidate, its Full CI evidence, and its assets
+        env:
+          CANDIDATE_RESULT: ${{ needs.candidate.result }}
+          FULL_CI_RESULT: ${{ needs.full-ci.result }}
+          ASSETS_RESULT: ${{ needs.assets.result }}
+          CANDIDATE_SHA: ${{ needs.candidate.outputs.sha }}
+          VALIDATED_SHA: ${{ needs.full-ci.outputs.candidate-sha }}
+          ASSETS: ${{ needs.assets.outputs.artifact }}
+        run: |
+          echo "candidate: $CANDIDATE_RESULT ($CANDIDATE_SHA)"
+          echo "full-ci: $FULL_CI_RESULT ($VALIDATED_SHA)"
+          echo "assets: $ASSETS_RESULT ($ASSETS)"
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+          [[ "$GITHUB_REF" == refs/heads/main ]] || fail "The release gate runs only on main"
+          [[ "$CANDIDATE_RESULT" == success && "$FULL_CI_RESULT" == success && "$ASSETS_RESULT" == success ]] ||
+            fail "The release requires the candidate, Full CI, and the assets to succeed"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ && "$CANDIDATE_SHA" == "$GITHUB_SHA" ]] ||
+            fail "The candidate $CANDIDATE_SHA is not the commit of the run $GITHUB_SHA"
+          [[ "$VALIDATED_SHA" == "$GITHUB_SHA" ]] ||
+            fail "Full CI validated '$VALIDATED_SHA', not the candidate $GITHUB_SHA"
+          [[ "$ASSETS" =~ ^release-assets-[0-9]+-[0-9]+$ ]] || fail "The assets job retained no assets"
+      - name: Record the release evidence
+        env:
+          VERSION: ${{ inputs.version }}
+          PUBLISH: ${{ inputs.publish }}
+          TREE: ${{ needs.candidate.outputs.tree }}
+          EVIDENCE: ${{ needs.full-ci.outputs.evidence-artifact }}
+          ASSETS: ${{ needs.assets.outputs.artifact }}
+        run: |
+          [[ "$TREE" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::The candidate job recorded no tree for $GITHUB_SHA"
+            exit 1
+          }
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          {
+            echo '## Release evidence'
+            echo
+            echo '| Field | Value |'
+            echo '| --- | --- |'
+            echo "| Repository | \`$GITHUB_REPOSITORY\` |"
+            echo "| Version | \`$VERSION\` |"
+            echo "| Tag | \`v$VERSION\` |"
+            echo "| Candidate SHA | \`$GITHUB_SHA\` |"
+            echo "| Candidate tree | \`$TREE\` |"
+            echo "| Ref | \`$GITHUB_REF\` |"
+            echo "| Run | $run_url, attempt $GITHUB_RUN_ATTEMPT |"
+            echo '| candidate, full-ci, assets | success; Full CI validated the candidate SHA |'
+            echo "| Fixed TLV evidence | \`$EVIDENCE\` |"
+            echo "| Release assets | \`$ASSETS\` |"
+            echo "| Publish | $PUBLISH |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  attest:
+    name: attest
+    needs: [candidate, assets, release-gate]
+    if: >-
+      inputs.publish && github.ref == 'refs/heads/main' && github.ref_protected &&
+      needs.candidate.result == 'success' && needs.assets.result == 'success' &&
+      needs.release-gate.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Only this job can request the OIDC token that signs the provenance.
+    permissions:
+      contents: read
+      id-token: write  # Sigstore signing certificate for the provenance
+      attestations: write  # Store the attestations in this repository
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Download the verified release assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ needs.assets.outputs.artifact }}
+          path: ${{ runner.temp }}/release-assets
+      - name: Verify the assets against the candidate
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python -B scripts/release_assets.py verify --dir "$RUNNER_TEMP/release-assets" \
+            --sha "$GITHUB_SHA" --version "$VERSION"
+      - name: Attest the build provenance of the archives
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/release-assets/opentlv-testlab-*-source.tar.gz
+            ${{ runner.temp }}/release-assets/opentlv-testlab-*-fixed-e2e.tar.gz
+
+  publish:
+    name: publish
+    needs: [candidate, assets, release-gate, attest]
+    if: >-
+      inputs.publish && github.ref == 'refs/heads/main' && github.ref_protected &&
+      needs.candidate.result == 'success' && needs.assets.result == 'success' &&
+      needs.release-gate.result == 'success' && needs.attest.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    concurrency:
+      group: release-publication
+      cancel-in-progress: false
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Download the verified release assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ needs.assets.outputs.artifact }}
+          path: ${{ runner.temp }}/release-assets
+      - name: Verify the assets before signing
+        env:
+          CANDIDATE_SHA: ${{ needs.candidate.outputs.sha }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$CANDIDATE_SHA" == "$GITHUB_SHA" && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || {
+            echo "::error::The checkout is not the candidate $CANDIDATE_SHA"
+            exit 1
+          }
+          python -B scripts/release_assets.py verify --dir "$RUNNER_TEMP/release-assets" \
+            --sha "$GITHUB_SHA" --version "$VERSION"
+      - name: Check out the organization release tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: OpenTLV/.github
+          ref: 63a5c506f72173c8e7aca02c5bd5596c59ad76d7
+          path: release-tools
+          persist-credentials: false
+      # Rebuild the notes from the same commit and tool pin, also on a retry.
+      - name: Prepare the release notes from the tested commit
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python -B release-tools/scripts/release_notes.py \
+            --changelog CHANGELOG.md --version "$VERSION" --output "$RUNNER_TEMP/release-notes.md"
+      - name: Create the release App token for this repository
+        id: publisher
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          # The organization App is installed on several repositories.
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          # GitHub can require this if workflow files on main changed after dispatch.
+          permission-workflows: write
+      - name: Sign the tag and publish the release
+        env:
+          APP_SLUG: ${{ steps.publisher.outputs.app-slug }}
+          CANDIDATE_SHA: ${{ needs.candidate.outputs.sha }}
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          RELEASE_SIGNING_FINGERPRINT: ${{ vars.RELEASE_SIGNING_FINGERPRINT }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          GNUPGHOME=$(mktemp -d "$RUNNER_TEMP/release-gpg.XXXXXX")
+          export GNUPGHOME
+          trap 'gpgconf --kill gpg-agent; rm -rf -- "$GNUPGHOME"' EXIT
+          printf '%s\n' "$RELEASE_SIGNING_KEY" | gpg --batch --import
+          unset RELEASE_SIGNING_KEY
+          bot_id=$(gh api "users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          gh auth setup-git
+          PYTHONPATH="$GITHUB_WORKSPACE/release-tools" python -B -P -m scripts.publish_release \
+            --version "$VERSION" --sha "$CANDIDATE_SHA" --display-name "OpenTLV TestLab" \
+            --fingerprint "$RELEASE_SIGNING_FINGERPRINT" --notes "$RUNNER_TEMP/release-notes.md"
+      - name: Attach the verified assets
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          python -B scripts/release_assets.py attach --dir "$RUNNER_TEMP/release-assets" \
+            --sha "$GITHUB_SHA" --version "$VERSION" --repo "$GITHUB_REPOSITORY"

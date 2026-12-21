@@ -8,18 +8,21 @@ SPDX-License-Identifier: MIT
 This document describes the GitHub Actions workflows of OpenTLV TestLab,
 what each one checks, how their security is restricted, and how to
 reproduce them locally. The Fixed TLV job builds the native adapter and
-runs Probe against the pinned Corpus.
+runs Probe against the pinned Corpus. Full CI runs every check for one
+exact revision, and the Release workflow calls it for a release candidate.
 
 ## Workflows
 
 | Workflow | File | Triggers | Job (check name) | Checks |
 | --- | --- | --- | --- | --- |
-| Quality | `.github/workflows/quality.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `quality` | Installs the hash-locked contributor tools, runs `pip check`, and runs every pre-commit hook on all files |
-| Workflow analyzers | `.github/workflows/workflow-analyzers.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `workflow-analyzers` | Checks every workflow with actionlint, and every workflow and the Dependabot configuration with zizmor |
-| Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `fixed-e2e` | Builds the adapter, runs Probe, validates and retains evidence |
-| Findings workflow | `.github/workflows/findings-workflow.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch | `findings-workflow` | Verifies the findings and known-defect workflow with synthetic evidence, and retains it |
+| Quality | `.github/workflows/quality.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `quality` | Installs the hash-locked contributor tools, runs `pip check`, and runs every pre-commit hook on all files |
+| Workflow analyzers | `.github/workflows/workflow-analyzers.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `workflow-analyzers` | Checks every workflow with actionlint, and every workflow and the Dependabot configuration with zizmor |
+| Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `fixed-e2e` | Builds the adapter, runs Probe, validates and retains evidence |
+| Findings workflow | `.github/workflows/findings-workflow.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `findings-workflow` | Verifies the findings and known-defect workflow with synthetic evidence, and retains it |
+| Full CI | `.github/workflows/full-ci.yml` | Manual dispatch, calls from the Release workflow | `quality / quality`, `workflow-analyzers / workflow-analyzers`, `fixed-e2e / fixed-e2e`, `findings-workflow / findings-workflow`, `full-ci` | Runs the four workflows above for one exact revision, with the online zizmor audits, then requires all four to pass and records the evidence; see [Full CI](#full-ci) |
+| Release | `.github/workflows/release.yml` | Manual dispatch on `main` | `candidate`, Full CI, `assets`, `release-gate`, `attest`, `publish` | Requires the reviewed candidate, runs Full CI for it, builds and verifies the release assets, and only with `publish` attests the assets, signs the tag, and publishes the Release; see [releasing](releasing.md#release-workflow) |
 
-All four jobs run on GitHub-hosted Ubuntu 24.04 x86-64 runners with CPython
+All jobs run on GitHub-hosted Ubuntu 24.04 x86-64 runners with CPython
 3.11, the oldest release that the contributor tools support. A pull request
 run checks the merge commit of the pull request with `main`. A push run
 checks the resulting commit on `main`. To check a branch on demand, use
@@ -78,6 +81,10 @@ every verdict, disposition, and declaration outcome.
 The [local execution of the complete dataset](fixed-execution.md#complete-dataset-local-execution)
 passed all 282 checks with exit code 0. The GitHub Actions run and
 retained artifact for the audited Corpus pin are pending.
+
+Full CI returns the artifact name to the Release workflow, which packages
+these six files unchanged as the evidence asset of the release; see
+[release contents](releasing.md#release-contents).
 
 **Merge gating.** `fixed-e2e` is a visible check that is not required for
 merge. The [triage policy](triage.md) defines how a failure is classified,
@@ -152,7 +159,8 @@ zizmor --offline --strict-collection --collect=workflows,dependabot .
 - **zizmor offline.** Pull requests and manual runs use offline mode, so
   they make no GitHub API calls and need no token. `--strict-collection`
   fails the run when a workflow cannot be parsed.
-- **zizmor online.** Pushes to `main` run zizmor without `--offline`. The
+- **zizmor online.** Pushes to `main`, and Full CI through the `online`
+  input of the reusable workflow, run zizmor without `--offline`. The
   online step receives the job's read-only `GITHUB_TOKEN` as `GH_TOKEN` and
   adds the audits that query GitHub, such as `impostor-commit`, which
   rejects a pinned commit that is not part of the action's repository, and
@@ -160,7 +168,8 @@ zizmor --offline --strict-collection --collect=workflows,dependabot .
   match the pinned commit.
 - **Thresholds.** Both tools fail on any finding at their default settings.
   No `--min-severity` or similar option, configuration file, or
-  `continue-on-error` weakens them, and there are no suppressions.
+  `continue-on-error` weakens them. The only suppressions are the ones
+  listed in [suppressions](#suppressions).
 - **Separate tools.** `requirements-actions.txt` is separate from the
   contributor lock, and the `quality` job does not install it. zizmor has
   no Python dependencies. The file lists the hashes of every wheel
@@ -173,6 +182,12 @@ use an inline `# zizmor: ignore[<rule>]` comment on the affected line, never
 a configuration file or a whole-rule ignore. Record the security rationale
 next to the comment and in this document, and describe the remaining risk
 in the pull request.
+
+#### Suppressions
+
+| Location | Rule | Rationale |
+| --- | --- | --- |
+| The four `uses:` lines of `.github/workflows/full-ci.yml`, and the `uses:` line of the `full-ci` job in `.github/workflows/release.yml` | `self-repository` | zizmor asks for the `$/` syntax for a reusable workflow of the same repository, and actionlint 1.7.12 rejects that syntax. Both syntaxes load the called workflow from the caller's commit, so `./` runs the same code. Revisit the exception when updating actionlint |
 
 #### Running the analyzers locally
 
@@ -212,6 +227,41 @@ pass its path as an argument.
 
 Run both analyzers on every workflow after an update, review new findings,
 and update the versions in this document.
+
+## Full CI
+
+Full CI validates one exact revision with every check of the repository
+and records the evidence. It runs in two ways:
+
+- **Manual dispatch.** In **Actions → Full CI → Run workflow**, select the
+  branch whose tip is the candidate.
+- **Call.** The [Release workflow](releasing.md#release-workflow) calls
+  `./.github/workflows/full-ci.yml`. The candidate is the commit of the
+  calling run.
+
+Full CI does not run on pull requests or pushes, which run the same jobs as
+separate workflows.
+
+| Order | Job | Runs | Result |
+| --- | --- | --- | --- |
+| 1 | `quality`, `workflow-analyzers`, `fixed-e2e`, `findings-workflow` | In parallel; `workflow-analyzers` with the online zizmor audits | Each as in its own workflow |
+| 2 | `full-ci` | After all four, whatever their result, unless the run is cancelled | Fails unless all four succeeded and `fixed-e2e` returned its evidence artifact, then records the evidence |
+
+After the four jobs succeed, the `full-ci` job writes the repository,
+candidate SHA, ref, whether the ref is `main`, event, workflow and its ref,
+run URL and attempt, and the evidence artifact name to the run summary. It
+returns the candidate SHA as `candidate-sha` and the artifact name as
+`evidence-artifact`, which the Release workflow checks and uses.
+
+A Full CI result qualifies a candidate only when the run belongs to this
+repository, its workflow is Full CI or the Release workflow, its head SHA
+is the candidate, and its `full-ci` job concluded `success`. A passing pull
+request check on another commit, a skipped job, or a run without a
+successful `full-ci` job does not qualify a candidate.
+
+Full CI reports the called jobs as `<caller job> / <job>`, such as
+`fixed-e2e / fixed-e2e`, and its own job as `full-ci`. Full CI does not run
+on pull requests, so no ruleset requires these names.
 
 ## Check names
 
@@ -309,17 +359,17 @@ job names are the check names; keep them stable, as
 
 | Control | Setting |
 | --- | --- |
-| Token permissions | `contents: read` at the workflow level; no job requests more. The repository default is also read-only |
+| Token permissions | `contents: read` at the workflow level. Only the `attest` job of the Release workflow requests more: `id-token: write` and `attestations: write`, to sign and store the build provenance. The repository default is also read-only |
 | Checkout credentials | `persist-credentials: false`, so later steps cannot use the token |
 | TestLab commit | `ref: ${{ github.sha }}`, the exact commit of the run |
 | Action pins | Every action pinned to a full commit SHA, with the release tag in a comment; see [action pins](#action-pins) |
-| Allowed actions | The workflows use `actions/checkout`, `actions/setup-python` and `actions/upload-artifact`. The repository policy must permit their pins |
-| Triggers | `pull_request` runs contributor code without secrets and with a read-only token, including from forks; `pull_request_target` and `workflow_run` are not used |
+| Allowed actions | The workflows use `actions/checkout`, `actions/setup-python` and `actions/upload-artifact`. The Release workflow also uses `actions/download-artifact`, `actions/attest-build-provenance` with the `actions/attest` commit that it pins, and `actions/create-github-app-token`. The repository policy must permit their pins; see [publisher settings](releasing.md#publisher-settings) |
+| Triggers | `pull_request` runs contributor code without secrets and with a read-only token, including from forks; `pull_request_target` and `workflow_run` are not used. Full CI and the Release workflow run only on a manual dispatch or a call from this repository |
 | Fork pull requests | Workflows from external contributors run only after a maintainer approves them |
-| Secrets | No workflow uses a secret. The online zizmor step uses only the read-only `GITHUB_TOKEN`, on pushes to `main` |
+| Secrets | Only the `publish` job of the Release workflow uses secrets, the release App key and the signing key, from the `release` environment, which only `main` can deploy to. The online zizmor step uses only the read-only `GITHUB_TOKEN`, on pushes to `main` and in Full CI |
 | Downloads | The contributor tools and zizmor are installed by hash and binary-only. actionlint is checked against a pinned SHA-256 hash before it runs |
-| Timeouts | Fifteen minutes for `fixed-e2e`, ten minutes each for `quality`, `workflow-analyzers`, and `findings-workflow` |
-| Concurrency | A new push to a pull request cancels its older runs. Pushes to `main` and manual runs keep their own runs |
+| Timeouts | Fifteen minutes for `fixed-e2e` and the release `assets` job, ten minutes each for `quality`, `workflow-analyzers`, `findings-workflow`, and `publish`, and two to five minutes for the other release and Full CI jobs |
+| Concurrency | A new push to a pull request cancels its older runs. Pushes to `main`, manual runs, Full CI, and release runs keep their own runs. Publication runs in one `release-publication` group across versions and is never cancelled |
 | Runners and caches | GitHub-hosted ephemeral runners with no dependency cache |
 
 Keep these controls when changing a workflow. Never expose secrets or a
@@ -332,9 +382,15 @@ token with write access to a job that runs pull request code.
 | `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `actions/setup-python` | v7.1.0 | `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` |
 | `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| `actions/download-artifact` | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| `actions/attest-build-provenance` | v4.2.2 | `4d101475d8b20a2381f78447822ac1eab6504dd8` |
+| `actions/create-github-app-token` | v3.4.0 | `f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc` |
 
-`git ls-remote` verified the checkout and setup-python tags on 2026-12-14
-and the upload-artifact tag on 2026-12-15. Dependabot proposes
+`git ls-remote` verified the checkout and setup-python tags on 2026-12-14,
+the upload-artifact tag on 2026-12-15, and the download-artifact,
+attest-build-provenance, and create-github-app-token tags on 2026-12-21.
+`actions/attest-build-provenance` v4.2.2 runs `actions/attest` at
+`508db95dd578ae2727ebd6217d5ba78e4fbda05d` (v4.2.1). Dependabot proposes
 action updates monthly; see [Dependabot updates](development.md#dependabot-updates).
 To update an action, by hand or in a Dependabot pull request, review its
 release notes, verify that the new tag resolves to the commit you pin, then
@@ -360,10 +416,13 @@ git ls-remote https://github.com/actions/checkout refs/tags/v7.0.1
 - A pull request runs the workflows from its own branch, so a change to a
   workflow can weaken the check that the same pull request reports. Review
   workflow changes in the pull request diff.
-- The online zizmor audits run only on pushes to `main`, so an impostor
-  commit or a mismatched version comment is reported only after merging.
-- Release workflows and publication credentials are deferred; see
-  [deferred release work](governance.md#deferred-release-work).
+- The online zizmor audits run only on pushes to `main` and in Full CI, so
+  an impostor commit or a mismatched version comment is reported only after
+  merging.
+- Pull requests do not run Full CI or the Release workflow, so a change to
+  either, or a missing allowed action, appears only in a manual or release
+  run. Rehearse a release with `publish` off after such a change; see
+  [rehearse a release](releasing.md#rehearse-a-release).
 
 [actionlint]: https://github.com/rhysd/actionlint
 [actionlint release]: https://github.com/rhysd/actionlint/releases/tag/v1.7.12
