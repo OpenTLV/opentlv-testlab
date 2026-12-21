@@ -34,6 +34,67 @@ defaults:
     shell: bash
 
 jobs:
+  tlv-rs:
+    name: tlv-rs (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      CARGO_TARGET_DIR: build/tlv-rs
+      RUSTUP_TOOLCHAIN: 1.88.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Build the locked adapter
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo build --release --locked --manifest-path adapters/tlv-rs/Cargo.toml
+          rustc -vV > build/tlv-rs/toolchain.txt
+          git rev-parse HEAD >> build/tlv-rs/toolchain.txt
+          cargo metadata --offline --locked --format-version 1 --manifest-path adapters/tlv-rs/Cargo.toml \
+            > build/tlv-rs/cargo-metadata.json
+      - name: Install pinned Probe and Corpus
+        run: |
+          for dep in probe corpus; do
+            dir="build/deps/opentlv-$dep"
+            git clone --no-checkout "https://github.com/OpenTLV/opentlv-$dep.git" "$dir"
+            git -C "$dir" switch --detach "$(jq -ej --arg dep "$dep" '.[$dep].commit' pins.json)"
+          done
+          python -m pip install --require-hashes --only-binary=:all: -r build/deps/opentlv-probe/requirements-test.txt
+          python -m pip install --no-deps --no-build-isolation ./build/deps/opentlv-probe
+          package=$(python -c 'from pathlib import Path; import opentlv_probe as p
+          print(Path(p.__file__).parent.as_posix(), end="")')
+          cmake -D PROBE_DIR=build/deps/opentlv-probe -D CORPUS_DIR=build/deps/opentlv-corpus \
+            -D PROBE_PACKAGE_DIR="$package" -P cmake/check-pins.cmake
+      - name: Exercise protocol and run the complete selection
+        run: |
+          adapter=build/tlv-rs/release/tlv-rs-adapter
+          if [[ "$RUNNER_OS" == Windows ]]; then adapter+=.exe; fi
+          python tests/adapter.py --tlv-rs "$adapter" build/deps/opentlv-probe/src/opentlv_probe/protocol
+          python -m opentlv_probe run --corpus build/deps/opentlv-corpus --known-defects known-defects.json \
+            --report build/tlv-rs/report.json -- "$adapter"
+          python tests/tlv_rs_evidence.py build/tlv-rs/report.json --cargo-metadata build/tlv-rs/cargo-metadata.json
+      - name: Retain the platform report and build identity
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: tlv-rs-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            build/tlv-rs/report.json
+            build/tlv-rs/toolchain.txt
+            adapters/tlv-rs/Cargo.lock
+            pins.json
+            known-defects.json
+
   fixed-e2e:
     name: fixed-e2e
     runs-on: ubuntu-24.04
