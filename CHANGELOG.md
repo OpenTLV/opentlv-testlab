@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Verified the generic Fixed TLV cursor and public reader on the same pinned candidate and recorded a separate Probe report for each entry point. (#43)
+
 ## [0.1.0] - 2026-12-21
 
 ### Changed

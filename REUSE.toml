@@ -13,6 +13,8 @@ path = [
   "docs/release-signing-key.asc",
   # JSON, which has no comment syntax.
   ".pymarkdown",
+  "docs/evidence/fixed-candidate/cursor-report.json",
+  "docs/evidence/fixed-candidate/reader-report.json",
   "known-defects.json",
   "pins.json",
   "schemas/finding-1.schema.json",

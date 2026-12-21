@@ -8,6 +8,11 @@
       "sha256": "269747c15f694d8d5150bea1ac5c12ac25d1e98317f52f9a2eea2070c0db4f28"
     }
   },
+  "fixed_candidate": {
+    "version": "0.2.0",
+    "commit": "4199cd2d13070e3ee3ce630dca1765c8b76bcd26",
+    "archive_sha256": "21776dd202d0c964db803e94aab5dfcc671f12ec3882306a6f78b9907e7d24a1"
+  },
   "probe": {
     "repository": "https://github.com/OpenTLV/opentlv-probe.git",
     "commit": "e216e60f4790777e44b1ae5d013dd9c90da312bf",
