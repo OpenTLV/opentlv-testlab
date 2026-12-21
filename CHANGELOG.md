@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-rc.1] - 2026-12-21
+
 ### Changed
 
 - Pinned the audited Fixed TLV edition 1 dataset for the default conformance run, expanding coverage to 282 active decode checks. (#32)
@@ -24,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added the approved TestLab release signing key and fingerprint for verifying release tags, and recorded the publisher settings and tag protections. (#42)
 - Added the release infrastructure: a Full CI workflow that runs `quality`, `workflow-analyzers` with the online audits, `fixed-e2e`, and `findings-workflow` for one exact revision; a Release workflow, dispatched on protected `main` for a reviewed candidate, that validates the changelog version with the organization release tools, runs Full CI, packages a reproducible source archive and the Fixed TLV evidence of that run with `SHA256SUMS`, builds the adapter from the source archive alone, and only with `publish` attests the build provenance of both archives, signs the tag with the organization publisher in the protected `release` environment, publishes the Release, and attaches the verified assets; the release asset tool `scripts/release_assets.py` with its tests in the `quality` check; and the release guide with the artifact contract, the publisher settings, the rehearsal, the recovery limits, and the verification procedure. The publisher settings, the signing identity, the tag rulesets, and the prerelease rehearsal remain pending. (#42)
 - Verified the complete findings and known-defect workflow end to end with the new `findings-workflow` check, which runs the pinned Probe CLI with its scripted stub adapter for the fictional `example-tlv` on three checks of the pinned Corpus and takes a synthetic adapter defect through eight runs, new, reproduced, tolerated, beside a new finding, changed, declared again, fixed, and without its declaration, while applying TestLab's registry check, minimal reproduction template, known-defect rules, and Bugs and Findings report to the evidence of each run; it compares every Probe result with the expected one without evaluating any, checks that the evidence holds only its expected files and no credential before uploading it as a public artifact, and documented the verification, its public artifact handling, and a reassessment of merge gating that recommends requiring `fixed-e2e` and `findings-workflow` without changing the ruleset. (#40)
 - Integrated reviewed known-defect declarations with Probe: the `fixed-e2e` run passes the committed `known-defects.json` to `opentlv-probe run --known-defects`, so that Probe can tolerate an exactly matching, reviewed, and required declaration of a confirmed defect in the CI result while every verdict and observation stays unchanged, and fails the run when a declaration is stale or lacks evidence; added the `known-defects` check, which requires each declaration to copy the implementation, check ID, definition digest, and canonical observation of a failed Probe check of an open or reported confirmed defect in the findings registry at the pinned OpenTLV revision, with its tests, which also run with the pinned Probe reader in `fixed-e2e`; extended the evidence check to report version 2, its declaration references, the recorded document, the finding dispositions, and declarations out of scope; and pinned Probe `63cd1ee` with report schema 2 and the known-defect contract version 1, without declaring any finding. (#39)
@@ -42,4 +45,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Documented the repository purpose, status, and deferred architecture decisions, the development workflow, and the licensing metadata, and added SPDX and REUSE metadata to every file. (#4)
 - Documented the repository governance record with the verified repository settings, community defaults, commit signatures, and remaining limitations. (#3)
 
-[Unreleased]: https://github.com/OpenTLV/opentlv-testlab/commits/main
+[Unreleased]: https://github.com/OpenTLV/opentlv-testlab/compare/v0.1.0-rc.1...HEAD
+[0.1.0-rc.1]: https://github.com/OpenTLV/opentlv-testlab/releases/tag/v0.1.0-rc.1

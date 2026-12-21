@@ -324,14 +324,18 @@ them:
 
 ## Signing key
 
-No signing key has been approved for this repository yet. When the
-maintainer approves it, this section records its fingerprint, owner,
-validity period, and the committed public key `release-signing-key.asc`,
-and the [governance record](governance.md#releases) records the approval
-and its verification. Compare the fingerprint with this page on protected
-`main`, not with files inside the release being checked. When the key is
-rotated, this section keeps the earlier fingerprints and their validity
-periods, so that earlier tags can still be verified.
+| TestLab release signing key | Value |
+| --- | --- |
+| Public key | [Download the Ed25519 public key](release-signing-key.asc) |
+| Fingerprint | `70153AEFC370924A0A88AB9D0468153085D534C7` |
+| Owner | Marek Cingel |
+| Created and approved | 2026-12-21 |
+| Expires | 2027-12-21 |
+
+Use the fingerprint from protected `main` when verifying a release tag.
+The [publisher configuration](governance.md#publisher-configuration)
+records how the test signature was verified. When rotating the key, retain
+the earlier fingerprints and validity periods here for verifying older tags.
 
 ## Verify a release
 

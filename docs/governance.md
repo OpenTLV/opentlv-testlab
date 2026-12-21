@@ -309,25 +309,28 @@ The release infrastructure that lives in the repository was added in #42:
 | Release assets | The source archive, the Fixed TLV evidence of the release's Full CI run, and `SHA256SUMS`, with build provenance attestations; see [release contents](releasing.md#release-contents) |
 | Release tools | The changelog CLI and publisher of OpenTLV/.github at `63a5c506f72173c8e7aca02c5bd5596c59ad76d7`, and its ruleset files |
 
-The workflow has not run on GitHub yet. Pull requests do not run it.
+On 2026-12-21, a manual Full CI dispatch on `main` at
+`e7513c922988a4caac06fbfee2c34cecb8831c19` passed all four component
+jobs and the aggregate check. [Full CI run](https://github.com/OpenTLV/opentlv-testlab/actions/runs/50778593373).
 
 ### Publisher configuration
 
-Pending. None of the [publisher settings](releasing.md#publisher-settings)
-is configured. Each needs the maintainer's approval first:
+The following checks of the [publisher settings](releasing.md#publisher-settings)
+took place on 2026-12-21.
 
 | Setting | State |
 | --- | --- |
-| Release App installed on this repository, with its own private key | Not configured |
-| `release` environment limited to `main`, with its variables and secrets | Not created |
-| Signing identity: approved fingerprint, owner, and public key | Not approved |
-| `immutable-tags` and `create-release-tags` rulesets | Not created |
-| Allowed actions for the Release workflow | Not checked |
-| Immutable releases | Not checked; must stay disabled |
+| Release App | The `opentlv-release` installation lists TestLab among the selected repositories. The App has write access to Contents and Workflows and read access to Metadata. The maintainer supplied a dedicated TestLab App key. |
+| `release` environment | The deployment policy lists only the literal branch `main`. GitHub lists variables `RELEASE_APP_CLIENT_ID` and `RELEASE_SIGNING_FINGERPRINT` and secrets `RELEASE_APP_PRIVATE_KEY` and `RELEASE_SIGNING_KEY`. |
+| Signing identity | Marek Cingel approved fingerprint `70153AEFC370924A0A88AB9D0468153085D534C7` for TestLab releases. An isolated keyring containing only the [public key](release-signing-key.asc) verified a detached sample signature with that fingerprint. |
+| Tag rulesets | [immutable-tags](https://github.com/OpenTLV/opentlv-testlab/rules/30109304) blocks updates and deletions of all tags with an empty bypass list. [create-release-tags](https://github.com/OpenTLV/opentlv-testlab/rules/30109315) restricts creation of `refs/tags/v*` to the release App (ID `5832221`). The API returned both rulesets as active with the reviewed configuration. |
+| Main protection | All five effective rules for `main` matched their values before the tag rulesets were created. The `main-protection` bypass list was empty. |
+| Actions and workflow token | The repository requires SHA pinning and its allowlist covers the action references in the release workflow, including the nested attestation action. The default token is read-only and cannot approve pull requests. |
+| Immutable releases | The repository settings API reported this feature disabled. Tag immutability is enforced by the tag ruleset. |
 
 ### Release rehearsal
 
-Pending, after the publisher configuration:
+The following hosted checks remain for #42:
 
 - A dispatch with `publish` off on `main`, and the negative dispatches of
   [rehearse without publishing](releasing.md#without-publishing).
@@ -471,9 +474,8 @@ jobs. A new required check needs a change to the `main` ruleset; see
   pull request or a maintainer creates it.
 - The clean checkout was verified locally on Windows only; Linux is covered
   by CI, and macOS was not checked.
-- The release workflow exists, but the publisher settings, the signing
-  identity, the tag rulesets, and a rehearsal are pending; see
-  [releases](#releases).
+- Publication with the configured App and signing identity still needs
+  verification in the [release rehearsal](#release-rehearsal).
 - CI checks only repository hygiene, metadata, and workflows, because no
   implementation exists yet; see [limits](ci.md#limits).
 
