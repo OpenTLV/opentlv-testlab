@@ -61,10 +61,11 @@ case "$(uname -s)" in
   MINGW*|MSYS*) platform=windows; suffix=.exe ;;
 esac
 out="build/tlv-rs/$platform"
+mkdir -p "$out"
 manifest=adapters/tlv-rs/Cargo.toml
 cargo +1.88.0 build --release --locked --manifest-path "$manifest" --target-dir "$out"
 cargo +1.88.0 metadata --locked --offline --format-version 1 --manifest-path "$manifest" > "$out/metadata.json"
-adapter="$out/release/tlv-rs-adapter$suffix"
+adapter="./$out/release/tlv-rs-adapter$suffix"
 python tests/adapter.py --tlv-rs "$adapter" build/deps/opentlv-probe/src/opentlv_probe/protocol
 python -m opentlv_probe run --corpus build/deps/opentlv-corpus --known-defects known-defects.json \
   --report "$out/report.json" -- "$adapter"
