@@ -37,7 +37,7 @@ semantics.
 
 ### Fixed TLV conformance
 
-The [uttlv-direct job](uttlv.md#reproduce-the-observations) compares eight
+The [uttlv-direct job](uttlv.md#reproduce-the-observations) compares four
 direct API calls with the retained record on Linux. Its log contains the
 wheel digest, Corpus revision and observed results.
 

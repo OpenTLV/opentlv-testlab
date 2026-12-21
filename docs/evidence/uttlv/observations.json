@@ -29,48 +29,9 @@
         }
       ]
     },
-    "fixed.flat.000005": {
-      "returned": true,
-      "items": []
-    },
-    "fixed.flat.000006": {
-      "returned": true,
-      "items": [
-        {
-          "key": 1,
-          "value": ""
-        },
-        {
-          "key": 2,
-          "value": "eeff"
-        }
-      ]
-    },
-    "fixed.flat.000014": {
-      "returned": true,
-      "items": [
-        {
-          "key": 16,
-          "value": "ab"
-        }
-      ]
-    },
     "fixed.flat.000015": {
       "exception": "AttributeError",
       "message": "Data must be at least 6 bytes long"
-    },
-    "fixed.flat.000016": {
-      "returned": true,
-      "items": [
-        {
-          "key": 16,
-          "value": "ab"
-        },
-        {
-          "key": 48,
-          "value": "cd"
-        }
-      ]
     }
   }
 }

@@ -28,11 +28,7 @@ reproduced the same record.
 | 1 | Empty input | Raised `AttributeError`, requiring at least 2 bytes. |
 | 2 | Single element | Returned `True`, with `2a=a1b2c3`. |
 | 4 | Tag order `10, 10, 20, 10` | Returned `True`, with `10=dd` then `20=cc`. The last value for key `10` occupies its first iteration position. |
-| 5 | One element with an empty value | Returned `True` with no keys. |
-| 6 | Empty values at the beginning and end | Returned `True`, with an empty value at key `01` and `02=eeff`. The final key `03` was absent. |
-| 14 | Complete element followed by a tag without a length | Returned `True`, with only `10=ab`. |
 | 15 | Partial initial length field | Raised `AttributeError`, requiring at least 6 bytes. |
-| 16 | Short value after a complete element | Returned `True`, with `10=ab` and `30=cd` although the second length declares two octets. |
 
 ## Reproduce the observations
 

@@ -37,7 +37,7 @@ The [Rust tlv-rs adapter](docs/tlv-rs.md) passed 154 strict-sequence checks
 through Probe on Linux and Windows x64. Probe excluded 128 checks by length
 width. The [Go adapter](docs/go-tlv.md) covers 175 checks in the
 pinned selection, including 72 checks outside the Rust selection.
-The [Python uttlv experiment](docs/uttlv.md) records eight direct API calls.
+The [Python uttlv experiment](docs/uttlv.md) records four direct API calls.
 Repeated tags share a single key, leaving zero eligible strict-sequence checks.
 See the [selection decision](docs/external-fixed-libraries.md#decision).
 

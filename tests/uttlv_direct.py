@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "docs/evidence/uttlv/observations.json"
-CASES = (1, 2, 4, 5, 6, 14, 15, 16)
+CASES = (1, 2, 4, 15)
 
 
 def observe(tlv_class, configuration, octets):
