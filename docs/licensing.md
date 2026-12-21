@@ -106,6 +106,10 @@ library source and the observer source or object files needed to relink it.
 See the [pinned license](https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/LICENSE)
 and [source notice](https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/c/tlv_box.h).
 
+The [go-tlv observer](go-tlv.md#dependency-license) links against
+Paulo Avelar's MIT-licensed module. The Go module cache contains the
+upstream license for distribution with a linked binary.
+
 ## Checking the metadata
 
 The `reuse` hook runs `reuse lint` on every commit, as described in the

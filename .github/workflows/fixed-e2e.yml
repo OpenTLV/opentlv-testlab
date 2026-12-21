@@ -34,6 +34,39 @@ defaults:
     shell: bash
 
 jobs:
+  go-tlv:
+    name: go-tlv
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GOTOOLCHAIN: go1.27.5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Build the pinned Go observer
+        run: |
+          mkdir -p build
+          go -C adapters/go-tlv mod download -json github.com/pauloavelar/go-tlv > build/go-tlv-module.json
+          go -C adapters/go-tlv build -mod=readonly -trimpath -o ../../build/go-tlv-observer .
+      - name: Install pinned Probe and Corpus
+        run: |
+          for dep in probe corpus; do
+            dir="build/deps/opentlv-$dep"
+            git clone --no-checkout "https://github.com/OpenTLV/opentlv-$dep.git" "$dir"
+            git -C "$dir" switch --detach "$(jq -er --arg dep "$dep" '.[$dep].commit' pins.json)"
+          done
+          python -m pip install --require-hashes --only-binary=:all: -r build/deps/opentlv-probe/requirements-test.txt
+          python -m pip install --no-deps --no-build-isolation ./build/deps/opentlv-probe
+      - name: Verify the module, adapter protocol and Fixed coverage
+        run: |
+          python tests/go_tlv_adapter.py build/go-tlv-observer build/deps/opentlv-corpus \
+            build/go-tlv-module.json build/go-tlv-smoke.json
+
   tlv-rs:
     name: tlv-rs (${{ matrix.os }})
     strategy:
