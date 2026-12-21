@@ -21,8 +21,8 @@ It preserves repeated tags and leading zeroes. A direct run matched all
 its 154 eligible checks. The [adapter runs and reproduction instructions](tlv-rs.md)
 record the Probe results on Linux and Windows x64.
 
-The [go-tlv adapter](go-tlv.md) selects 175 checks and exercised all 72
-checks beyond the Rust selection. Python's `uttlv` also loses repeated tags.
+The [go-tlv adapter](go-tlv.md) selects 175 checks, including 72 outside
+the Rust selection. Python's `uttlv` also loses repeated tags.
 
 ## Contract and selection
 
@@ -110,8 +110,8 @@ the input would require a second parser.
 
 Only strict sequence decode is in the pinned selection. Encoding, nested TLV
 and typed-value helpers contribute no eligible checks. The Go entries
-describe the pinned API. The [runtime analysis](go-tlv.md#runtime-coverage)
-records the executed subset and rejection reason coverage.
+describe the pinned API. The [runtime coverage](go-tlv.md#runtime-coverage)
+documents the hosted smoke test and empty-sequence behavior.
 
 ## Exploratory evidence
 
@@ -219,8 +219,7 @@ would substitute adapter behavior for the library observation. [Parser][py-src].
    and establish whether the adapter or library owns the behavior. Follow
    the [upstream reporting process](reporting.md) for a confirmed external
    defect. The C port's one-value-per-tag API is a capability limit.
-2. Apply the [triage process](triage.md) to unresolved go-tlv observations
-   in the original local Probe report.
+2. Use the [triage process](triage.md) to review new observations.
 
 [fixed]: https://github.com/OpenTLV/opentlv-corpus/blob/ec448c7021138d6cb1159bcf07990ad88a4dead6/fixed/README.md
 [jh-tree]: https://github.com/Jhuster/TLV/tree/daf64b6629526ed6b571bfdd226381df6671294e

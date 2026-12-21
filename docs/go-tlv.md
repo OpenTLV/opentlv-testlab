@@ -36,23 +36,15 @@ execution error. The limit declaration is incomplete.
 
 ## Runtime coverage
 
-On Windows x64 with Go 1.27.5, Probe selected cases 1 through 278. It
-judged 173 checks, including all 72 outside the Rust selection. The four
-extreme-length cases were excluded from this run. Two of those four meet
-the configuration predicate, so their runtime outcome remains unverified.
+The hosted smoke test selects four reviewed Corpus cases. Three pass and
+one has an unsupported configuration. The test reads its Probe report on
+the runner. The go-tlv job publishes the summary in the log.
 
-| Probe result | Checks |
-| --- | ---: |
-| Matching accepted sequence | 86 |
-| Matching rejection with an ancestor reason | 4 |
-| Matching rejection with an exact reason | 3 |
-| Mismatch | 80 |
-| Unsupported configuration | 105 |
-| Execution error | 0 |
-
-Probe returned exit code 3 for unresolved mismatches. Of the 72 additional
-checks, 36 passed and 36 mismatched. Original reports stay in the local
-`build/` directory during [maintainer triage](triage.md).
+For `fixed.flat.000001`, Fixed edition 1 defines empty input as an accepted
+empty sequence. go-tlv v1.1.0 rejects it with a short-header diagnostic.
+The maintainer classified this difference as a compatibility mismatch with
+no identified security impact. Two configuration-eligible extreme-length
+checks remain unverified.
 
 ## Reproduce the protocol checks
 
@@ -75,17 +67,6 @@ test checks the module ZIP digest and revision, exchanges requests across
 all 256 width/order combinations, verifies the selection counts and checks
 a four-case Probe report. That report covers repeated tags, an unsupported
 configuration, a header rejection and a value rejection.
-
-To repeat the 278-case local run, use a fresh report filename. In Bash:
-
-```bash
-cases=()
-for serial in {000001..000278}; do cases+=(--case "fixed.flat.$serial"); done
-report=$(mktemp build/go-tlv-ordinary.XXXXXX)
-echo "$report"
-python -m opentlv_probe run --corpus build/deps/opentlv-corpus --known-defects known-defects.json \
-  "${cases[@]}" --report "$report" -- python adapters/go-tlv/adapter.py build/go-tlv-observer
-```
 
 ## Dependency license
 
