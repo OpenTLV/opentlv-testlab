@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Marek Cingel
 # SPDX-License-Identifier: MIT
 
-"""Build and check the two pinned Jhuster/TLV C API experiments on x86-64 Linux."""
+"""Build a pinned Jhuster/TLV port and replay its two direct API observations."""
 
 import argparse
 import hashlib
@@ -17,16 +17,46 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CASE = "fixed.flat.000130"
-EVIDENCE = ROOT / "docs/evidence/jhuster-c/observations.txt"
+
+
+def observe_c(build, source, prefix, inputs):
+    for name in ("key_list.c", "key_list.h", "tlv_box.c", "tlv_box.h"):
+        (build / name).write_bytes(source.read(f"{prefix}/c/{name}"))
+    with (build / "subjects.h").open("w", encoding="ascii") as header:
+        for name, octets in inputs.items():
+            values = ", ".join(f"0x{byte:02x}" for byte in octets)
+            print(f"static unsigned char {name}[] = {{{values}}};", file=header)
+    command = [
+        "gcc", "-std=gnu11", "-Wno-error=implicit-function-declaration", "-I.",
+        "key_list.c", "tlv_box.c", ROOT / "tests/jhuster_direct.c", "-o", "observe",
+    ]
+    subprocess.run(command, cwd=build, check=True)
+    return subprocess.run([build / "observe"], stdout=subprocess.PIPE)
+
+
+def observe_java(build, source, prefix, inputs):
+    (build / "TlvBox.java").write_bytes(source.read(f"{prefix}/Java/TlvBox.java"))
+    subprocess.run(
+        ["javac", "-d", ".", "TlvBox.java", ROOT / "tests/JhusterObserver.java"],
+        cwd=build, check=True,
+    )
+    return subprocess.run(
+        ["java", "-cp", ".", "JhusterObserver",
+         inputs["corpus_input"].hex(), inputs["repeated_input"].hex()],
+        cwd=build, stdout=subprocess.PIPE,
+    )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", choices=("c", "java"), default="c")
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--corpus", required=True, type=Path, help="Corpus Git checkout")
     args = parser.parse_args()
-    if platform.system() != "Linux" or platform.machine() != "x86_64" or sys.byteorder != "little":
-        parser.error("this experiment requires little-endian x86-64 Linux")
+    if args.port == "c" and (platform.system(), platform.machine(), sys.byteorder) != (
+        "Linux", "x86_64", "little",
+    ):
+        parser.error("the C experiment requires little-endian x86-64 Linux")
 
     pins = json.loads((ROOT / "pins.json").read_bytes())
     pin = pins["jhuster_tlv"]
@@ -47,19 +77,8 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         build = Path(directory)
         with zipfile.ZipFile(io.BytesIO(archive)) as source:
-            for name in ("key_list.c", "key_list.h", "tlv_box.c", "tlv_box.h"):
-                member = f"TLV-{pin['commit']}/c/{name}"
-                (build / name).write_bytes(source.read(member))
-        with (build / "subjects.h").open("w", encoding="ascii") as header:
-            for name, octets in inputs.items():
-                values = ", ".join(f"0x{byte:02x}" for byte in octets)
-                print(f"static unsigned char {name}[] = {{{values}}};", file=header)
-        command = [
-            "gcc", "-std=gnu11", "-Wno-error=implicit-function-declaration", "-I.",
-            "key_list.c", "tlv_box.c", ROOT / "tests/jhuster_direct.c", "-o", "observe",
-        ]
-        subprocess.run(command, cwd=build, check=True)
-        run = subprocess.run([build / "observe"], stdout=subprocess.PIPE)
+            observe = observe_java if args.port == "java" else observe_c
+            run = observe(build, source, f"TLV-{pin['commit']}", inputs)
 
     sys.stdout.buffer.write(run.stdout)
     sys.stdout.buffer.flush()
@@ -67,11 +86,13 @@ def main():
     assertion, = subject["assertions"]
     expected = assertion["expect"]["result"]["elements"]
     corpus_lines = [CASE]
-    corpus_lines.extend(f"{element['tag']} {element['value']}" for element in expected)
+    label = "lookup " if args.port == "java" else ""
+    corpus_lines.extend(f"{label}{element['tag']} {element['value']}" for element in expected)
     observed_case, _, _ = run.stdout.decode("ascii").partition("repeated-tag\n")
     if observed_case.splitlines() != corpus_lines:
         sys.exit("first observation differs from the pinned Corpus expectation")
-    if run.stdout != EVIDENCE.read_bytes():
+    evidence = ROOT / f"docs/evidence/jhuster-{args.port}/observations.txt"
+    if run.stdout != evidence.read_bytes():
         sys.exit("direct observations differ from retained stdout")
 
 
