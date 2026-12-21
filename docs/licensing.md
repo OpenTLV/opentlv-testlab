@@ -110,6 +110,11 @@ The [go-tlv observer](go-tlv.md#dependency-license) links against
 Paulo Avelar's MIT-licensed module. The Go module cache contains the
 upstream license for distribution with a linked binary.
 
+The [uttlv observer](uttlv.md) uses the upstream wheel as a test dependency.
+Its bundled MIT license names Fernando C. Souza, copyright 2020. A
+redistribution of the wheel must retain its copyright and permission notice.
+TestLab distributes the observer and its recorded observations.
+
 ## Checking the metadata
 
 The `reuse` hook runs `reuse lint` on every commit, as described in the

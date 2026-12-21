@@ -19,6 +19,7 @@ path = [
   "docs/evidence/fixed-candidate/reader-report.json",
   "docs/evidence/tlv-rs/linux-x64.json",
   "docs/evidence/tlv-rs/windows-x64.json",
+  "docs/evidence/uttlv/observations.json",
   "known-defects.json",
   "pins.json",
   "schemas/finding-1.schema.json",

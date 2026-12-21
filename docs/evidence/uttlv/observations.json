@@ -1,0 +1,76 @@
+{
+  "distribution": "uttlv 0.7.1",
+  "wheel_sha256": "0729452afa2de5531e1d624c382ac44c72c6aecb1de1acd249a1bed74aafc72c",
+  "corpus_commit": "ec448c7021138d6cb1159bcf07990ad88a4dead6",
+  "cases": {
+    "fixed.flat.000001": {
+      "exception": "AttributeError",
+      "message": "Data must be at least 2 bytes long"
+    },
+    "fixed.flat.000002": {
+      "returned": true,
+      "items": [
+        {
+          "key": 42,
+          "value": "a1b2c3"
+        }
+      ]
+    },
+    "fixed.flat.000004": {
+      "returned": true,
+      "items": [
+        {
+          "key": 16,
+          "value": "dd"
+        },
+        {
+          "key": 32,
+          "value": "cc"
+        }
+      ]
+    },
+    "fixed.flat.000005": {
+      "returned": true,
+      "items": []
+    },
+    "fixed.flat.000006": {
+      "returned": true,
+      "items": [
+        {
+          "key": 1,
+          "value": ""
+        },
+        {
+          "key": 2,
+          "value": "eeff"
+        }
+      ]
+    },
+    "fixed.flat.000014": {
+      "returned": true,
+      "items": [
+        {
+          "key": 16,
+          "value": "ab"
+        }
+      ]
+    },
+    "fixed.flat.000015": {
+      "exception": "AttributeError",
+      "message": "Data must be at least 6 bytes long"
+    },
+    "fixed.flat.000016": {
+      "returned": true,
+      "items": [
+        {
+          "key": 16,
+          "value": "ab"
+        },
+        {
+          "key": 48,
+          "value": "cd"
+        }
+      ]
+    }
+  }
+}

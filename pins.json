@@ -36,6 +36,14 @@
       "sha256": "d6997294e7285bc4160c9bb47b49e120dec31b53143a7dc247392baa1d9d244d"
     }
   },
+  "uttlv": {
+    "version": "0.7.1",
+    "commit": "40a7d1b5e1b264f36610e3c3e32f91042fe4dc80",
+    "wheel": {
+      "filename": "uttlv-0.7.1-py3-none-any.whl",
+      "sha256": "0729452afa2de5531e1d624c382ac44c72c6aecb1de1acd249a1bed74aafc72c"
+    }
+  },
   "probe": {
     "repository": "https://github.com/OpenTLV/opentlv-probe.git",
     "commit": "e216e60f4790777e44b1ae5d013dd9c90da312bf",

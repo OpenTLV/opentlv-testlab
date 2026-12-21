@@ -17,7 +17,7 @@ exact revision, and the Release workflow calls it for a release candidate.
 | --- | --- | --- | --- | --- |
 | Quality | `.github/workflows/quality.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `quality` | Installs the hash-locked contributor tools, runs `pip check`, and runs every pre-commit hook on all files |
 | Workflow analyzers | `.github/workflows/workflow-analyzers.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `workflow-analyzers` | Checks every workflow with actionlint, and every workflow and the Dependabot configuration with zizmor |
-| Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `fixed-e2e`, `go-tlv`, `tlv-rs (ubuntu-24.04)`, `tlv-rs (windows-2022)` | Builds adapters, checks their protocols and runs Probe |
+| Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `fixed-e2e`, `go-tlv`, `tlv-rs (ubuntu-24.04)`, `tlv-rs (windows-2022)`, `uttlv-direct` | Builds adapters, checks their protocols, runs Probe and replays the direct uttlv experiment |
 | Findings workflow | `.github/workflows/findings-workflow.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `findings-workflow` | Verifies the findings and known-defect workflow with synthetic evidence, and retains it |
 | Full CI | `.github/workflows/full-ci.yml` | Manual dispatch, calls from the Release workflow | `quality / quality`, `workflow-analyzers / workflow-analyzers`, `fixed-e2e / fixed-e2e`, `findings-workflow / findings-workflow`, `full-ci` | Runs the four workflows above for one exact revision, with the online zizmor audits, then requires all four to pass and records the evidence; see [Full CI](#full-ci) |
 | Release | `.github/workflows/release.yml` | Manual dispatch on `main` | `candidate`, Full CI, `assets`, `release-gate`, `attest`, `publish` | Requires the reviewed candidate, runs Full CI for it, builds and verifies the release assets, and only with `publish` attests the assets, signs the tag, and publishes the Release; see [releasing](releasing.md#release-workflow) |
@@ -36,6 +36,10 @@ workflow files, which no pre-commit hook checks for GitHub Actions
 semantics.
 
 ### Fixed TLV conformance
+
+The [uttlv-direct job](uttlv.md#reproduce-the-observations) compares eight
+direct API calls with the retained record on Linux. Its log contains the
+wheel digest, Corpus revision and observed results.
 
 The [go-tlv job](go-tlv.md#reproduce-the-protocol-checks) verifies the
 module identity, exercises every width/order combination, checks the
