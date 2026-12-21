@@ -162,6 +162,50 @@ and checks the complete output byte for byte against the retained run.
 Exit status zero means both observations reproduced. Licensing details are in
 [third-party material](licensing.md#third-party-material).
 
+### Reproduce the Jhuster/TLV Java observations
+
+The Java experiment uses the same source ZIP, Corpus commit and input bytes
+as the C experiment above. The driver compiles the unmodified
+[Java/TlvBox.java][jh-java] at `daf64b6629526ed6b571bfdd226381df6671294e`.
+The [Java observer](../tests/JhusterObserver.java) calls `TlvBox.parse` once
+per input. The public API exposes `getBytesValue(tag)` for known keys and
+has no element iterator. The order of the lookup lines is the observer's
+query order. Only `serialize()` exposes the order in which the library
+writes the retained entries.
+
+| Input | Java, Temurin 21.0.9+10 on Windows x64 | C, GCC 15.2 on Linux x86-64 |
+| --- | --- | --- |
+| `fixed.flat.000130`, four-octet little-endian tag and length | Looking up `00123456` returned `0000ff0200ff`, matching the Corpus value. | Iteration returned `00123456` with the same six value octets. |
+| Tags 2, 1, 2 with values `aaaa`, `bbbb`, `cccc` | Serialization wrote 1/`bbbb`, then 2/`cccc`, followed by 12 zero octets. The lookup for tag 2 returned the last value. | Iteration returned 1/`bbbb`, then 2/`aaaa`. The first value survived. |
+
+The [Java stdout](evidence/jhuster-java/observations.txt) preserves the
+complete serialized buffer. The parser replaces a repeated key in its
+`HashMap`, while its byte count includes every insertion. The serializer
+therefore allocated 36 bytes and wrote 24 from the two retained entries.
+The map gives no iteration-order guarantee. The byte comparison checks
+reproducibility on the tested runtime.
+
+One of the 282 pinned checks fits Java's header layout. All 282 request
+strict sequence decoding, including the ability to preserve repeated
+elements in wire order. Java supports keyed lookup, leaving **zero eligible
+Probe checks**. The direct observations supply no strict-sequence verdict.
+The serialization tail is recorded as API behavior outside the pinned
+decode selection.
+
+From the TestLab root, use the ZIP and Corpus checkout obtained in the
+[C download steps](#reproduce-the-jhustertlv-c-observations). With JDK 21
+(`java` and `javac` on PATH), Git and Python 3, replay offline:
+
+```sh
+python3 tests/jhuster_direct.py --port java --archive build/deps/jhuster-tlv.zip \
+  --corpus build/deps/opentlv-corpus
+```
+
+The driver verifies the archive digest before compilation, reads the input
+from the pinned Git object and prints the observer's stdout. It compares
+the single lookup with the Corpus expectation and the full output with
+the retained Java run. A difference exits with an error.
+
 ### Rust and Python observations
 
 On x86-64 Linux, a local Rust 1.88.0 program used `tlv-rs = "=0.3.0"` and
