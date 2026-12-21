@@ -22,7 +22,8 @@ its 154 eligible checks. The [adapter runs and reproduction instructions](tlv-rs
 record the Probe results on Linux and Windows x64.
 
 The [go-tlv adapter](go-tlv.md) selects 175 checks, including 72 outside
-the Rust selection. Python's `uttlv` also loses repeated tags.
+the Rust selection. The [uttlv experiment](uttlv.md) shows that its keyed
+API loses repeated tags, leaving zero eligible strict-sequence checks.
 
 ## Contract and selection
 

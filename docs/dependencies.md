@@ -21,6 +21,9 @@ crate archives and transitive dependencies for both x64 platforms.
 The [go-tlv adapter](go-tlv.md) builds a Go observer with a pinned module
 and uses the installed Probe package to read and validate protocol records.
 
+The [uttlv experiment](uttlv.md) imports the hash-verified Python wheel
+directly and reads each sample from the pinned Corpus commit.
+
 ## Native language and build method
 
 | Aspect | Decision |
