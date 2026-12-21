@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added a pinned, repeatable Jhuster/TLV C API experiment and retained both observations, including the iteration order and values for repeated tags. (#58)
 - Evaluated four external Fixed TLV projects, starting with Jhuster/TLV, and documented eligible coverage, observed behavior and the recommended Rust adapter. (#54)
 - Verified the generic Fixed TLV cursor and public reader on the same pinned candidate and recorded a separate Probe report for each entry point. (#43)
 

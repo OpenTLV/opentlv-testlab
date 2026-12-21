@@ -30,9 +30,12 @@ The [Fixed candidate comparison](docs/fixed-execution.md#fixed-candidate-compari
 records separate Probe reports for the generic cursor and the public reader.
 Both passed all 282 checks locally on the same candidate revision.
 
-The [external library evaluation](docs/external-fixed-libraries.md) compares
-four projects. The test plan starts with the Jhuster/TLV C API, followed by
-Rust's `tlv-rs` for 154 strict-sequence checks through Probe.
+TestLab selected Jhuster/TLV first to exercise how it records library limits.
+The [repeatable C experiment](docs/external-fixed-libraries.md#reproduce-the-jhustertlv-c-observations)
+shows that the C API loses repeated tags, so strict sequence decode is unsupported.
+Rust's `tlv-rs` follows for 154 strict-sequence checks through Probe, then
+Go's `go-tlv` for additional field widths.
+See the [selection decision](docs/external-fixed-libraries.md#decision).
 
 The design approved in [#21] uses OpenTLV as the sole implementation for
 [Fixed TLV edition 1]. The execution uses the reviewed snapshot from

@@ -13,6 +13,13 @@
     "commit": "4199cd2d13070e3ee3ce630dca1765c8b76bcd26",
     "archive_sha256": "21776dd202d0c964db803e94aab5dfcc671f12ec3882306a6f78b9907e7d24a1"
   },
+  "jhuster_tlv": {
+    "commit": "daf64b6629526ed6b571bfdd226381df6671294e",
+    "archive": {
+      "url": "https://codeload.github.com/Jhuster/TLV/zip/daf64b6629526ed6b571bfdd226381df6671294e",
+      "sha256": "2040c23ed8c0a782e3c3ef931b4ff2f5f3511ec0f1e211204a7598e20d764a34"
+    }
+  },
   "probe": {
     "repository": "https://github.com/OpenTLV/opentlv-probe.git",
     "commit": "e216e60f4790777e44b1ae5d013dd9c90da312bf",
