@@ -1,0 +1,231 @@
+<!--
+SPDX-FileCopyrightText: 2026 Marek Cingel
+SPDX-License-Identifier: MIT
+-->
+
+# External libraries for Fixed TLV differential testing
+
+**Test the C port of Jhuster/TLV first.** It leads the four candidates in
+GitHub stars. On 2026-12-21, [Jhuster/TLV][jh-meta] had 200 stars,
+[uttlv][py-meta] 29, [go-tlv][go-meta] 23 and [tlv-rs][rust-meta] 0.
+This popularity ranking explains the choice of the first library to test.
+
+In the direct C API test, the Jhuster/TLV decoder
+matched the single Corpus input for its native 4-byte little-endian layout
+on x86-64 Linux. A second, valid input with a repeated tag showed why its
+keyed result cannot represent a strict sequence. The C++, Java and Android
+ports also expose one value per tag. [Port comparison](#jhustertlv).
+
+**Next, use Rust's `tlv-rs` for strict-sequence testing through Probe.** Its raw decoder
+returns the tag octets, a borrowed value and the number of octets consumed.
+That is enough to observe ordered elements, preserve leading zeroes and handle
+independent byte orders for 154 of the 282 active checks. The remaining 128
+checks need length widths of 3, 5, 6 or 7 octets. Go's `go-tlv` offers those
+widths and would extend the comparison. Python's `uttlv` exposes
+a tag-keyed mapping that loses repeated elements.
+
+## Contract and selection
+
+The evaluation uses the Corpus and Probe revisions in [pins.json](../pins.json).
+Each active assertion requests strict decoding of a complete flat sequence.
+A successful observation must preserve element order, repeated tags, empty
+values and all value octets. Tags are lowercase hexadecimal in most-significant
+octet order, exactly twice the configured tag width in characters. The Corpus
+includes 268 expected acceptances and 14 expected rejections. An empty input
+is a valid empty sequence. [Fixed edition 1][fixed] and [dataset coverage][coverage].
+
+The table counts checks by their **configuration and request** before
+execution. Select a check when both widths are supported and the order
+predicate below holds. For a shared-order API, one order works when the two
+orders agree or either field is one octet wide. Use the multi-octet field's
+order in the latter case. Count each Corpus spelling once, including both
+spellings of one-octet fields. No predicate examines the input or expectation.
+
+| Candidate and selection | Initial (1–18) | Matrix (19–274) | Boundary (275–282) | Total / 282 | Expected accept / reject |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Jhuster/TLV, all ports combined, before operation filtering | 0 | 2 | 0 | 2 | 2 / 0 |
+| tlv-rs, tag 1–8, length 1, 2, 4 or 8, either order per field | 18 | 128 | 8 | 154 | 140 / 14 |
+| go-tlv, both widths 1–8, shared order | 15 | 158 | 2 | 175 | 166 / 9 |
+| uttlv, documented widths 1–4, shared order, before operation filtering | 14 | 46 | 0 | 60 | 53 / 7 |
+
+The Jhuster/TLV and Python rows measure format overlap only. Each would
+advertise zero strict-sequence checks because its result loses repeated
+elements. Jhuster/TLV's two checks are the union across ports. Each port
+matches only one configuration on a given 32-bit-`int` host. For Rust and Go, a different
+observation within a declared configuration belongs in the comparison.
+Probe records execution errors separately. It scores rejection reasons
+separately from the accept/reject verdict and permits an absent reason.
+[Adapter protocol][protocol] and [report semantics][report].
+
+## Upstream versions and integration cost
+
+| Library | Source and license | Dependencies, maintenance and portability |
+| --- | --- | --- |
+| Jhuster/TLV | Commit `daf64b6629526ed6b571bfdd226381df6671294e`. The source headers specify LGPL-2.1-or-later. [Source tree and license][jh-tree], [C header][jh-header]. | Unarchived, last reported push October 2022. The C port uses the C library. C++ uses the standard library and platform networking headers. Java uses the JDK, and the Android port uses the Android SDK. Pin and identify the port as well as the revision. [Repository metadata][jh-meta]. |
+| Rust `tlv-rs` 0.3.0 | Commit `6025be27a44034b04328d2ed4f9d7fd1ad00e22d`, MIT OR Apache-2.0. [Raw decoder][rust-src], [manifest and license choice][rust-manifest], [crate release][rust-release]. | Published June 2025. Rust 2021 crate with `scroll`, `heapless` and `no-panic`. The adapter needs Cargo and dispatch for 32 tag/length type pairs. Verify on 64-bit Linux and Windows. A length that cannot convert to the host's `usize` is an implementation limit on narrower targets. |
+| Go `pauloavelar/go-tlv` v1.1.0 | Commit `3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d`, MIT. [Decoder][go-src], [integer conversion][go-padding], [module and license][go-tree]. | Tagged January 2023. The module declares Go 1.16 and uses Testify for tests. The decoder uses Go standard library and module-internal packages. A standalone executable needs one Go build, standard JSON support and no C linkage. Retest on each target word size. |
+| Python `uttlv` 0.7.1 | Commit `40a7d1b5e1b264f36610e3c3e32f91042fe4dc80`, MIT. [Parser and iterator][py-src], [project documentation][py-readme], [wheel metadata][py-release]. | Released March 2024. The universal Python 3 wheel declares Python 3.7 to below 4 and no runtime dependencies. It fits an isolated Python environment on Linux or Windows. The result model prevents a faithful adapter. |
+
+The other three upstream repositories were unarchived at review. Their last reported
+pushes were June 2025 (Rust), June 2023 (Go) and November 2024 (Python).
+These dates describe upstream activity at review time. [Rust repository
+metadata][rust-meta], [Go repository metadata][go-meta], [Python repository
+metadata][py-meta].
+
+The release artifacts used for inspection have the following SHA-256 digests.
+
+| Release artifact | SHA-256 |
+| --- | --- |
+| [Jhuster/TLV source ZIP at the reviewed commit][jh-archive] | `2040c23ed8c0a782e3c3ef931b4ff2f5f3511ec0f1e211204a7598e20d764a34` |
+| [tlv-rs 0.3.0 crate][rust-archive] | `d6997294e7285bc4160c9bb47b49e120dec31b53143a7dc247392baa1d9d244d` |
+| [go-tlv v1.1.0 module ZIP][go-archive] | `96b47e2e008d7e593eba805de368ef74dd43f42ba5dc56368ee1dbda96a7d99e` |
+| [uttlv 0.7.1 py3-none-any wheel][py-release] | `0729452afa2de5531e1d624c382ac44c72c6aecb1de1acd249a1bed74aafc72c` |
+
+## Capability and operation matrix
+
+### Jhuster/TLV
+
+| Port | Header and matching case | Ordered elements and rejection reasons |
+| --- | --- | --- |
+| C | Two native `int` fields. On the tested little-endian host both were four octets, matching case 130. | List insertion places each new key at the head and refuses a repeated key. Parsing retains the first value. The parse API returns a box with no field-specific rejection status. [Parser][jh-c], [key list][jh-list]. |
+| C++ | Two network-order fields on a four-octet `int` build, matching case 127. | `GetTLVList` enumerates map keys in sorted order. A repeated key replaces its earlier value. `Parse` returns a boolean. [C++ decoder][jh-cpp]. |
+| Java and Android | Two four-octet little-endian integers, matching case 130. | Java stores values in a `HashMap`, Android in a `SparseArray`. Repeated keys replace previous values. The parse APIs expose no field-specific rejection code. [Java decoder][jh-java], [Android decoder][jh-android]. |
+
+All four ports fix their field widths and byte orders. A four-octet numeric
+tag can be rendered as eight hex digits, including leading zeroes. The two
+matching Corpus cases each contain one complete element. Empty sequences,
+empty values, malformed inputs and wide numeric boundaries have no matching
+case at this pin. Reconstructing wire order or missing occurrences from
+the input would require a second parser.
+
+### Other libraries
+
+| Fixed edition 1 capability | tlv-rs 0.3.0 | go-tlv v1.1.0 | uttlv 0.7.1 |
+| --- | --- | --- | --- |
+| Tag and length widths | Native `[u8; N]` tag for N = 1–8. Native unsigned lengths of 1, 2, 4 or 8 octets. Other length widths unsupported by these types. | Constructor accepts every pair of widths from 1–8. | Explicit `tag_size` and `len_size` from 1–4 documented. The key setter also limits tag numbers to 65535. Wider fields are outside the evaluated API. |
+| Independent orders and leading zeroes | Read the length in its configured order. Render the returned tag array forward for BE and reversed for LE. Every tag octet is available. | One order for both numbers. Format the returned unsigned tag to its configured width. Source review found the conversion prepends padding even for short LE fields, so results in the advertised LE mode can disagree with Fixed. | One `endian` for both fields. A returned integer key can be zero-padded to the tag width. Independent multi-octet orders are unsupported. |
+| Complete flat sequence, empty input, repeats and empty values | Advance the library cursor until the input ends. Empty input takes zero calls. Each returned element has its own tag and value slice. | `DecodeBytes` returns ordered nodes and preserves repeats and empty values. It calls `DecodeSingle` even for empty input, predicting rejection of case 1. | `parse_array` writes to a dictionary. Repeats overwrite earlier values. Empty input raises an exception and a final empty element can disappear. |
+| Incomplete header, value or suffix | Stop at the first decoder error and discard any partial sequence. The bounds error can identify truncation broadly. It does not name the failing field. | Short headers and short values have different diagnostic text. The header message covers both tag and length truncation. These messages have no exported typed codes. [Error constructors][go-errors]. | A short initial header can raise `AttributeError`. A trailing fragment can be skipped and a short value can be returned as present. No reliable strict rejection or leaf reason. |
+| Wide unsigned boundaries | Raw tags retain all eight octets. Eight-octet lengths use `u64` and a checked conversion to `usize`. | Eight-octet fields have unsigned storage. Extreme-length behavior is unverified at runtime. The decoder uses a native `int` in its length check. | Eight-octet configurations are outside the documented range. |
+
+Only strict sequence decode is in the pinned selection. Encoding, nested TLV
+and typed-value helpers contribute no eligible checks. The Go entries are
+from pinned source review. Neither successful execution on the 175 eligible
+checks nor exact leaf-reason coverage is established for Go.
+
+## Exploratory evidence
+
+On x86-64 Linux with GCC 15.2.0, the C port's `tlv_box_parse` and
+`key_list_foreach` returned tag `00123456` and value `0000ff0200ff` for
+case 130. A separate valid sequence supplied tags 2, 1, 2 with four-byte
+ASCII values `aaaa`, `bbbb`, `cccc`. Iteration returned 1/`bbbb`, then
+2/`aaaa`. This directly verifies both the enumeration order and the lost
+occurrence. The source compiled with `-std=gnu99 -Wno-error=implicit-function-declaration`
+because the parser calls a helper before its declaration. The C++, Java and
+Android entries above are based on pinned source inspection.
+
+On x86-64 Linux, a local Rust 1.88.0 program used `tlv-rs = "=0.3.0"` and
+`scroll = "=0.13.0"` (default features disabled for scroll). For each of the
+154 eligible subjects it selected `N` from the tag width and an unsigned
+length type from the length width. It passed only input and configuration
+to the decoder. A separate comparison read the saved observations and the
+pinned expectations. This was a direct library run, outside Probe.
+
+To reproduce the read for a two-octet tag and two-octet length, the following
+is the loop body for one element. Start the cursor at zero, call while it is
+less than the input size and stop on the first error. Use each call's updated
+cursor for the next element. The library reads both fields and bounds the
+value slice. The only byte reversal operates on the tag it returned.
+[RawTLV implementation][rust-src] and [scroll field readers][scroll-src].
+
+```rust
+use scroll::{Endian, Pread};
+use tlv_rs::raw_tlv::RawTLV;
+
+fn read_element<'a>(
+    input: &'a [u8],
+    cursor: &mut usize,
+    tag_is_little: bool,
+    length_order: Endian,
+) -> Result<([u8; 2], &'a [u8]), scroll::Error> {
+    let node: RawTLV<[u8; 2], u16> = input.gread_with(cursor, length_order)?;
+    let mut tag = node.tlv_type;
+    if tag_is_little {
+        tag.reverse();
+    }
+    Ok((tag, node.slice))
+}
+```
+
+| Rust observation | Result against the pinned cases |
+| --- | --- |
+| 140 acceptances | All element arrays matched, including every tag digit and value octet. Case 4 kept all four elements in order. Opposite orders in cases 8 and 9 both yielded tag `1234`. Case 275 retained four eight-octet tags, including zero and the maximum unsigned tag. |
+| 14 rejections | Every truncation, including the incomplete suffixes and all four extreme lengths, returned `scroll::Error::TooBig`. Its size and available-byte counts do not identify a field. For these raw types, map this bounds error to the registered ancestor `truncated`. That yields zero exact leaf reasons even though all rejection outcomes agree. |
+
+On Windows with CPython 3.11.9, each Python sample used a fresh
+`TLV(tag_size=..., len_size=..., endian="big")`, called `parse_array` on
+the case octets and read each key and its byte value from the TLV instance
+after a successful call. Case 2 preserved tag `2a` and value
+`a1b2c3`. Case 4 exposed only `10/dd` and `20/cc`. Case 1 raised
+`AttributeError`, case 5 returned success with no elements and case 16
+returned success with two elements despite the incomplete value. Rebuilding
+their missing elements or validating their wire lengths inside an adapter
+would substitute adapter behavior for the library observation. [Parser][py-src].
+
+## Follow-up integration tasks
+
+1. Make the Jhuster/TLV C experiment reproducible on x86-64 Linux. Build
+   the pinned source, run case `fixed.flat.000130` and record the tag and
+   value returned by the library. Run the separate repeated-tag example
+   described in [exploratory evidence](#exploratory-evidence) and record
+   the elements in iteration order. Publish the build command, revision
+   and observations. Keep both results identified as direct C API tests.
+2. Build a Rust adapter against the reviewed crate and commit its dependency
+   lockfile. Declare the Fixed flat, strict sequence request, an empty
+   capability list and a configuration schema restricting the length width
+   to 1, 2, 4 and 8. Keep the error mapping tied to the raw decoder. Report a
+   host conversion limit as unsupported and an unexpected internal failure
+   as an execution error. Retain the implementation version in the handshake.
+3. Verify the protocol transcripts and run the pinned 282-check selection on
+   64-bit Linux and Windows. Confirm that Probe sends 154 requests, excludes
+   the other 128 by configuration and reports the observed rejection reason
+   granularity. Compare the eligible results with the native adapter by
+   check ID and definition digest. Keep expectations exclusively in Probe.
+4. If additional width coverage is wanted, evaluate go-tlv's configured
+   `Decoder.DecodeBytes` in a separate session. The shared-order
+   predicate adds 72 matrix checks with length widths outside Rust's set.
+   Verify the empty sequence, LE observations, native error mapping and
+   execution on the intended platforms before adopting it in CI. Preserve
+   discrepancies on supported inputs. A panic or process exit is an
+   execution failure. A future adapter must not infer a missing reason by
+   parsing a second copy of the input.
+
+[fixed]: https://github.com/OpenTLV/opentlv-corpus/blob/ec448c7021138d6cb1159bcf07990ad88a4dead6/fixed/README.md
+[jh-tree]: https://github.com/Jhuster/TLV/tree/daf64b6629526ed6b571bfdd226381df6671294e
+[jh-meta]: https://api.github.com/repos/Jhuster/TLV
+[jh-archive]: https://codeload.github.com/Jhuster/TLV/zip/daf64b6629526ed6b571bfdd226381df6671294e
+[jh-header]: https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/c/tlv_box.h
+[jh-c]: https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/c/tlv_box.c
+[jh-list]: https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/c/key_list.c
+[jh-cpp]: https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/cpp/tlv_box.cpp
+[jh-java]: https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/Java/TlvBox.java
+[jh-android]: https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/Android/TlvBox.java
+[coverage]: https://github.com/OpenTLV/opentlv-corpus/blob/ec448c7021138d6cb1159bcf07990ad88a4dead6/docs/fixed-coverage.md
+[protocol]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/adapter-protocol.md
+[report]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/report.md
+[rust-src]: https://github.com/Frostie314159/tlv-rs/blob/6025be27a44034b04328d2ed4f9d7fd1ad00e22d/src/raw_tlv.rs
+[rust-manifest]: https://github.com/Frostie314159/tlv-rs/blob/6025be27a44034b04328d2ed4f9d7fd1ad00e22d/Cargo.toml
+[rust-release]: https://crates.io/api/v1/crates/tlv-rs/0.3.0
+[rust-archive]: https://static.crates.io/crates/tlv-rs/tlv-rs-0.3.0.crate
+[scroll-src]: https://docs.rs/crate/scroll/0.13.0/source/src/ctx.rs
+[go-src]: https://github.com/pauloavelar/go-tlv/blob/3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d/tlv/decoder.go
+[go-padding]: https://github.com/pauloavelar/go-tlv/blob/3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d/tlv/internal/utils/padding.go
+[go-tree]: https://github.com/pauloavelar/go-tlv/tree/3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d
+[go-errors]: https://github.com/pauloavelar/go-tlv/blob/3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d/tlv/internal/errors/errors.go
+[go-archive]: https://proxy.golang.org/github.com/pauloavelar/go-tlv/@v/v1.1.0.zip
+[py-src]: https://github.com/ustropo/uttlv/blob/40a7d1b5e1b264f36610e3c3e32f91042fe4dc80/uttlv/tlv.py
+[py-readme]: https://github.com/ustropo/uttlv/tree/40a7d1b5e1b264f36610e3c3e32f91042fe4dc80
+[py-release]: https://pypi.org/pypi/uttlv/0.7.1/json
+[rust-meta]: https://api.github.com/repos/Frostie314159/tlv-rs
+[go-meta]: https://api.github.com/repos/pauloavelar/go-tlv
+[py-meta]: https://api.github.com/repos/ustropo/uttlv
