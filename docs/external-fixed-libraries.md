@@ -21,9 +21,8 @@ It preserves repeated tags and leading zeroes. A direct run matched all
 its 154 eligible checks. The [adapter runs and reproduction instructions](tlv-rs.md)
 record the Probe results on Linux and Windows x64.
 
-**Third, evaluate Go's `go-tlv` to extend configuration coverage.** Its
-supported widths could add 72 checks beyond the Rust selection, pending
-runtime verification. Python's `uttlv` also loses repeated tags.
+The [go-tlv adapter](go-tlv.md) selects 175 checks and exercised all 72
+checks beyond the Rust selection. Python's `uttlv` also loses repeated tags.
 
 ## Contract and selection
 
@@ -110,9 +109,9 @@ the input would require a second parser.
 | Wide unsigned boundaries | Raw tags retain all eight octets. Eight-octet lengths use `u64` and a checked conversion to `usize`. | Eight-octet fields have unsigned storage. Extreme-length behavior is unverified at runtime. The decoder uses a native `int` in its length check. | Eight-octet configurations are outside the documented range. |
 
 Only strict sequence decode is in the pinned selection. Encoding, nested TLV
-and typed-value helpers contribute no eligible checks. The Go entries are
-from pinned source review. Neither successful execution on the 175 eligible
-checks nor exact leaf-reason coverage is established for Go.
+and typed-value helpers contribute no eligible checks. The Go entries
+describe the pinned API. The [runtime analysis](go-tlv.md#runtime-coverage)
+records the executed subset and rejection reason coverage.
 
 ## Exploratory evidence
 
@@ -220,9 +219,8 @@ would substitute adapter behavior for the library observation. [Parser][py-src].
    and establish whether the adapter or library owns the behavior. Follow
    the [upstream reporting process](reporting.md) for a confirmed external
    defect. The C port's one-value-per-tag API is a capability limit.
-2. Run go-tlv's configured `Decoder.DecodeBytes` on its 175 eligible
-   checks. Verify the predicted additional coverage and the observed
-   little-endian and empty-sequence behavior before proposing CI integration.
+2. Apply the [triage process](triage.md) to unresolved go-tlv observations
+   in the original local Probe report.
 
 [fixed]: https://github.com/OpenTLV/opentlv-corpus/blob/ec448c7021138d6cb1159bcf07990ad88a4dead6/fixed/README.md
 [jh-tree]: https://github.com/Jhuster/TLV/tree/daf64b6629526ed6b571bfdd226381df6671294e
