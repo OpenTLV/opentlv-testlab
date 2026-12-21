@@ -43,8 +43,7 @@ the runner. The go-tlv job publishes the summary in the log.
 For `fixed.flat.000001`, Fixed edition 1 defines empty input as an accepted
 empty sequence. go-tlv v1.1.0 rejects it with a short-header diagnostic.
 The maintainer classified this difference as a compatibility mismatch with
-no identified security impact. Two configuration-eligible extreme-length
-checks remain unverified.
+no identified security impact.
 
 ## Reproduce the protocol checks
 
