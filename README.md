@@ -28,7 +28,7 @@ limitations.
 
 The [Fixed candidate comparison](docs/fixed-execution.md#fixed-candidate-comparison)
 records separate Probe reports for the generic cursor and the public reader.
-Both passed all 282 checks on the same candidate revision.
+Both passed all 282 checks locally on the same candidate revision.
 
 The design approved in [#21] uses OpenTLV as the sole implementation for
 [Fixed TLV edition 1]. The execution uses the reviewed snapshot from

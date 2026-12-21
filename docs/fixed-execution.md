@@ -85,8 +85,10 @@ protocol and effective session controls.
 
 ## Fixed candidate comparison
 
-Probe judged the same 282 active Fixed edition 1 checks against the Corpus
-expectations in each run. Each executable identifies its entry point in the
+In two local runs, Probe judged the same 282 active Fixed edition 1 checks
+against the Corpus expectations. The candidate comparison is run manually.
+The [hosted `fixed-e2e` job](ci.md#fixed-tlv-conformance) exercises the
+release-pinned public reader. Each executable identifies its entry point in the
 handshake and reproduction command. Both use the same code to render tag
 and value octets and map truncation diagnostics.
 
@@ -124,10 +126,13 @@ against the candidate archive. CMake verifies its SHA-256 against
 ```sh
 set -eu
 candidate=$(python -c 'import json; print(json.load(open("pins.json"))["fixed_candidate"]["commit"])')
-git clone --no-checkout https://github.com/OpenTLV/opentlv.git build/deps/fixed-candidate
-git -C build/deps/fixed-candidate switch --detach "$candidate"
+src=build/deps/fixed-candidate
+if [ ! -e "$src/.git" ]; then
+  git clone --no-checkout https://github.com/OpenTLV/opentlv.git "$src"
+fi
+git -C "$src" switch --detach "$candidate"
 out=build/fixed-candidate
-python build/deps/fixed-candidate/scripts/package_source.py --ref "$candidate" --output-dir "$out/source"
+python "$src/scripts/package_source.py" --ref "$candidate" --output-dir "$out/source"
 cmake -S . -B "$out" -DCMAKE_BUILD_TYPE=Release \
   -DFIXED_CANDIDATE_ARCHIVE="$out/source/opentlv-0.2.0-source.tar.gz"
 cmake --build "$out" --target opentlv-adapter opentlv-format-cursor
