@@ -33,11 +33,12 @@ Both passed all 282 checks locally on the same candidate revision.
 TestLab selected Jhuster/TLV first to exercise how it records library limits.
 The [repeatable C experiment](docs/external-fixed-libraries.md#reproduce-the-jhustertlv-c-observations)
 shows that the C API loses repeated tags, so strict sequence decode is unsupported.
-Rust's `tlv-rs` follows for 154 strict-sequence checks through Probe, then
-Go's `go-tlv` for additional field widths.
+The [Rust tlv-rs adapter](docs/tlv-rs.md) passed 154 strict-sequence checks
+through Probe on Linux and Windows x64. Probe excluded 128 checks by length
+width. Go's `go-tlv` is the next candidate for additional field widths.
 See the [selection decision](docs/external-fixed-libraries.md#decision).
 
-The design approved in [#21] uses OpenTLV as the sole implementation for
+The release baseline approved in [#21] uses OpenTLV for
 [Fixed TLV edition 1]. The execution uses the reviewed snapshot from
 [Corpus #30] and the CLI, protocol and report contracts from [Probe #16].
 

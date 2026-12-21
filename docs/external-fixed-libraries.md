@@ -15,10 +15,11 @@ the single Corpus input for its native layout on x86-64 Linux. A separate
 valid input showed that its keyed result loses element order and repeated
 tags. Record strict sequence decode as unsupported. [Exploratory evidence](#exploratory-evidence).
 
-**Second, use Rust's `tlv-rs` for broader conformance testing through Probe.**
+**Rust's `tlv-rs` provides broader conformance testing through Probe.**
 It preserves repeated tags and leading zeroes. A direct run matched all
 140 expected element sequences and rejected all 14 malformed inputs within
-its 154 eligible checks.
+its 154 eligible checks. The [adapter runs and reproduction instructions](tlv-rs.md)
+record the Probe results on Linux and Windows x64.
 
 **Third, evaluate Go's `go-tlv` to extend configuration coverage.** Its
 supported widths could add 72 checks beyond the Rust selection, pending
@@ -219,18 +220,7 @@ would substitute adapter behavior for the library observation. [Parser][py-src].
    and establish whether the adapter or library owns the behavior. Follow
    the [upstream reporting process](reporting.md) for a confirmed external
    defect. The C port's one-value-per-tag API is a capability limit.
-2. Build a Rust adapter against the reviewed crate and commit its dependency
-   lockfile. Declare the Fixed flat, strict sequence request, an empty
-   capability list and a configuration schema restricting the length width
-   to 1, 2, 4 and 8. Keep the error mapping tied to the raw decoder. Report a
-   host conversion limit as unsupported and an unexpected internal failure
-   as an execution error. Retain the implementation version in the handshake.
-3. Verify the Rust adapter's protocol transcripts and run the pinned 282-check selection on
-   64-bit Linux and Windows. Confirm that Probe sends 154 requests, excludes
-   the other 128 by configuration and reports the observed rejection reason
-   granularity. Compare the eligible results with the native adapter by
-   check ID and definition digest. Keep expectations exclusively in Probe.
-4. Run go-tlv's configured `Decoder.DecodeBytes` on its 175 eligible
+2. Run go-tlv's configured `Decoder.DecodeBytes` on its 175 eligible
    checks. Verify the predicted additional coverage and the observed
    little-endian and empty-sequence behavior before proposing CI integration.
 

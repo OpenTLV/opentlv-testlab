@@ -15,6 +15,9 @@ The [CMake project](../CMakeLists.txt) builds the pinned OpenTLV library
 and generates the version and revision constants for the handshake. It also
 builds the `opentlv-adapter` executable from the sources in `src/`.
 
+The [tlv-rs adapter](tlv-rs.md) builds with Cargo. Its lockfile pins the
+crate archives and transitive dependencies for both x64 platforms.
+
 ## Native language and build method
 
 | Aspect | Decision |

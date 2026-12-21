@@ -17,12 +17,13 @@ exact revision, and the Release workflow calls it for a release candidate.
 | --- | --- | --- | --- | --- |
 | Quality | `.github/workflows/quality.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `quality` | Installs the hash-locked contributor tools, runs `pip check`, and runs every pre-commit hook on all files |
 | Workflow analyzers | `.github/workflows/workflow-analyzers.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `workflow-analyzers` | Checks every workflow with actionlint, and every workflow and the Dependabot configuration with zizmor |
-| Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `fixed-e2e` | Builds the adapter, runs Probe, validates and retains evidence |
+| Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `fixed-e2e`, `tlv-rs (ubuntu-24.04)`, `tlv-rs (windows-2022)` | Builds adapters, runs Probe, validates and retains separate reports |
 | Findings workflow | `.github/workflows/findings-workflow.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `findings-workflow` | Verifies the findings and known-defect workflow with synthetic evidence, and retains it |
 | Full CI | `.github/workflows/full-ci.yml` | Manual dispatch, calls from the Release workflow | `quality / quality`, `workflow-analyzers / workflow-analyzers`, `fixed-e2e / fixed-e2e`, `findings-workflow / findings-workflow`, `full-ci` | Runs the four workflows above for one exact revision, with the online zizmor audits, then requires all four to pass and records the evidence; see [Full CI](#full-ci) |
 | Release | `.github/workflows/release.yml` | Manual dispatch on `main` | `candidate`, Full CI, `assets`, `release-gate`, `attest`, `publish` | Requires the reviewed candidate, runs Full CI for it, builds and verifies the release assets, and only with `publish` attests the assets, signs the tag, and publishes the Release; see [releasing](releasing.md#release-workflow) |
 
-All jobs run on GitHub-hosted Ubuntu 24.04 x86-64 runners with CPython
+The tlv-rs matrix includes Windows Server 2022 x64. The other jobs
+run on GitHub-hosted Ubuntu 24.04 x86-64 runners with CPython
 3.11, the oldest release that the contributor tools support. A pull request
 run checks the merge commit of the pull request with `main`. A push run
 checks the resulting commit on `main`. To check a branch on demand, use
@@ -35,6 +36,11 @@ workflow files, which no pre-commit hook checks for GitHub Actions
 semantics.
 
 ### Fixed TLV conformance
+
+The [tlv-rs matrix](tlv-rs.md) verifies the locked Rust build, both protocol
+transcripts and the pinned selection on each platform. Each matrix job retains
+its Probe report, Rust toolchain identity, TestLab revision, pins, declarations
+and Cargo lockfile in `tlv-rs-<runner>-<run ID>-<attempt>`.
 
 `fixed-e2e` uses GCC and G++ 13 and the
 [clean-checkout build](dependencies.md#build-from-a-clean-checkout).

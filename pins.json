@@ -20,6 +20,14 @@
       "sha256": "2040c23ed8c0a782e3c3ef931b4ff2f5f3511ec0f1e211204a7598e20d764a34"
     }
   },
+  "tlv_rs": {
+    "version": "0.3.0",
+    "commit": "6025be27a44034b04328d2ed4f9d7fd1ad00e22d",
+    "archive": {
+      "url": "https://static.crates.io/crates/tlv-rs/tlv-rs-0.3.0.crate",
+      "sha256": "d6997294e7285bc4160c9bb47b49e120dec31b53143a7dc247392baa1d9d244d"
+    }
+  },
   "probe": {
     "repository": "https://github.com/OpenTLV/opentlv-probe.git",
     "commit": "e216e60f4790777e44b1ae5d013dd9c90da312bf",

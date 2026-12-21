@@ -69,6 +69,7 @@ checked.
 ## Third-party material
 
 The [Fixed candidate reports](fixed-execution.md#fixed-candidate-comparison)
+and [tlv-rs reports](tlv-rs.md)
 contain expectations from the pinned MIT-licensed OpenTLV Corpus. Their
 REUSE entries retain its copyright notice. Code,
 TLV-encoded samples, captures, and benchmark inputs taken from a
