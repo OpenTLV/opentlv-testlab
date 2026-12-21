@@ -83,6 +83,97 @@ OpenTLV revisions. The report also records the CLI arguments, Python and
 dependency versions, Corpus registry and lifecycle file hashes, negotiated
 protocol and effective session controls.
 
+## Fixed candidate comparison
+
+Probe judged the same 282 active Fixed edition 1 checks against the Corpus
+expectations in each run. Each executable identifies its entry point in the
+handshake and reproduction command. Both use the same code to render tag
+and value octets and map truncation diagnostics.
+
+| Candidate entry point | Judged passes | Mismatches | Unsupported | Execution errors | Report |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `opentlv::format_reader::next`, with `opentlv::format::init(fixed_format)` | 282 | 0 | 0 | 0 | [Generic cursor](evidence/fixed-candidate/cursor-report.json) |
+| `opentlv::reader::next`, with `fixed_format` | 282 | 0 | 0 | 0 | [Public reader](evidence/fixed-candidate/reader-report.json) |
+
+Each run exited 0 with 268 acceptances and 14 rejections. Cases 8 and 9
+returned tag `1234` from opposite wire orders. Case 253 preserved the
+leading zero in `00123456789abcde`. All 14 rejections had an exact reason
+match, including three truncated tags, three lengths and eight values.
+
+| Input | Run provenance |
+| --- | --- |
+| OpenTLV | Candidate `4199cd2d13070e3ee3ce630dca1765c8b76bcd26`, project version 0.2.0 |
+| Corpus | `ec448c7021138d6cb1159bcf07990ad88a4dead6`, default active conformance collection |
+| Probe | `e216e60f4790777e44b1ae5d013dd9c90da312bf`, version 0.1.0, protocol 1 and report schema 2 |
+| Native adapter | Working tree build, `src/main.cpp` SHA-256 `6b585638b60599549e519688ae6a851b5fe409e27e7fddc3d0bc14baf12ca726`. The handshake omits the optional TestLab revision for this build. |
+| Environment | Linux x86-64, GCC 15.2.0, Python 3.14.4, jsonschema 4.26.0 |
+
+The retained reports include expectations from the
+[MIT-licensed Corpus](https://github.com/OpenTLV/opentlv-corpus/blob/ec448c7021138d6cb1159bcf07990ad88a4dead6/LICENSE).
+Probe owns the expectations during evaluation. Its adapter requests carry
+only the operation, configuration, input, standard and correlation ID.
+
+### Reproduce the candidate comparison
+
+From the TestLab root, use the [dependency setup](dependencies.md#build-from-a-clean-checkout)
+to prepare and verify the pinned Probe environment and Corpus checkout.
+Activate that environment. In a POSIX shell, build both adapter targets
+against the candidate archive. CMake verifies its SHA-256 against
+`fixed_candidate` in [pins.json](../pins.json).
+
+```sh
+set -eu
+candidate=$(python -c 'import json; print(json.load(open("pins.json"))["fixed_candidate"]["commit"])')
+git clone --no-checkout https://github.com/OpenTLV/opentlv.git build/deps/fixed-candidate
+git -C build/deps/fixed-candidate switch --detach "$candidate"
+out=build/fixed-candidate
+python build/deps/fixed-candidate/scripts/package_source.py --ref "$candidate" --output-dir "$out/source"
+cmake -S . -B "$out" -DCMAKE_BUILD_TYPE=Release \
+  -DFIXED_CANDIDATE_ARCHIVE="$out/source/opentlv-0.2.0-source.tar.gz"
+cmake --build "$out" --target opentlv-adapter opentlv-format-cursor
+```
+
+Run each executable in its own Probe session. The evidence check verifies
+the schema, adapter and library identities, selection, counts and exit
+status. The release baseline uses its own build and report paths.
+
+```sh
+opentlv-probe select --corpus build/deps/opentlv-corpus > build/fixed-selection.tsv
+for api in reader cursor; do
+  case "$api" in
+    reader) binary=opentlv-adapter ;;
+    cursor) binary=opentlv-format-cursor ;;
+  esac
+  code=0
+  opentlv-probe run --corpus build/deps/opentlv-corpus --known-defects known-defects.json \
+    --report "$out/$api-report.json" -- "$out/$binary" || code=$?
+  echo "$code" > "$out/$api-exit.txt"
+done
+for api in reader cursor; do
+  python tests/fixed_evidence.py --candidate "$api"
+  test "$(cat "$out/$api-exit.txt")" -eq 0
+done
+```
+
+Compare each new report with the retained report for its own entry point.
+The per-check records include the definition digest, observation, verdict
+and rejection reason match. The full report also records the local Corpus
+path and build identity, which can vary between runs.
+
+```sh
+python - <<'PY'
+import json
+from pathlib import Path
+
+for api in ("reader", "cursor"):
+    name = f"{api}-report.json"
+    saved = json.loads((Path("docs/evidence/fixed-candidate") / name).read_bytes())
+    fresh = json.loads((Path("build/fixed-candidate") / name).read_bytes())
+    if fresh["implementations"][0]["checks"] != saved["implementations"][0]["checks"]:
+        raise SystemExit(f"{api} check records differ")
+PY
+```
+
 ## Known-defect declarations, local execution
 
 The run with the declarations of [#39] used Probe at

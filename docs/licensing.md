@@ -68,7 +68,9 @@ checked.
 
 ## Third-party material
 
-The repository contains no third-party code, data, or documents. Code,
+The [Fixed candidate reports](fixed-execution.md#fixed-candidate-comparison)
+contain expectations from the pinned MIT-licensed OpenTLV Corpus. Their
+REUSE entries retain its copyright notice. Code,
 TLV-encoded samples, captures, and benchmark inputs taken from a
 specification, a standard, a device, or another project are third-party
 material. Before adding any:

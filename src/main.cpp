@@ -4,7 +4,12 @@
 #include "build-info.hpp"
 #include "json.hpp"
 
+#ifdef TESTLAB_FORMAT_CURSOR
+#include <opentlv/core/diagnostic.hpp>
+#include <opentlv/io/format_io.hpp>
+#else
 #include <opentlv/io/reader/reader.hpp>
+#endif
 
 #include <algorithm>
 #include <cstdlib>
@@ -20,6 +25,12 @@ using array = json::value::array;
 using opentlv::byte_order;
 constexpr char fixed_edition[] = "urn:opentlv:corpus:standard:fixed:1";
 
+#ifdef TESTLAB_FORMAT_CURSOR
+constexpr char adapter_name[] = "opentlv-format-cursor";
+#else
+constexpr char adapter_name[] = "opentlv-adapter";
+#endif
+
 object handshake(const json::value &hello) {
   hello.require_keys({"type", "versions"});
   if (hello.at("type").as<std::string>() != "hello")
@@ -32,7 +43,7 @@ object handshake(const json::value &hello) {
   }
   if (!versions.count(1)) throw json::invalid_record("no common protocol version");
 
-  object adapter{{"name", "opentlv-adapter"}, {"version", "0.1.0-dev"}};
+  object adapter{{"name", adapter_name}, {"version", "0.1.0-dev"}};
   if (testlab::adapter_revision[0]) adapter.emplace("revision", testlab::adapter_revision);
   object library{{"name", "OpenTLV"}, {"version", testlab::library_version},
                  {"revision", testlab::library_revision}};
@@ -100,15 +111,27 @@ object unsupported(const char *cause) {
 }
 
 object decode(field tag, field length, const std::vector<std::uint8_t> &wire) {
+  opentlv::fixed_format settings{{tag.width}, {length.width, length.order}};
+#ifdef TESTLAB_FORMAT_CURSOR
+  opentlv::format format;
+  auto init = format.init(settings);
+  if (init != opentlv::result::ok) throw std::runtime_error(opentlv::result_string(init));
+  opentlv::format_reader reader;
+  opentlv::decoded item;
+  const auto &element = item.element;
+  opentlv::format_diagnostic diagnostic{};
+#else
+  const auto &format = settings;
   opentlv::reader reader;
-  opentlv::fixed_format format{{tag.width}, {length.width, length.order}};
+  opentlv::element_view item;
+  const auto &element = item;
+  opentlv::diagnostic diagnostic;
+#endif
   auto code = reader.init(format, {wire.data(), wire.size()});
   if (code != opentlv::result::ok) throw std::runtime_error(opentlv::result_string(code));
 
   array elements;
-  opentlv::element_view element;
-  opentlv::diagnostic diagnostic;
-  while ((code = reader.next(element, &diagnostic)) == opentlv::result::ok) {
+  while ((code = reader.next(item, &diagnostic)) == opentlv::result::ok) {
     elements.emplace_back(object{
         {"tag", hex(element.tag.data, element.tag.size, tag.order == byte_order::little_endian)},
         {"value", hex(element.value.data, static_cast<std::size_t>(element.value.size))}});
@@ -117,7 +140,7 @@ object decode(field tag, field length, const std::vector<std::uint8_t> &wire) {
     return completed({{"outcome", "accept"}, {"elements", std::move(elements)}});
   if (code == opentlv::result::truncated) {
     object observation{{"outcome", "reject"}};
-    switch (diagnostic.field) {
+    switch (static_cast<opentlv::diagnostic_field>(diagnostic.field)) {
     case opentlv::diagnostic_field::tag: observation.emplace("reason", "truncated.header.tag"); break;
     case opentlv::diagnostic_field::length: observation.emplace("reason", "truncated.header.length"); break;
     case opentlv::diagnostic_field::value: observation.emplace("reason", "truncated.value"); break;
@@ -213,7 +236,7 @@ int main() {
     }
     if (!std::cin.eof() || !negotiated) throw json::invalid_record("incomplete session");
   } catch (const std::exception &e) {
-    std::cerr << "opentlv-adapter: " << e.what() << '\n';
+    std::cerr << adapter_name << ": " << e.what() << '\n';
     return EXIT_FAILURE;
   }
   return EXIT_SUCCESS;
