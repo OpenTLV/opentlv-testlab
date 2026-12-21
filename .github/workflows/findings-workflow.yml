@@ -5,7 +5,8 @@
 # evidence: the pinned Probe CLI and its scripted stub adapter on checks of
 # the pinned Corpus, with TestLab's registry, reproduction, report, and
 # declaration tools. No real library runs. The job name `findings-workflow`
-# is the stable check name. See docs/findings-workflow.md.
+# is the stable check name. Full CI calls this workflow for a release
+# candidate. See docs/findings-workflow.md.
 name: Findings workflow
 
 on:
@@ -14,12 +15,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
+# A called workflow sees the caller's github.workflow, so the group names
+# this workflow literally. Only pull request runs are cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: findings-workflow-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:

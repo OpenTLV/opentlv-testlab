@@ -1,6 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Marek Cingel
 # SPDX-License-Identifier: MIT
 
+# Builds the native adapter at the commit of the run, runs the pinned Fixed
+# TLV conformance selection with Probe, validates the report, and retains
+# the evidence. The job name `fixed-e2e` is the stable check name. Full CI
+# calls this workflow for a release candidate and returns the name of the
+# evidence artifact, whose files a release packages as an asset. See docs/ci.md.
 name: Fixed TLV conformance
 
 on:
@@ -9,12 +14,19 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      evidence-artifact:
+        description: Name of the Actions artifact with the retained evidence, empty when the upload failed
+        value: ${{ jobs.fixed-e2e.outputs.evidence-artifact }}
 
 permissions:
   contents: read
 
+# A called workflow sees the caller's github.workflow, so the group names
+# this workflow literally. Only pull request runs are cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: fixed-e2e-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -23,8 +35,13 @@ defaults:
 
 jobs:
   fixed-e2e:
+    name: fixed-e2e
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      evidence-artifact: >-
+        ${{ steps.retain.outputs.artifact-id &&
+        format('fixed-e2e-{0}-{1}', github.run_id, github.run_attempt) || '' }}
     env:
       CC: gcc-13
       CXX: g++-13
@@ -86,6 +103,7 @@ jobs:
         if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
         run: python tests/fixed_evidence.py
       - name: Retain available evidence
+        id: retain
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:

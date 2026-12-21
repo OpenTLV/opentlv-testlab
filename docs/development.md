@@ -142,6 +142,7 @@ results.
 | `known-defects` | Declarations and registry | Rejects [known-defect declarations](known-defects.md#testlab-rules) that do not copy a reviewed registry record and the pins exactly |
 | `known-defects-tests` | Tests | Runs the tests of the known-defect declaration check with synthetic records |
 | `reporting-tests` | Tests | Checks the synthetic examples of the [report templates](reporting.md#checks) against their templates and registry records |
+| `release-assets-tests` | Tests | Runs the tests of the [release asset tool](releasing.md#release-assets) with a synthetic repository and synthetic evidence |
 | `pymarkdown` | Markdown | Rejects Markdown style violations |
 | `reuse` | Whole repository | Rejects files without copyright or license information, invalid license identifiers, and missing or unused license texts. See [licensing metadata](licensing.md) |
 

@@ -142,7 +142,7 @@ describes the artifact contents and merge policy.
   and has no approved design.
 - **Further scope.** Additional libraries and bindings, differential
   testing, other formats, encoding, round trips, structural decoding,
-  fuzzing, releases, and OpenTLV Workspace changes are deferred.
+  fuzzing, and OpenTLV Workspace changes are deferred.
 
 ## Repository layout
 
@@ -153,9 +153,9 @@ describes the artifact contents and merge policy.
 | `docs/` | Contributor documentation and the governance record |
 | `LICENSES/` | License texts referenced by the SPDX metadata |
 | `schemas/` | JSON Schema of the [findings registry](docs/findings-registry.md) records |
-| `scripts/` | Schema and consistency check of the findings registry, the renderer of its report, and the check of the known-defect declarations |
+| `scripts/` | Schema and consistency check of the findings registry, the renderer of its report, the check of the known-defect declarations, and the release asset tool |
 | `src/` | Native adapter and JSON record handling |
-| `tests/` | Adapter checks against the pinned Probe wire contracts, tests of the findings registry check, its report, and the known-defect declaration check with synthetic records, the evidence check of the Fixed TLV run, checks of the synthetic report examples, and the end-to-end verification of the findings workflow |
+| `tests/` | Adapter checks against the pinned Probe wire contracts, tests of the findings registry check, its report, and the known-defect declaration check with synthetic records, the evidence check of the Fixed TLV run, checks of the synthetic report examples, the end-to-end verification of the findings workflow, and tests of the release asset tool |
 
 The root holds the repository metadata and configuration. It includes
 `.editorconfig` and `.gitattributes`, which define the
@@ -178,7 +178,9 @@ checks, and prepare a pull request.
 dependencies and how to build from a clean checkout.
 [Continuous integration](docs/ci.md)
 describes the hosted checks that run on every pull request and push to
-`main`.
+`main`, and Full CI for a release candidate.
+[Releasing](docs/releasing.md) describes the release contents, the Release
+workflow, its settings, and how to verify a release.
 
 ## Contributing
 

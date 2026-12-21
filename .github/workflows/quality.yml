@@ -3,7 +3,8 @@
 
 # Quality gate for pull requests and for each push to main. Installs the
 # hash-locked contributor tools and runs every pre-commit hook on all files.
-# The job name `quality` is the stable check name. See docs/ci.md.
+# The job name `quality` is the stable check name. Full CI calls this
+# workflow for a release candidate. See docs/ci.md.
 name: Quality
 
 on:
@@ -12,14 +13,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels its older run. Runs for pushes to main
-# and manual runs are never cancelled, so each merge to main is checked.
+# A new push to a pull request cancels its older run. Runs for pushes to main,
+# manual runs, and calls from Full CI are never cancelled, so each merge to
+# main and each release candidate is checked. A called workflow sees the
+# caller's github.workflow, so the group names this workflow literally.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: quality-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:

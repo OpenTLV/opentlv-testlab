@@ -147,6 +147,16 @@ repos:
         pass_filenames: false
         always_run: true
 
+      # Release assets: the build, verification, and upload checks of the
+      # release asset tool, with a synthetic repository and synthetic
+      # evidence. See docs/releasing.md#release-assets.
+      - id: release-assets-tests
+        name: Test the release asset tool
+        entry: python -m unittest discover -s tests -p test_release_assets.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
       # Markdown
       - id: pymarkdown
         name: Lint Markdown

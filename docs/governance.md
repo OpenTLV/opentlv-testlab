@@ -283,6 +283,60 @@ to Dependabot version updates, and it opens no pull requests. Automatic
 dependency submission stays disabled, because the requirements files and
 workflows are static manifests that need no build to resolve.
 
+## Releases
+
+The [release process](releasing.md) publishes signed, immutable `v*` tags
+of commits on `main`, with verified release assets, through the Release
+workflow only. Publication needs the
+[publisher settings](releasing.md#publisher-settings). Each is a settings
+or credentials change that a maintainer approves separately before it is
+made, and records here with its date and evidence.
+
+On 2026-12-21, before any setting was configured, unauthenticated requests
+to the [ruleset inventory including organization rules], the
+[deployment environments], the [tags], and the [releases] returned HTTP
+200. The only ruleset was `main-protection`, and the repository had no
+environment, tag, or release.
+
+### Release implementation
+
+The release infrastructure that lives in the repository was added in #42:
+
+| Item | State |
+| --- | --- |
+| Full CI | `.github/workflows/full-ci.yml` runs `quality`, `workflow-analyzers` with the online audits, `fixed-e2e`, and `findings-workflow` for one exact revision; see [Full CI](ci.md#full-ci) |
+| Release workflow | `.github/workflows/release.yml`, the only creator of release tags; see [release workflow](releasing.md#release-workflow) |
+| Release assets | The source archive, the Fixed TLV evidence of the release's Full CI run, and `SHA256SUMS`, with build provenance attestations; see [release contents](releasing.md#release-contents) |
+| Release tools | The changelog CLI and publisher of OpenTLV/.github at `63a5c506f72173c8e7aca02c5bd5596c59ad76d7`, and its ruleset files |
+
+The workflow has not run on GitHub yet. Pull requests do not run it.
+
+### Publisher configuration
+
+Pending. None of the [publisher settings](releasing.md#publisher-settings)
+is configured. Each needs the maintainer's approval first:
+
+| Setting | State |
+| --- | --- |
+| Release App installed on this repository, with its own private key | Not configured |
+| `release` environment limited to `main`, with its variables and secrets | Not created |
+| Signing identity: approved fingerprint, owner, and public key | Not approved |
+| `immutable-tags` and `create-release-tags` rulesets | Not created |
+| Allowed actions for the Release workflow | Not checked |
+| Immutable releases | Not checked; must stay disabled |
+
+### Release rehearsal
+
+Pending, after the publisher configuration:
+
+- A dispatch with `publish` off on `main`, and the negative dispatches of
+  [rehearse without publishing](releasing.md#without-publishing).
+- The prerelease `v0.1.0-rc.1`, published and verified as
+  [verify a release](releasing.md#verify-a-release) describes.
+- The rejected tag operations in a disposable repository, as
+  [rejected tag operations](releasing.md#rejected-tag-operations)
+  describes.
+
 ## Licensing
 
 The repository is distributed under the [MIT License](../LICENSE). Its
@@ -346,6 +400,9 @@ listed under [merge under the ruleset](#merge-under-the-ruleset) and
 [hosted checks](#hosted-checks).
 
 ### Deferred release work
+
+This is the state at the end of the bootstrap. For the current state, see
+[releases](#releases).
 
 No TestLab release exists. On 2026-12-14, the API reported no [tags], no
 [GitHub Releases][releases], and no [deployment environments], and the
@@ -414,8 +471,9 @@ jobs. A new required check needs a change to the `main` ruleset; see
   pull request or a maintainer creates it.
 - The clean checkout was verified locally on Windows only; Linux is covered
   by CI, and macOS was not checked.
-- None of the release prerequisites exists yet; see
-  [deferred release work](#deferred-release-work).
+- The release workflow exists, but the publisher settings, the signing
+  identity, the tag rulesets, and a rehearsal are pending; see
+  [releases](#releases).
 - CI checks only repository hygiene, metadata, and workflows, because no
   implementation exists yet; see [limits](ci.md#limits).
 
