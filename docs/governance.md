@@ -330,15 +330,46 @@ took place on 2026-12-21.
 
 ### Release rehearsal
 
-The following hosted checks remain for #42:
+On 2026-12-21 the [publishing run](https://github.com/OpenTLV/opentlv-testlab/actions/runs/50780828435)
+published [TestLab v0.1.0-rc.1](https://github.com/OpenTLV/opentlv-testlab/releases/tag/v0.1.0-rc.1)
+from protected `main` on its first attempt. Full CI passed, the assets job
+built the adapter from the source archive, and the release gate, attestation
+and publication jobs all passed.
 
-- A dispatch with `publish` off on `main`, and the negative dispatches of
-  [rehearse without publishing](releasing.md#without-publishing).
-- The prerelease `v0.1.0-rc.1`, published and verified as
-  [verify a release](releasing.md#verify-a-release) describes.
-- The rejected tag operations in a disposable repository, as
-  [rejected tag operations](releasing.md#rejected-tag-operations)
-  describes.
+| Git object | ID |
+| --- | --- |
+| Annotated tag `v0.1.0-rc.1` | `4ac9fad4d4f7dccc2edddf2668da0a92423def5b` |
+| Commit named directly by the tag | `59df5c542f0a8949bdd44c7827a65c1cc1c158fe` |
+| Candidate tree | `638fdc5085e1025021184dd0f9f6bfca74c1277f` |
+
+A fresh keyring containing only the TestLab public key from protected
+`main` verified the tag signature with the approved fingerprint
+`70153AEFC370924A0A88AB9D0468153085D534C7`. The published release notes
+matched the notes generated from the candidate by the pinned changelog tool.
+
+| Downloaded asset | SHA-256 |
+| --- | --- |
+| `opentlv-testlab-0.1.0-rc.1-source.tar.gz` | `c520d682d3ed7374974dede817dc002c7dd431c992d6cc078c08e7d9309c270e` |
+| `opentlv-testlab-0.1.0-rc.1-fixed-e2e.tar.gz` | `15a20b0cadc5374867285ef87209bc962511093aeacc1f6e34950d5397f88ae6` |
+| `SHA256SUMS` | `6d5dfda43112cec9aade69d6e6824b92138c7903a016730655f7cc4318d980d7` |
+
+Both archives matched the downloaded checksums and passed the asset
+verifier from the tagged commit. The Fixed E2E report recorded 282 checks
+selected, judged and passed. Independent verification of both attestations
+bound the archive digests to `.github/workflows/release.yml` at the
+candidate commit on `refs/heads/main` and required GitHub-hosted runners.
+
+The four dispatches below used `publish=false`. GitHub skipped
+attestation and publication in every run.
+
+| Workflow run | Observed result |
+| --- | --- |
+| [Release preview](https://github.com/OpenTLV/opentlv-testlab/actions/runs/50779564450) | The candidate, Full CI, assets and release gate jobs passed for `0.1.0-rc.1`. |
+| [Stale candidate](https://github.com/OpenTLV/opentlv-testlab/actions/runs/50780150127) | The candidate check rejected `e7513c9` because the dispatch commit was `59df5c5`. |
+| [Missing changelog version](https://github.com/OpenTLV/opentlv-testlab/actions/runs/50780164201) | The notes tool expected a dated section for `0.1.0` and found `0.1.0-rc.1`. |
+| [Dispatch from a test branch](https://github.com/OpenTLV/opentlv-testlab/actions/runs/50780204126) | The branch check rejected a dispatch with the same commit and version as the successful preview. |
+
+Issue #42 still tracks [rejected tag operations in a disposable repository](releasing.md#rejected-tag-operations).
 
 ## Licensing
 
@@ -407,7 +438,7 @@ listed under [merge under the ruleset](#merge-under-the-ruleset) and
 This is the state at the end of the bootstrap. For the current state, see
 [releases](#releases).
 
-No TestLab release exists. On 2026-12-14, the API reported no [tags], no
+On 2026-12-14, the API reported no [tags], no
 [GitHub Releases][releases], and no [deployment environments], and the
 [ruleset inventory including organization rules] contained only the
 `main-protection` ruleset, so no tag ruleset exists. The bootstrap
@@ -474,8 +505,8 @@ jobs. A new required check needs a change to the `main` ruleset; see
   pull request or a maintainer creates it.
 - The clean checkout was verified locally on Windows only; Linux is covered
   by CI, and macOS was not checked.
-- Publication with the configured App and signing identity still needs
-  verification in the [release rehearsal](#release-rehearsal).
+- The [release rehearsal](#release-rehearsal) records successful publication.
+  The separate disposable-repository tag-rule checks remain pending.
 - CI checks only repository hygiene, metadata, and workflows, because no
   implementation exists yet; see [limits](ci.md#limits).
 

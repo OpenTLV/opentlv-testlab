@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Documented the first TestLab prerelease verification, including the signed tag, archive checksums, attestations, Fixed E2E results and release workflow checks. (#42)
+
 ## [0.1.0-rc.1] - 2026-12-21
 
 ### Changed
