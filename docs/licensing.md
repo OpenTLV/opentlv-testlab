@@ -112,6 +112,11 @@ The [go-tlv observer](go-tlv.md#dependency-license) links against
 Paulo Avelar's MIT-licensed module. The Go module cache contains the
 upstream license for distribution with a linked binary.
 
+The [tlv-codec adapter](tlv-codec.md#dependency-license) depends on a
+crate whose manifest declares MIT OR Apache-2.0 but which ships no license
+text or copyright notice. TestLab does not distribute the crate or the
+adapter executable.
+
 The [uttlv observer](uttlv.md) uses the upstream wheel as a test dependency.
 Its bundled MIT license names Fernando C. Souza, copyright 2020. A
 redistribution of the wheel must retain its copyright and permission notice.

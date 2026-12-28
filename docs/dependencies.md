@@ -18,6 +18,9 @@ builds the `opentlv-adapter` executable from the sources in `src/`.
 The [tlv-rs adapter](tlv-rs.md) builds with Cargo. Its lockfile pins the
 crate archives and transitive dependencies for both x64 platforms.
 
+The [tlv-codec adapter](tlv-codec.md) builds with Cargo for 64-bit
+targets. Its lockfile pins the crate archive and transitive dependencies.
+
 The [go-tlv adapter](go-tlv.md) builds a Go observer with a pinned module
 and uses the installed Probe package to read and validate protocol records.
 

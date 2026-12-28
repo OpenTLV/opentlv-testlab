@@ -36,6 +36,18 @@
       "sha256": "d6997294e7285bc4160c9bb47b49e120dec31b53143a7dc247392baa1d9d244d"
     }
   },
+  "tlv_codec": {
+    "version": "0.2.3",
+    "revision": "sha256:e5e9b864741e2d262612049c230bac9b5395cd32b912ae1e29fb9ef33ecb8ee4",
+    "vcs": {
+      "commit": "4e77a33a4781585519c0d5f6a44c32a325f1a822",
+      "dirty": true
+    },
+    "archive": {
+      "url": "https://static.crates.io/crates/tlv-codec/tlv-codec-0.2.3.crate",
+      "sha256": "e5e9b864741e2d262612049c230bac9b5395cd32b912ae1e29fb9ef33ecb8ee4"
+    }
+  },
   "uttlv": {
     "version": "0.7.1",
     "commit": "40a7d1b5e1b264f36610e3c3e32f91042fe4dc80",
