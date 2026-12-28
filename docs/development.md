@@ -214,7 +214,9 @@ The repository root holds only repository-wide metadata and configuration,
 including the contributor tool configuration and pins. Documentation belongs
 in `docs/` and license texts in `LICENSES/`. `build/` is the local scratch
 directory, for example `build/issue_6/` for the build output, test logs, and
-scratch files of a task; Git ignores it, so it can be removed at any time.
+scratch files of a task. Git ignores it, so it can be removed at any time,
+unless it holds the evidence of a private finding. Then complete the
+[cleanup prerequisites](triage.md#retention-and-cleanup) first.
 
 Add a new top-level directory together with the first maintained file that
 needs it, and list it in the

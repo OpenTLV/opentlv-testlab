@@ -183,7 +183,8 @@ routes of the [security policy]:
   privately for one. Never use a public issue to ask.
 - **Local work.** Keep reproducers, inputs, and reports in the ignored
   `build/` directory or in the private channel. For a fix, use the
-  temporary private fork of the repository security advisory.
+  temporary private fork of the repository security advisory. Keep and clean
+  up evidence as described in [private evidence](#private-evidence).
 
 Until the review is complete, do not create any public exploratory
 artifact for the finding: no public issue, discussion, comment, pull
@@ -193,6 +194,259 @@ pushed branch or pull request starts public CI, which publishes its logs.
 Disclosure timing is agreed with the affected maintainers and the reporter
 where possible, and recorded in the private channel. No deadline publishes
 a finding automatically.
+
+## Private evidence
+
+The shared [security policy] separates the internal record, the upstream
+report, and the public advisory, and says where evidence may be kept. This
+section adds TestLab's procedure for keeping, restoring, and cleaning up the
+evidence of a private finding. If the two differ, the stricter rule applies.
+
+### Internal record
+
+The internal record is the private technical record of one finding: the
+private vulnerability report, or a draft repository security advisory that
+a maintainer opens for it. For a finding in an external implementation, use
+a draft advisory in TestLab.
+
+The record is neither the report to the owner nor the public advisory. Its
+state says nothing about whether the finding was reported or disclosed; see
+[private lifecycle](reporting.md#private-lifecycle). Never publish the
+internal record. Write a public advisory as a separate, reviewed text.
+
+Keep in the record:
+
+- the capture fields of the [decision workflow](#decision-workflow), the
+  [minimal reproduction](reporting.md#minimal-reproduction), and the
+  security-impact assessment;
+- the decision history: each classification, owner, approval, contact, and
+  exception, with its date, the person who decided, and the reason. Append
+  entries; correct an earlier one with a new entry;
+- the evidence appendix.
+
+### Evidence appendix
+
+Collect the evidence in a new directory, such as
+`build/issue_<name>/evidence-01/`. Use a neutral task name that does not
+reveal the finding. Include:
+
+| Part | Content |
+| --- | --- |
+| Original reports | Each report as received, and each Probe report as written, before any edit or redaction |
+| Provenance | For each file: its source, who obtained it and when, and the command and exact revisions that produced it |
+| Reproduction material | Inputs, programs, build commands, toolchain versions, and lock files |
+| Logs | Complete output of the runs that support a decision, including failed attempts |
+| `SHA256SUMS` | The SHA-256 manifest of every other file in the directory |
+
+Preserve original bytes. Do not reformat a file, change its line endings, or
+open and save it in an editor. Use only regular files and directories in a
+set; replace a link with a copy of its target and record that. Put a
+redacted or converted copy beside the original under another name, and
+record how it was made. Keep credentials out of the evidence and follow the
+leaked credential procedure of the [security policy] instead; record that a
+value was removed.
+
+Do not change a set after its manifest is recorded. Add later evidence as a
+new set, such as `evidence-02/`, with its own manifest.
+
+In a POSIX shell with GNU tools, such as Git Bash or WSL, create the
+manifest and the archive in the task directory:
+
+```sh
+(cd evidence-01 && find . -type f ! -path ./SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum -b > SHA256SUMS)
+tar -czf evidence-01.tar.gz evidence-01
+sha256sum -b evidence-01/SHA256SUMS evidence-01.tar.gz
+```
+
+Record both printed digests, the number of files, and where the archive is
+stored in the text of the internal record, not only inside the archive.
+
+### Storing evidence
+
+Before storing anything, check who can read the location: the collaborators
+of the advisory and its fork, or the recipients of the mail.
+
+| Location | Use | Check first |
+| --- | --- | --- |
+| Text of the internal record | Default for a small archive, encoded as Base64 | Advisory collaborators |
+| Attachment on GitHub | Not for evidence, unless the check shows that it is private | GitHub [serves files attached in a public repository][attaching files] to anyone with the URL. Attach a harmless synthetic file in the same place and open its URL in a signed-out browser session |
+| Temporary private fork | Encrypted archive that is too large for the text | Fork collaborators. Use a separate branch that is never part of a pull request, because merging the advisory merges its open pull requests |
+| Contact mailbox of the [security policy] | Encrypted archive that is too large for the text, or that must outlive the fork | Recipients and the mail size limit |
+| Other external storage | Not used. The shared policy does not list it, and a link that opens for anyone with the URL is never private | A change of the shared policy, then access, retention, and deletion |
+
+[Publishing an advisory deletes its temporary private fork][publishing an advisory].
+The fork must therefore never hold the only remaining copy of any evidence.
+Before anyone publishes the advisory, or deletes the fork earlier for any
+other reason, store the evidence in another allowed location, restore it
+from there, and verify it.
+
+To put a small archive in the text, encode it and paste the output into a
+fenced code block:
+
+```sh
+base64 evidence-01.tar.gz > evidence-01.tar.gz.b64
+```
+
+Base64 only makes the bytes safe to paste. It is not encryption: anyone who
+can read the text can read the evidence. If the encoded archive makes the
+record hard to use or does not fit, encrypt the archive and store it as a
+file:
+
+```sh
+gpg --symmetric --cipher-algo AES256 evidence-01.tar.gz
+sha256sum -b evidence-01.tar.gz.gpg
+```
+
+Record the digest of the encrypted file too. Share the passphrase through a
+different channel from the archive, and keep it in the maintainer's password
+manager. The internal record names where it is kept, never its value. An
+archive whose passphrase is lost is lost evidence.
+
+### Restoring and verifying
+
+Restore from the stored copy, not from the local original, into a new
+directory. Download the encrypted file, or copy the Base64 text from the
+saved record to `restore/evidence-01.tar.gz.b64`. The restored files are
+untrusted; do not run them during verification.
+
+```sh
+mkdir restore && cd restore
+# Archive stored as Base64 text; the web form can change line endings
+tr -d '\r' < evidence-01.tar.gz.b64 | base64 -d > evidence-01.tar.gz
+# Archive stored as an encrypted file
+gpg --output evidence-01.tar.gz --decrypt evidence-01.tar.gz.gpg
+```
+
+Use the one command that applies, then check the archive before extracting
+it:
+
+```sh
+sha256sum -b evidence-01.tar.gz
+# Names outside evidence-01/
+tar -tzf evidence-01.tar.gz | grep -v '^evidence-01/'
+# Names with a parent directory component
+tar -tzf evidence-01.tar.gz | grep -E '(^|/)\.\.(/|$)'
+# Entries other than regular files and directories, such as links
+tar -tvzf evidence-01.tar.gz | grep -v '^[-d]'
+```
+
+Extract the archive only if its digest equals the recorded one and the other
+three commands print nothing. Otherwise do not extract it; keep it and
+record the failure. A matching digest shows that the archive is the recorded
+one, not that it is safe to extract. Apply the same checks, with the
+expected directory name, to any archive received as evidence before
+extracting it in an isolated environment.
+
+Extract into the new `restore/` directory and verify the content:
+
+```sh
+tar -xzf evidence-01.tar.gz
+sha256sum -b evidence-01/SHA256SUMS
+(cd evidence-01 && sha256sum --check --strict SHA256SUMS)
+find evidence-01 -type f ! -path evidence-01/SHA256SUMS | wc -l
+```
+
+Verification passes only if both digests equal those in the text of the
+internal record, every manifest line reports `OK`, and the file count is the
+recorded one. The manifest check alone does not notice an added file or a
+replaced manifest. Stop at the first mismatch, keep every copy, and record
+the failure. Never regenerate a manifest to make a check pass.
+
+Record the result, the date, and which of these it shows:
+
+| Kind | What it shows |
+| --- | --- |
+| Exact restoration | The restored bytes match the original digests |
+| Reproducible build or run | The recorded sources and commands produce the result again. A rebuilt file can have another digest; it does not replace the original, and a matching behavior is not an exact restoration |
+| Local-only process record | Something that happened once, such as a terminal session, a timing, or a crash that does not recur. It cannot be rebuilt. Preserve its original output, or record that only a summary remains |
+
+### Retention and cleanup
+
+Keep the internal record, its decision history, and its evidence while the
+finding is open, and afterwards for as long as they are needed to verify the
+fix and answer questions. Closing the finding or publishing an advisory
+does not remove them. The approver approves any later deletion and records
+the reason.
+
+Git ignores `build/`, so a file there has no other copy and any cleanup can
+destroy it. Remove a task directory that holds private evidence only when
+all of the following are true:
+
+- [ ] Every evidence set was restored from its stored copy and verified, and
+  the result is in the internal record.
+- [ ] The storage location outlives the cleanup, and the only remaining
+  copy is not in a temporary private fork, even if no deletion of the fork
+  is planned.
+- [ ] Each remaining file is in a verified set, can be produced again from
+  recorded sources and commands, or is recorded as not needed. This includes
+  uncommitted changes and unpushed commits in nested checkouts.
+- [ ] No open step still needs the working copy, or the record says why it
+  is kept and until when.
+- [ ] The full path is the directory of this task, and its listing shows
+  nothing from another task.
+
+Then delete that one directory, including its archives, decrypted copies,
+and restore directory. Do not use `git clean` or remove all of `build/`.
+Delete downloaded copies outside `build/` too, and record the date.
+
+After disclosure or closure, remove working copies and access that are no
+longer needed, as the [security policy] requires.
+
+### Synthetic demonstration
+
+This example uses invented content and no real finding. It creates a set
+with bytes that a text conversion would change, stores it as Base64 with
+changed line endings, restores it, and shows that a modified file is
+detected. Save it as a script and run it with Bash from the repository root:
+
+```sh
+set -eu
+mkdir -p build/issue_evidence-demo
+cd build/issue_evidence-demo
+mkdir evidence-01 restore
+printf 'Synthetic report\r\nno final newline' > evidence-01/report.txt
+printf '\000\001\377\r\n' > evidence-01/input.bin
+printf 'Source: invented for this example\n' > evidence-01/provenance.txt
+(cd evidence-01 && find . -type f ! -path ./SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum -b > SHA256SUMS)
+manifest=$(sha256sum < evidence-01/SHA256SUMS)
+tar -czf evidence-01.tar.gz evidence-01
+archive=$(sha256sum < evidence-01.tar.gz)
+
+base64 evidence-01.tar.gz | sed 's/$/\r/' > restore/evidence-01.tar.gz.b64
+
+cd restore
+tr -d '\r' < evidence-01.tar.gz.b64 | base64 -d > evidence-01.tar.gz
+test "$(sha256sum < evidence-01.tar.gz)" = "$archive"
+if tar -tzf evidence-01.tar.gz | grep -v '^evidence-01/'; then exit 1; fi
+if tar -tzf evidence-01.tar.gz | grep -E '(^|/)\.\.(/|$)'; then exit 1; fi
+if tar -tvzf evidence-01.tar.gz | grep -v '^[-d]'; then exit 1; fi
+tar -xzf evidence-01.tar.gz
+test "$(sha256sum < evidence-01/SHA256SUMS)" = "$manifest"
+(cd evidence-01 && sha256sum --check --strict SHA256SUMS)
+test "$(find evidence-01 -type f ! -path evidence-01/SHA256SUMS | wc -l)" -eq 3
+diff -r ../evidence-01 evidence-01
+
+printf 'x' >> evidence-01/input.bin
+if (cd evidence-01 && sha256sum --check --strict SHA256SUMS); then exit 1; fi
+echo 'Restored exactly; modified file detected'
+```
+
+The manifest contains these lines on every platform:
+
+```text
+5b67fc778b067e90ba58cc6b058f2295d0e48f1e8a23651a78b73ec256d8eb49 *./input.bin
+59288a518c245f5f2d1d07f133a0f0ed5c0706eff21026cb1aa045486fde0885 *./provenance.txt
+abe87d71832c0f0f9abb78ddecab5bb99aeb4d53f3b63556b39c308aaa2e4624 *./report.txt
+```
+
+The first check reports `OK` for all three files, and the second reports
+`FAILED` for `input.bin`. The cleanup prerequisites hold, because the
+command above produces every file again, so remove only this directory from
+the repository root:
+
+```sh
+rm -r build/issue_evidence-demo
+```
 
 ## Public CI evidence
 
@@ -251,7 +505,9 @@ snapshot only after disclosure is agreed.
    evidence that shows it. Reclassify with the reason when evidence
    changes, and correct a wrong report as described in
    [corrections](reporting.md#corrections). The registry record keeps every
-   decision in its [history](findings-registry.md#decision-history).
+   decision in its [history](findings-registry.md#decision-history). For a
+   private finding, the [internal record](#internal-record) keeps them, and
+   [private follow-up](reporting.md#private-follow-up) applies.
 
 ## Escalation paths
 
@@ -304,5 +560,7 @@ only; none of them reports a real defect.
 [Fixed TLV edition 1]: https://github.com/OpenTLV/opentlv-corpus/blob/main/fixed/README.md
 [Probe report]: https://github.com/OpenTLV/opentlv-probe/blob/main/docs/report.md
 [security policy]: https://github.com/OpenTLV/opentlv-testlab/security/policy
+[attaching files]: https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files
+[publishing an advisory]: https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/publishing-a-repository-security-advisory
 [private vulnerability report form]: https://github.com/OpenTLV/opentlv-testlab/security/advisories/new
 [central private report form]: https://github.com/OpenTLV/.github/security/advisories/new

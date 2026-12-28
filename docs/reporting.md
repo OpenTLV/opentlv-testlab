@@ -100,7 +100,8 @@ triage policy:
   after approval. Use the private report reference as the finding; the
   registry does not record such a finding.
 - Keep inputs, reports, and programs in the ignored `build/` directory or
-  in the private channel. Do not push a branch, open a pull request, or
+  in the private channel, and retain them as described in
+  [private evidence](triage.md#private-evidence). Do not push a branch, open a pull request, or
   start a public run to reproduce it.
 - Quote no non-public input, credential, token, or private data in any
   template, also in a private report, unless the owner needs it to
@@ -109,6 +110,53 @@ triage policy:
 A public report whose analysis later shows a potential security impact
 moves to the private route. Ask the owner privately how to handle the
 public issue; do not add the new analysis to it.
+
+### Private lifecycle
+
+A private finding has three documents. Each has its own state, and a change
+in one never implies a change in another:
+
+| Document | Purpose | States to record | Moves on when |
+| --- | --- | --- | --- |
+| [Internal record](triage.md#internal-record) | Full evidence and decisions, for the maintainers handling the finding | Open, closed | Maintainers decide. It stays private and is retained after closure |
+| Upstream report | What the owner needs to reproduce and fix the finding | Not approved, approved, sent, answered, fixed or declined | The approver approves the text and the route, and a person sends it. The owner decides the rest |
+| Public advisory | Sanitized text for users | Not approved, approved, published | The approver approves disclosure separately |
+
+- Approval to contact the owner is not approval to disclose, and a sent
+  report, an upstream fix, or a closed upstream advisory is not either.
+- Write the upstream report from the template for its reader. Do not forward
+  the internal record, its evidence archive, or a link to it. Send further
+  evidence only when the owner needs it, after the approver agrees.
+- An upstream advisory belongs to the owner. Record its reference and state
+  in the internal record, but do not treat it as the record.
+- For a finding that an OpenTLV repository owns, no upstream report is
+  needed. The internal record and the public advisory stay separate.
+
+### Private follow-up
+
+After sending a private report:
+
+1. Record the route, the date, the approver, and the exact text sent in the
+   internal record. Set the date of the disclosure review, by default 90
+   days after the notification, as the shared [security policy] defines.
+2. Continue only in the private channel that the owner uses. Preserve each
+   reply that affects a decision as evidence, and record its date.
+3. When the owner provides a fix, verify it privately with the original
+   reproduction at exact revisions, and record the result as new evidence.
+   Keep the earlier evidence and the original Probe verdict.
+4. When the owner does not respond or disagrees, the approver decides the
+   next step. Do not send automatic reminders or move to a public route.
+5. At the disclosure review, the approver decides whether to publish, extend
+   the window, or keep waiting, and records the reason. The review date is
+   not a deadline for the owner, and nothing is published when it passes.
+6. Before publication, get separate approval for the public text, coordinate
+   its timing and credit, and check that evidence is stored
+   [outside the temporary private fork](triage.md#storing-evidence).
+7. Close the internal record when no step is open. Then follow
+   [retention and cleanup](triage.md#retention-and-cleanup).
+
+None of these steps changes a Probe verdict or a Corpus expectation. A
+normative question goes to the Corpus without details of the finding.
 
 ## Using the templates
 
@@ -563,6 +611,7 @@ the same rules; see [findings workflow verification](findings-workflow.md).
 - With one maintainer, the person who reports, reviews, and approves is the
   same; see [roles](triage.md#roles).
 
+[security policy]: https://github.com/OpenTLV/opentlv-testlab/security/policy
 [OpenTLV/opentlv]: https://github.com/OpenTLV/opentlv/issues
 [OpenTLV Corpus]: https://github.com/OpenTLV/opentlv-corpus/issues
 [OpenTLV Probe]: https://github.com/OpenTLV/opentlv-probe/issues
