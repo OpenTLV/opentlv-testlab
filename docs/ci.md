@@ -17,12 +17,12 @@ exact revision, and the Release workflow calls it for a release candidate.
 | --- | --- | --- | --- | --- |
 | Quality | `.github/workflows/quality.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `quality` | Installs the hash-locked contributor tools, runs `pip check`, and runs every pre-commit hook on all files |
 | Workflow analyzers | `.github/workflows/workflow-analyzers.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `workflow-analyzers` | Checks every workflow with actionlint, and every workflow and the Dependabot configuration with zizmor |
-| Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `fixed-e2e`, `go-tlv`, `tlv-rs (ubuntu-24.04)`, `tlv-rs (windows-2022)`, `uttlv-direct`, `jhuster-java-direct` | Builds adapters, checks their protocols, runs Probe and replays the direct uttlv and Jhuster/TLV Java experiments |
+| Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `fixed-e2e`, `go-tlv`, `tlv-rs (ubuntu-24.04)`, `tlv-rs (windows-2022)`, `tlv-codec (ubuntu-24.04)`, `tlv-codec (windows-2022)`, `uttlv-direct`, `jhuster-java-direct` | Builds adapters, checks their protocols, runs Probe and replays the direct uttlv and Jhuster/TLV Java experiments |
 | Findings workflow | `.github/workflows/findings-workflow.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `findings-workflow` | Verifies the findings and known-defect workflow with synthetic evidence, and retains it |
 | Full CI | `.github/workflows/full-ci.yml` | Manual dispatch, calls from the Release workflow | `quality / quality`, `workflow-analyzers / workflow-analyzers`, `fixed-e2e / fixed-e2e`, `findings-workflow / findings-workflow`, `full-ci` | Runs the four workflows above for one exact revision, with the online zizmor audits, then requires all four to pass and records the evidence; see [Full CI](#full-ci) |
 | Release | `.github/workflows/release.yml` | Manual dispatch on `main` | `candidate`, Full CI, `assets`, `release-gate`, `attest`, `publish` | Requires the reviewed candidate, runs Full CI for it, builds and verifies the release assets, and only with `publish` attests the assets, signs the tag, and publishes the Release; see [releasing](releasing.md#release-workflow) |
 
-The tlv-rs matrix includes Windows Server 2022 x64. The other jobs
+The tlv-rs and tlv-codec matrices include Windows Server 2022 x64. The other jobs
 run on GitHub-hosted Ubuntu 24.04 x86-64 runners with CPython
 3.11, the oldest release that the contributor tools support. A pull request
 run checks the merge commit of the pull request with `main`. A push run
@@ -53,6 +53,13 @@ The [tlv-rs matrix](tlv-rs.md) verifies the locked Rust build, both protocol
 transcripts and the pinned selection on each platform. Each matrix job retains
 its Probe report, Rust toolchain identity, TestLab revision, pins, declarations
 and Cargo lockfile in `tlv-rs-<runner>-<run ID>-<attempt>`.
+
+The [tlv-codec matrix](tlv-codec.md#reproduce-the-protocol-checks) verifies
+the locked crate identity, exercises every width/order combination, checks
+the eligible coverage and runs a four-case Probe smoke scope on each
+platform. The smoke scope is not a complete conformance run. Each matrix
+job retains its smoke report, Rust toolchain identity, TestLab revision,
+pins and Cargo lockfile in `tlv-codec-<runner>-<run ID>-<attempt>`.
 
 `fixed-e2e` uses GCC and G++ 13 and the
 [clean-checkout build](dependencies.md#build-from-a-clean-checkout).

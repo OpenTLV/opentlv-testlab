@@ -25,6 +25,11 @@ The [go-tlv adapter](go-tlv.md) selects 175 checks, including 72 outside
 the Rust selection. The [uttlv experiment](uttlv.md) shows that its keyed
 API loses repeated tags, leaving zero eligible strict-sequence checks.
 
+The [tlv-codec adapter](tlv-codec.md) selects 51 checks, including 16
+outside the Rust selection. Its built-in types fix the tag widths at 1, 2
+and 4 octets and read multi-octet fields big-endian. Its sequence
+iterator rejects empty values.
+
 ## Contract and selection
 
 The evaluation uses the Corpus and Probe revisions in [pins.json](../pins.json).
@@ -47,6 +52,7 @@ spellings of one-octet fields. No predicate examines the input or expectation.
 | Jhuster/TLV, all ports combined, before operation filtering | 0 | 2 | 0 | 2 | 2 / 0 |
 | tlv-rs, tag 1–8, length 1, 2, 4 or 8, either order per field | 18 | 128 | 8 | 154 | 140 / 14 |
 | go-tlv, both widths 1–8, shared order | 15 | 158 | 2 | 175 | 166 / 9 |
+| tlv-codec, tag 1, 2 or 4, length 1–8, big-endian multi-octet fields | 13 | 36 | 2 | 51 | 43 / 8 |
 | uttlv, documented widths 1–4, shared order, before operation filtering | 14 | 46 | 0 | 60 | 53 / 7 |
 
 The Jhuster/TLV and Python rows measure format overlap only. Each would
@@ -65,6 +71,7 @@ separately from the accept/reject verdict and permits an absent reason.
 | Jhuster/TLV | Commit `daf64b6629526ed6b571bfdd226381df6671294e`. The source headers specify LGPL-2.1-or-later. [Source tree and license][jh-tree], [C header][jh-header]. | Unarchived, last reported push October 2022. The C port uses the C library. C++ uses the standard library and platform networking headers. Java uses the JDK, and the Android port uses the Android SDK. Pin and identify the port as well as the revision. [Repository metadata][jh-meta]. |
 | Rust `tlv-rs` 0.3.0 | Commit `6025be27a44034b04328d2ed4f9d7fd1ad00e22d`, MIT OR Apache-2.0. [Raw decoder][rust-src], [manifest and license choice][rust-manifest], [crate release][rust-release]. | Published June 2025. Rust 2021 crate with `scroll`, `heapless` and `no-panic`. The adapter needs Cargo and dispatch for 32 tag/length type pairs. Verify on 64-bit Linux and Windows. A length that cannot convert to the host's `usize` is an implementation limit on narrower targets. |
 | Go `pauloavelar/go-tlv` v1.1.0 | Commit `3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d`, MIT. [Decoder][go-src], [integer conversion][go-padding], [module and license][go-tree]. | Tagged January 2023. The module declares Go 1.16 and uses Testify for tests. The decoder uses Go standard library and module-internal packages. A standalone executable needs one Go build, standard JSON support and no C linkage. Retest on each target word size. |
+| Rust `tlv-codec` 0.2.3 | Archive SHA-256 `e5e9b864741e2d262612049c230bac9b5395cd32b912ae1e29fb9ef33ecb8ee4`. VCS metadata names commit `4e77a33a4781585519c0d5f6a44c32a325f1a822` from a dirty tree. MIT OR Apache-2.0 in the manifest, with no license text or copyright notice. [Crate release][codec-release]. | Published July 2026; three releases within two days and none later by 2026-12-28. The declared repository was not publicly available. No runtime dependencies. The adapter needs Cargo, dispatch for 24 tag/length type pairs and a 64-bit target. See [tlv-codec](tlv-codec.md). |
 | Python `uttlv` 0.7.1 | Commit `40a7d1b5e1b264f36610e3c3e32f91042fe4dc80`, MIT. [Parser and iterator][py-src], [project documentation][py-readme], [wheel metadata][py-release]. | Released March 2024. The universal Python 3 wheel declares Python 3.7 to below 4 and no runtime dependencies. It fits an isolated Python environment on Linux or Windows. The result model prevents a faithful adapter. |
 
 The other three upstream repositories were unarchived at review. Their last reported
@@ -80,6 +87,7 @@ The release artifacts used for inspection have the following SHA-256 digests.
 | [Jhuster/TLV source ZIP at the reviewed commit][jh-archive] | `2040c23ed8c0a782e3c3ef931b4ff2f5f3511ec0f1e211204a7598e20d764a34` |
 | [tlv-rs 0.3.0 crate][rust-archive] | `d6997294e7285bc4160c9bb47b49e120dec31b53143a7dc247392baa1d9d244d` |
 | [go-tlv v1.1.0 module ZIP][go-archive] | `96b47e2e008d7e593eba805de368ef74dd43f42ba5dc56368ee1dbda96a7d99e` |
+| [tlv-codec 0.2.3 crate][codec-archive] | `e5e9b864741e2d262612049c230bac9b5395cd32b912ae1e29fb9ef33ecb8ee4` |
 | [uttlv 0.7.1 py3-none-any wheel][py-release] | `0729452afa2de5531e1d624c382ac44c72c6aecb1de1acd249a1bed74aafc72c` |
 
 ## Capability and operation matrix
@@ -277,6 +285,8 @@ would substitute adapter behavior for the library observation. [Parser][py-src].
 [rust-manifest]: https://github.com/Frostie314159/tlv-rs/blob/6025be27a44034b04328d2ed4f9d7fd1ad00e22d/Cargo.toml
 [rust-release]: https://crates.io/api/v1/crates/tlv-rs/0.3.0
 [rust-archive]: https://static.crates.io/crates/tlv-rs/tlv-rs-0.3.0.crate
+[codec-release]: https://crates.io/api/v1/crates/tlv-codec/0.2.3
+[codec-archive]: https://static.crates.io/crates/tlv-codec/tlv-codec-0.2.3.crate
 [scroll-src]: https://docs.rs/crate/scroll/0.13.0/source/src/ctx.rs
 [go-src]: https://github.com/pauloavelar/go-tlv/blob/3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d/tlv/decoder.go
 [go-padding]: https://github.com/pauloavelar/go-tlv/blob/3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d/tlv/internal/utils/padding.go

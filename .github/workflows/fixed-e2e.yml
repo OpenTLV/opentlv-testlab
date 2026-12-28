@@ -163,6 +163,60 @@ jobs:
             pins.json
             known-defects.json
 
+  tlv-codec:
+    name: tlv-codec (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      CARGO_TARGET_DIR: build/tlv-codec
+      RUSTUP_TOOLCHAIN: 1.88.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Build the locked adapter
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo build --release --locked --manifest-path adapters/tlv-codec/Cargo.toml
+          rustc -vV > build/tlv-codec/toolchain.txt
+          git rev-parse HEAD >> build/tlv-codec/toolchain.txt
+          cargo metadata --offline --locked --format-version 1 --manifest-path adapters/tlv-codec/Cargo.toml \
+            > build/tlv-codec/cargo-metadata.json
+      - name: Install pinned Probe and Corpus
+        run: |
+          for dep in probe corpus; do
+            dir="build/deps/opentlv-$dep"
+            git clone --no-checkout "https://github.com/OpenTLV/opentlv-$dep.git" "$dir"
+            git -C "$dir" switch --detach "$(jq -ej --arg dep "$dep" '.[$dep].commit' pins.json)"
+          done
+          python -m pip install --require-hashes --only-binary=:all: -r build/deps/opentlv-probe/requirements-test.txt
+          python -m pip install --no-deps --no-build-isolation ./build/deps/opentlv-probe
+      - name: Verify the crate, adapter protocol, coverage and smoke scope
+        run: |
+          adapter=build/tlv-codec/release/tlv-codec-adapter
+          if [[ "$RUNNER_OS" == Windows ]]; then adapter+=.exe; fi
+          python tests/tlv_codec_adapter.py "$adapter" build/deps/opentlv-corpus \
+            build/tlv-codec/cargo-metadata.json build/tlv-codec/smoke.json
+      - name: Retain the smoke report and build identity
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: tlv-codec-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            build/tlv-codec/smoke.json
+            build/tlv-codec/toolchain.txt
+            adapters/tlv-codec/Cargo.lock
+            pins.json
+
   fixed-e2e:
     name: fixed-e2e
     runs-on: ubuntu-24.04

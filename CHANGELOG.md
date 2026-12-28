@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added a locked tlv-codec 0.2.3 adapter for strict Fixed TLV sequence decoding. Its handshake selects 51 Corpus checks, including 16 outside the tlv-rs selection, and CI runs a four-case Probe smoke scope on Linux and Windows x64. Its sequence iterator rejects empty values, a documented compatibility mismatch. (#70)
 - Reproduced Jhuster/TLV Java's keyed lookups and compared them with the C port on the same Fixed TLV inputs. (#62)
 - Recorded four repeatable direct API observations for Python uttlv 0.7.1. Its keyed decode result leaves zero eligible strict-sequence checks. (#63)
 - Added a pinned go-tlv v1.1.0 adapter for strict Fixed TLV sequence decoding. Its shared byte-order configuration selects 175 Corpus checks, including 72 outside the Rust adapter's selection. (#60)
