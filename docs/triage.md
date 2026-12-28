@@ -239,10 +239,12 @@ reveal the finding. Include:
 | `SHA256SUMS` | The SHA-256 manifest of every other file in the directory |
 
 Preserve original bytes. Do not reformat a file, change its line endings, or
-open and save it in an editor. Put a redacted or converted copy beside the
-original under another name, and record how it was made. Keep credentials
-out of the evidence and follow the leaked credential procedure of the
-[security policy] instead; record that a value was removed.
+open and save it in an editor. Use only regular files and directories in a
+set; replace a link with a copy of its target and record that. Put a
+redacted or converted copy beside the original under another name, and
+record how it was made. Keep credentials out of the evidence and follow the
+leaked credential procedure of the [security policy] instead; record that a
+value was removed.
 
 Do not change a set after its manifest is recorded. Add later evidence as a
 new set, such as `evidence-02/`, with its own manifest.
@@ -273,8 +275,10 @@ of the advisory and its fork, or the recipients of the mail.
 | Other external storage | Not used. The shared policy does not list it, and a link that opens for anyone with the URL is never private | A change of the shared policy, then access, retention, and deletion |
 
 [Publishing an advisory deletes its temporary private fork][publishing an advisory].
-Before that, move any archive in the fork to another allowed location and
-verify it there.
+The fork must therefore never hold the only remaining copy of any evidence.
+Before anyone publishes the advisory, or deletes the fork earlier for any
+other reason, store the evidence in another allowed location, restore it
+from there, and verify it.
 
 To put a small archive in the text, encode it and paste the output into a
 fenced code block:
@@ -318,7 +322,24 @@ it:
 
 ```sh
 sha256sum -b evidence-01.tar.gz
-tar -tzf evidence-01.tar.gz
+# Names outside evidence-01/
+tar -tzf evidence-01.tar.gz | grep -v '^evidence-01/'
+# Names with a parent directory component
+tar -tzf evidence-01.tar.gz | grep -E '(^|/)\.\.(/|$)'
+# Entries other than regular files and directories, such as links
+tar -tvzf evidence-01.tar.gz | grep -v '^[-d]'
+```
+
+Extract the archive only if its digest equals the recorded one and the other
+three commands print nothing. Otherwise do not extract it; keep it and
+record the failure. A matching digest shows that the archive is the recorded
+one, not that it is safe to extract. Apply the same checks, with the
+expected directory name, to any archive received as evidence before
+extracting it in an isolated environment.
+
+Extract into the new `restore/` directory and verify the content:
+
+```sh
 tar -xzf evidence-01.tar.gz
 sha256sum -b evidence-01/SHA256SUMS
 (cd evidence-01 && sha256sum --check --strict SHA256SUMS)
@@ -353,8 +374,9 @@ all of the following are true:
 
 - [ ] Every evidence set was restored from its stored copy and verified, and
   the result is in the internal record.
-- [ ] The storage location outlives the cleanup. It is not a temporary
-  private fork that is about to be deleted.
+- [ ] The storage location outlives the cleanup, and the only remaining
+  copy is not in a temporary private fork, even if no deletion of the fork
+  is planned.
 - [ ] Each remaining file is in a verified set, can be produced again from
   recorded sources and commands, or is recorded as not needed. This includes
   uncommitted changes and unpushed commits in nested checkouts.
@@ -395,6 +417,9 @@ base64 evidence-01.tar.gz | sed 's/$/\r/' > restore/evidence-01.tar.gz.b64
 cd restore
 tr -d '\r' < evidence-01.tar.gz.b64 | base64 -d > evidence-01.tar.gz
 test "$(sha256sum < evidence-01.tar.gz)" = "$archive"
+if tar -tzf evidence-01.tar.gz | grep -v '^evidence-01/'; then exit 1; fi
+if tar -tzf evidence-01.tar.gz | grep -E '(^|/)\.\.(/|$)'; then exit 1; fi
+if tar -tvzf evidence-01.tar.gz | grep -v '^[-d]'; then exit 1; fi
 tar -xzf evidence-01.tar.gz
 test "$(sha256sum < evidence-01/SHA256SUMS)" = "$manifest"
 (cd evidence-01 && sha256sum --check --strict SHA256SUMS)
