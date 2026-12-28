@@ -12,8 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 ### Changed
 
+- Prepared TestLab 0.2.0 with Fixed TLV adapters for go-tlv, tlv-rs and tlv-codec, and direct API experiments for Jhuster/TLV and uttlv. The OpenTLV, Probe and Corpus pins are the same as in 0.1.0. (#74)
 - Organized the Probe adapters by language and library under `adapters/<language>/<library>/`, including the OpenTLV adapter with its CMake targets, and documented where to add an adapter. Executable paths, adapter identities and conformance results are unchanged. (#69)
 
 ### Added
@@ -68,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Documented the repository purpose, status, and deferred architecture decisions, the development workflow, and the licensing metadata, and added SPDX and REUSE metadata to every file. (#4)
 - Documented the repository governance record with the verified repository settings, community defaults, commit signatures, and remaining limitations. (#3)
 
-[Unreleased]: https://github.com/OpenTLV/opentlv-testlab/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/OpenTLV/opentlv-testlab/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/OpenTLV/opentlv-testlab/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/OpenTLV/opentlv-testlab/compare/v0.1.0-rc.1...v0.1.0
 [0.1.0-rc.1]: https://github.com/OpenTLV/opentlv-testlab/releases/tag/v0.1.0-rc.1
