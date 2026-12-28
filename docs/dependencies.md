@@ -11,9 +11,11 @@ Corpus, and how a contributor checks and uses them from a clean checkout.
 [`pins.json`](../pins.json) is the machine-readable source of every pin;
 the build and the [compatibility check](#compatibility-check) read it.
 
-The [CMake project](../CMakeLists.txt) builds the pinned OpenTLV library
-and generates the version and revision constants for the handshake. It also
-builds the `opentlv-adapter` executable from the sources in `src/`.
+The [root CMake project](../CMakeLists.txt) delegates to the
+[OpenTLV adapter](../adapters/cpp/opentlv/CMakeLists.txt), which builds the
+pinned OpenTLV library and generates the version and revision constants for
+the handshake. It also builds the `opentlv-adapter` executable from the
+sources in `adapters/cpp/opentlv/src/`.
 
 The [tlv-rs adapter](tlv-rs.md) builds with Cargo. Its lockfile pins the
 crate archives and transitive dependencies for both x64 platforms.

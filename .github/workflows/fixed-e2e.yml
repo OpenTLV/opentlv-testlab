@@ -86,8 +86,8 @@ jobs:
       - name: Build the pinned Go observer
         run: |
           mkdir -p build
-          go -C adapters/go-tlv mod download -json github.com/pauloavelar/go-tlv > build/go-tlv-module.json
-          go -C adapters/go-tlv build -mod=readonly -trimpath -o ../../build/go-tlv-observer .
+          go -C adapters/go/go-tlv mod download -json github.com/pauloavelar/go-tlv > build/go-tlv-module.json
+          go -C adapters/go/go-tlv build -mod=readonly -trimpath -o ../../../build/go-tlv-observer .
       - name: Install pinned Probe and Corpus
         run: |
           for dep in probe corpus; do
@@ -124,10 +124,10 @@ jobs:
       - name: Build the locked adapter
         run: |
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-          cargo build --release --locked --manifest-path adapters/tlv-rs/Cargo.toml
+          cargo build --release --locked --manifest-path adapters/rust/tlv-rs/Cargo.toml
           rustc -vV > build/tlv-rs/toolchain.txt
           git rev-parse HEAD >> build/tlv-rs/toolchain.txt
-          cargo metadata --offline --locked --format-version 1 --manifest-path adapters/tlv-rs/Cargo.toml \
+          cargo metadata --offline --locked --format-version 1 --manifest-path adapters/rust/tlv-rs/Cargo.toml \
             > build/tlv-rs/cargo-metadata.json
       - name: Install pinned Probe and Corpus
         run: |
@@ -159,7 +159,7 @@ jobs:
           path: |
             build/tlv-rs/report.json
             build/tlv-rs/toolchain.txt
-            adapters/tlv-rs/Cargo.lock
+            adapters/rust/tlv-rs/Cargo.lock
             pins.json
             known-defects.json
 
@@ -185,10 +185,10 @@ jobs:
       - name: Build the locked adapter
         run: |
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-          cargo build --release --locked --manifest-path adapters/tlv-codec/Cargo.toml
+          cargo build --release --locked --manifest-path adapters/rust/tlv-codec/Cargo.toml
           rustc -vV > build/tlv-codec/toolchain.txt
           git rev-parse HEAD >> build/tlv-codec/toolchain.txt
-          cargo metadata --offline --locked --format-version 1 --manifest-path adapters/tlv-codec/Cargo.toml \
+          cargo metadata --offline --locked --format-version 1 --manifest-path adapters/rust/tlv-codec/Cargo.toml \
             > build/tlv-codec/cargo-metadata.json
       - name: Install pinned Probe and Corpus
         run: |
@@ -214,7 +214,7 @@ jobs:
           path: |
             build/tlv-codec/smoke.json
             build/tlv-codec/toolchain.txt
-            adapters/tlv-codec/Cargo.lock
+            adapters/rust/tlv-codec/Cargo.lock
             pins.json
 
   fixed-e2e:

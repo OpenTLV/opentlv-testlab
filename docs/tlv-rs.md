@@ -27,13 +27,13 @@ exited successfully with zero unresolved or known findings.
 
 ## What the adapter observes
 
-The [Cargo lockfile](../adapters/tlv-rs/Cargo.lock) pins tlv-rs 0.3.0
+The [Cargo lockfile](../adapters/rust/tlv-rs/Cargo.lock) pins tlv-rs 0.3.0
 and all transitive crates by version and checksum. The published crate's
 VCS metadata identifies commit `6025be27a44034b04328d2ed4f9d7fd1ad00e22d`.
 The [pins](../pins.json) record its archive digest and this revision.
 Upstream provides the crate under MIT OR Apache-2.0. [Upstream manifest](https://github.com/Frostie314159/tlv-rs/blob/6025be27a44034b04328d2ed4f9d7fd1ad00e22d/Cargo.toml).
 
-The [decoder](../adapters/tlv-rs/src/decode.rs) selects a fixed tag array
+The [decoder](../adapters/rust/tlv-rs/src/decode.rs) selects a fixed tag array
 and a native unsigned length type, then calls `gread_with` for each
 `RawTLV` until the library cursor reaches the end. Each returned tag is
 rendered at full width, reversing its octets for little-endian tags.
@@ -62,7 +62,7 @@ case "$(uname -s)" in
 esac
 out="build/tlv-rs/$platform"
 mkdir -p "$out"
-manifest=adapters/tlv-rs/Cargo.toml
+manifest=adapters/rust/tlv-rs/Cargo.toml
 cargo +1.88.0 build --release --locked --manifest-path "$manifest" --target-dir "$out"
 cargo +1.88.0 metadata --locked --offline --format-version 1 --manifest-path "$manifest" > "$out/metadata.json"
 adapter="./$out/release/tlv-rs-adapter$suffix"

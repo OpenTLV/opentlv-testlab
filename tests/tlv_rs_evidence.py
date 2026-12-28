@@ -20,7 +20,7 @@ def inspect(report_path, corpus, cargo_metadata):
     session, = report["implementations"]
     assert session["session"]["status"] == "completed"
     pin = json.loads(Path("pins.json").read_bytes())["tlv_rs"]
-    lock = tomllib.loads(Path("adapters/tlv-rs/Cargo.lock").read_text(encoding="utf-8"))
+    lock = tomllib.loads(Path("adapters/rust/tlv-rs/Cargo.lock").read_text(encoding="utf-8"))
     crate, = (p for p in lock["package"] if p["name"] == "tlv-rs")
     assert (crate["version"], crate["checksum"]) == (pin["version"], pin["archive"]["sha256"])
     if cargo_metadata:

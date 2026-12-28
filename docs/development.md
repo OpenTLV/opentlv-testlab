@@ -223,6 +223,32 @@ needs it, and list it in the
 [README layout table](../README.md#repository-layout). Do not add empty
 placeholder directories or `.gitkeep` files for planned work.
 
+### Add an adapter
+
+Put each Probe adapter in `adapters/<language>/<library>/`:
+
+| Adapter | Directory | Build |
+| --- | --- | --- |
+| OpenTLV | `adapters/cpp/opentlv/` | [CMake](dependencies.md#build-from-a-clean-checkout), from the repository root |
+| go-tlv | `adapters/go/go-tlv/` | [Go](go-tlv.md#reproduce-the-protocol-checks) |
+| tlv-codec | `adapters/rust/tlv-codec/` | [Cargo](tlv-codec.md#reproduce-the-protocol-checks) |
+| tlv-rs | `adapters/rust/tlv-rs/` | [Cargo](tlv-rs.md#reproduce-the-runs) |
+
+- Choose the language of the adapter's native implementation. For example,
+  the Python protocol wrapper of go-tlv stays with its Go observer in
+  `adapters/go/go-tlv/`. Create a language directory only with its first
+  adapter.
+- Keep the sources, build configuration, manifests, lockfiles, supporting
+  scripts, and format-specific code of the adapter in its directory. Write
+  build output to `build/`. List generated lockfiles in `REUSE.toml`.
+- Keep shared files at their existing locations: tests in `tests/`,
+  dependency pins in `pins.json`, and known-defect declarations in
+  `known-defects.json`. Experiments that call a library's API directly,
+  without the Probe protocol, are not adapters and stay in `tests/`.
+- Document how to build and run the adapter in `docs/`, add its checks to
+  the [Fixed workflow](ci.md#fixed-tlv-conformance), and add it to the table
+  above.
+
 ## Pinned tools
 
 `requirements-dev.in` lists the direct contributor tools with exact versions.

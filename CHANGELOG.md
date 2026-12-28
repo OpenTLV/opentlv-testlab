@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Organized the Probe adapters by language and library under `adapters/<language>/<library>/`, including the OpenTLV adapter with its CMake targets, and documented where to add an adapter. Executable paths, adapter identities and conformance results are unchanged. (#69)
+
 ### Added
 
 - Documented how maintainers retain, restore, verify and clean up private finding evidence, and separated the internal record from upstream reporting and disclosure. (#66)

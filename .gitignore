@@ -7,7 +7,7 @@
 
 # Local scratch output, such as task build directories and test logs
 /build/
-/adapters/tlv-rs/target/
+/adapters/rust/*/target/
 
 # Tool caches
 .cache/

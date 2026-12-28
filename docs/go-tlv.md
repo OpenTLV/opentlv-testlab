@@ -13,7 +13,7 @@ the pinned Corpus and compares check IDs and definition digests with the
 
 ## What the library observes
 
-The [protocol adapter](../adapters/go-tlv/adapter.py) accepts strict, flat
+The [protocol adapter](../adapters/go/go-tlv/adapter.py) accepts strict, flat
 sequence decode. The tag and length can each occupy one to eight octets.
 One byte order must work for both fields. The orders may differ when either
 width is one. The multi-octet field then determines the order. When both
@@ -22,7 +22,7 @@ widths are one, the adapter uses the tag's order.
 The Python process uses the pinned Probe strict JSON reader and protocol
 schemas. It verifies the observer's linked Go module version and checksum
 at handshake. For each supported request it passes the widths, shared order
-and original input bytes to the [Go observer](../adapters/go-tlv/main.go).
+and original input bytes to the [Go observer](../adapters/go/go-tlv/main.go).
 The observer calls `CreateDecoder` and `DecodeBytes` once per request,
 including empty input. It renders each returned numeric tag with leading
 zeroes to at least the configured width. All returned tag digits, element
@@ -55,8 +55,8 @@ and Python installation commands. In a POSIX shell:
 
 ```sh
 mkdir -p build
-go -C adapters/go-tlv mod download -json github.com/pauloavelar/go-tlv > build/go-tlv-module.json
-go -C adapters/go-tlv build -mod=readonly -trimpath -o ../../build/go-tlv-observer .
+go -C adapters/go/go-tlv mod download -json github.com/pauloavelar/go-tlv > build/go-tlv-module.json
+go -C adapters/go/go-tlv build -mod=readonly -trimpath -o ../../../build/go-tlv-observer .
 python tests/go_tlv_adapter.py build/go-tlv-observer build/deps/opentlv-corpus \
   build/go-tlv-module.json build/go-tlv-smoke.json
 ```

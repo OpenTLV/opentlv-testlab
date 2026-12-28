@@ -15,7 +15,7 @@ from jsonschema import Draft202012Validator
 from opentlv_probe.adapter import ProtocolViolation, encode, read_record
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 STANDARD = {"ref": "urn:opentlv:corpus:standard:fixed:1", "rules": "flat"}
 DECODE = {"operation": "decode", "strictness": "strict", "view": "sequence"}
 ORDERS = ("big-endian", "little-endian")
