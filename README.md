@@ -33,6 +33,9 @@ Both passed all 282 checks locally on the same candidate revision.
 TestLab selected Jhuster/TLV first to exercise how it records library limits.
 The [repeatable C experiment](docs/external-fixed-libraries.md#reproduce-the-jhustertlv-c-observations)
 shows that the C API loses repeated tags, so strict sequence decode is unsupported.
+The [Java experiment](docs/external-fixed-libraries.md#reproduce-the-jhustertlv-java-observations)
+uses the same inputs. Java retains the last value for a repeated tag, while
+C retains the first.
 The [Rust tlv-rs adapter](docs/tlv-rs.md) passed 154 strict-sequence checks
 through Probe on Linux and Windows x64. Probe excluded 128 checks by length
 width. The [Go adapter](docs/go-tlv.md) covers 175 checks in the
