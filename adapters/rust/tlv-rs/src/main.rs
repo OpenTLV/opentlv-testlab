@@ -32,7 +32,7 @@ fn handshake(line: &str) -> Result<Value> {
     {
         return Err("invalid hello or no common protocol version".into());
     }
-    let pins: Value = serde_json::from_str(include_str!("../../../pins.json"))?;
+    let pins: Value = serde_json::from_str(include_str!("../../../../pins.json"))?;
     let library = &pins["tlv_rs"];
     let mut limits = Vec::new();
     if usize::BITS < 64 {

@@ -35,7 +35,7 @@ def test_adapter(observer, corpus, module, report):
     info = json.loads(Path(metadata["Info"]).read_bytes())
     assert info["Origin"]["Hash"] == pin["commit"]
     assert hashlib.sha256(Path(metadata["Zip"]).read_bytes()).hexdigest() == pin["archive"]["sha256"]
-    args = [sys.executable, ROOT / "adapters/go-tlv/adapter.py", observer]
+    args = [sys.executable, ROOT / "adapters/go/go-tlv/adapter.py", observer]
     hello = {"type": "hello", "versions": [2, 1]}
     records = [hello]
     expected = []

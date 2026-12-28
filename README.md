@@ -170,12 +170,13 @@ describes the artifact contents and merge policy.
 | Path | Contents |
 | --- | --- |
 | `.github/` | GitHub Actions workflows and the Dependabot configuration |
-| `CMakeLists.txt`, `cmake/` | Native build, revision metadata, and compatibility checks for integration pins |
+| `adapters/<language>/<library>/` | Probe [adapters](docs/development.md#add-an-adapter), each with its sources, build configuration, manifests, and supporting scripts |
+| `CMakeLists.txt` | Entry point of the native build |
+| `cmake/` | Compatibility checks for integration pins |
 | `docs/` | Contributor documentation and the governance record |
 | `LICENSES/` | License texts referenced by the SPDX metadata |
 | `schemas/` | JSON Schema of the [findings registry](docs/findings-registry.md) records |
 | `scripts/` | Schema and consistency check of the findings registry, the renderer of its report, the check of the known-defect declarations, and the release asset tool |
-| `src/` | Native adapter and JSON record handling |
 | `tests/` | Adapter checks against the pinned Probe wire contracts, tests of the findings registry check, its report, and the known-defect declaration check with synthetic records, the evidence check of the Fixed TLV run, checks of the synthetic report examples, the end-to-end verification of the findings workflow, and tests of the release asset tool |
 
 The root holds the repository metadata and configuration. It includes

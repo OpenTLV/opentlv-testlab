@@ -35,7 +35,7 @@ def field(width, order):
 
 
 def check_identity(pin, cargo_metadata):
-    lock = tomllib.loads((ROOT / "adapters/tlv-codec/Cargo.lock").read_text(encoding="utf-8"))
+    lock = tomllib.loads((ROOT / "adapters/rust/tlv-codec/Cargo.lock").read_text(encoding="utf-8"))
     crate, = (p for p in lock["package"] if p["name"] == "tlv-codec")
     assert (crate["version"], crate["checksum"]) == (pin["version"], pin["archive"]["sha256"])
     assert pin["revision"] == "sha256:" + pin["archive"]["sha256"]

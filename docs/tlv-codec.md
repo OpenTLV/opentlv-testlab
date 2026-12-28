@@ -25,7 +25,7 @@ Eligibility is not a pass count.
 
 The [pins](../pins.json) record the version, archive digest, reported
 revision and the VCS metadata as published. The
-[Cargo lockfile](../adapters/tlv-codec/Cargo.lock) pins the crate and all
+[Cargo lockfile](../adapters/rust/tlv-codec/Cargo.lock) pins the crate and all
 transitive adapter crates by version and checksum. 0.2.3 is the first
 release whose sequence iterator accepts a fixed-width length codec.
 
@@ -40,7 +40,7 @@ so both spellings are accepted for it. Probe excludes every other
 configuration before assigning a request ID. The adapter targets 64-bit
 platforms only.
 
-The [decoder](../adapters/tlv-codec/src/decode.rs) selects the built-in
+The [decoder](../adapters/rust/tlv-codec/src/decode.rs) selects the built-in
 tag type and `FixedLen<N>`, then collects `TlvIter::with_codec` over the
 original input. The adapter implements no tag, length or sequence parsing.
 Each returned tag number is rendered at its full width. Each value comes
@@ -107,7 +107,7 @@ case "$(uname -s)" in
   MINGW*|MSYS*) suffix=.exe ;;
 esac
 out=build/tlv-codec
-manifest=adapters/tlv-codec/Cargo.toml
+manifest=adapters/rust/tlv-codec/Cargo.toml
 cargo +1.88.0 build --release --locked --manifest-path "$manifest" --target-dir "$out"
 cargo +1.88.0 metadata --locked --offline --format-version 1 --manifest-path "$manifest" > "$out/cargo-metadata.json"
 python tests/tlv_codec_adapter.py "./$out/release/tlv-codec-adapter$suffix" build/deps/opentlv-corpus \

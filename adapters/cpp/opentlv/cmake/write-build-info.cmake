@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 cmake_minimum_required(VERSION 3.24)
-set(root "${CMAKE_CURRENT_LIST_DIR}/..")
+set(root "${CMAKE_CURRENT_LIST_DIR}/../../../..")
 file(READ "${root}/pins.json" pins)
 string(JSON library_version GET "${pins}" "${LIBRARY_PIN}" version)
 string(JSON library_revision GET "${pins}" "${LIBRARY_PIN}" commit)
