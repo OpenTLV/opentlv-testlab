@@ -25,6 +25,5 @@ public class JhusterObserver {
         System.out.print("repeated-tag\n");
         lookup(repeated, 2);
         lookup(repeated, 1);
-        System.out.printf("serialized %s\n", HEX.formatHex(repeated.serialize()));
     }
 }
