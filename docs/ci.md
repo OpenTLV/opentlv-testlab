@@ -48,6 +48,8 @@ wheel digest, Corpus revision and observed results.
 The [go-tlv job](go-tlv.md#reproduce-the-protocol-checks) verifies the
 module identity, exercises every width/order combination, checks the
 coverage beyond Rust and validates a four-case Probe smoke report on Linux.
+It retains the smoke report, Go toolchain identity, TestLab revision, pins,
+declarations and `go.sum` in `go-tlv-ubuntu-24.04-<run ID>-<attempt>`.
 
 The [tlv-rs matrix](tlv-rs.md) verifies the locked Rust build, both protocol
 transcripts and the pinned selection on each platform. Each matrix job retains
@@ -59,7 +61,12 @@ the locked crate identity, exercises every width/order combination, checks
 the eligible coverage and runs a four-case Probe smoke scope on each
 platform. The smoke scope is not a complete conformance run. Each matrix
 job retains its smoke report, Rust toolchain identity, TestLab revision,
-pins and Cargo lockfile in `tlv-codec-<runner>-<run ID>-<attempt>`.
+pins, declarations and Cargo lockfile in
+`tlv-codec-<runner>-<run ID>-<attempt>`.
+
+Every job checks its report as [evidence of exactly one run](fixed-execution.md#evidence-of-each-run).
+The OpenTLV candidate runs are manual, and the direct experiments have no
+Probe report.
 
 `fixed-e2e` uses GCC and G++ 13 and the
 [clean-checkout build](dependencies.md#build-from-a-clean-checkout).
@@ -72,7 +79,9 @@ Before the run, it checks that
 [old and mixed dependencies](dependencies.md#compatibility-check) fail and
 exercises the adapter protocol and its declared support. It also reads the
 declarations with the pinned Probe package through the tests of the
-declaration check, which cannot be skipped in this job.
+declaration check, which cannot be skipped in this job. The
+[evidence tests](../tests/test_fixed_evidence.py) then confirm that swapped,
+stale, incomplete and incompatible reports are rejected.
 
 **Job outcome.** The Probe step returns the CLI exit status. An unresolved
 mismatch (3), an execution failure, zero judged checks, a stale required
@@ -97,11 +106,11 @@ from the following table. A setup failure can leave only build provenance.
 
 The [evidence check](../tests/fixed_evidence.py) validates the report
 identity and schema, its declaration references, protocol records,
-revisions, command, the complete Corpus snapshot and selection. It checks
-that unsupported results are accounted for separately, that a successful
-execution has judged observations, that the report records the committed
-declarations unchanged, that only failed checks have a disposition, and
-that no declaration is out of scope; see
+revisions, platform, command, the complete Corpus snapshot and selection. It
+requires a judged result for every reviewed check, so a lost check fails even
+when the totals stay the same. It also checks that the report records the
+committed declarations unchanged, that only a current declaration makes a
+failure known, and that `provenance.txt` names the same revisions; see
 [evidence of the run](known-defects.md#evidence-of-the-run). Probe supplies
 every verdict, disposition, and declaration outcome.
 

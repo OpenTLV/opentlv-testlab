@@ -157,6 +157,16 @@ repos:
         pass_filenames: false
         always_run: true
 
+      # Baseline evidence: the retained reports against the identity, hash and
+      # results that the baseline records. See
+      # docs/pre-migration-baseline.md#run-the-reconciliation.
+      - id: evidence-baseline-tests
+        name: Test the baseline evidence check
+        entry: python -m unittest discover -s tests -p test_evidence_baseline.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
       # Markdown
       - id: pymarkdown
         name: Lint Markdown

@@ -1,0 +1,122 @@
+{
+  "report_schema": "urn:opentlv:probe:schema:report:2",
+  "corpus_files": {
+    "registry.json": "1c63c0f5736db9c38a8ea9b2d01367c081eaac39d7590da5fbf6dbe719ee7384",
+    "lifecycle.json": "3ac67c25dd41fb959db37176ad3cb682b6ba749c05d8c93cdb02184a7dea3017"
+  },
+  "reports": [
+    {
+      "column": "opentlv_0_2_0_reader",
+      "platform": "linux",
+      "adapter": {
+        "name": "opentlv-adapter",
+        "version": "0.1.0-dev",
+        "revision": "4df6e1d365b73666fea8c0e2f13b3bdcfe1b3a0e"
+      },
+      "implementation": {
+        "name": "OpenTLV",
+        "version": "0.2.0",
+        "revision": "63cde84f5b7f7f45785e29eff58e30c5bb7caf4c"
+      },
+      "sha256": "8e9d04cde03f62bff54356c4804495c2879b6b1aca6fea6bf6f77b4afd19c190"
+    },
+    {
+      "column": "candidate_reader",
+      "platform": "linux",
+      "adapter": {
+        "name": "opentlv-adapter",
+        "version": "0.1.0-dev"
+      },
+      "implementation": {
+        "name": "OpenTLV",
+        "version": "0.2.0",
+        "revision": "4199cd2d13070e3ee3ce630dca1765c8b76bcd26"
+      },
+      "sha256": "90d7faba34fd017c428be0a1e53150f302ea4fb5ac039a463e612c9f0f2c39c0"
+    },
+    {
+      "column": "candidate_cursor",
+      "platform": "linux",
+      "adapter": {
+        "name": "opentlv-format-cursor",
+        "version": "0.1.0-dev"
+      },
+      "implementation": {
+        "name": "OpenTLV",
+        "version": "0.2.0",
+        "revision": "4199cd2d13070e3ee3ce630dca1765c8b76bcd26"
+      },
+      "sha256": "4b3261f61e611dc5b708cde97bfbc7e93e89f43b2164a5d80dbc30f8a67fd39a"
+    },
+    {
+      "column": "tlv_rs_linux",
+      "platform": "linux",
+      "adapter": {
+        "name": "tlv-rs-adapter",
+        "version": "0.1.0"
+      },
+      "implementation": {
+        "name": "tlv-rs",
+        "version": "0.3.0",
+        "revision": "6025be27a44034b04328d2ed4f9d7fd1ad00e22d"
+      },
+      "sha256": "4264417979be79f848ec584320eb5e69a3999ab94260d73a52fd9422af967654"
+    },
+    {
+      "column": "tlv_rs_windows",
+      "platform": "win32",
+      "adapter": {
+        "name": "tlv-rs-adapter",
+        "version": "0.1.0"
+      },
+      "implementation": {
+        "name": "tlv-rs",
+        "version": "0.3.0",
+        "revision": "6025be27a44034b04328d2ed4f9d7fd1ad00e22d"
+      },
+      "sha256": "35d42c5012ee893aa1b6b7076227ac601039ab7b4a1a786295333ff06f9ca97f"
+    },
+    {
+      "column": "go_tlv_smoke",
+      "platform": "linux",
+      "adapter": {
+        "name": "go-tlv-adapter",
+        "version": "0.1.0"
+      },
+      "implementation": {
+        "name": "go-tlv",
+        "version": "1.1.0",
+        "revision": "3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d"
+      },
+      "sha256": null
+    },
+    {
+      "column": "tlv_codec_smoke",
+      "platform": "linux",
+      "adapter": {
+        "name": "tlv-codec-adapter",
+        "version": "0.1.0"
+      },
+      "implementation": {
+        "name": "tlv-codec",
+        "version": "0.2.3",
+        "revision": "sha256:e5e9b864741e2d262612049c230bac9b5395cd32b912ae1e29fb9ef33ecb8ee4"
+      },
+      "sha256": "a98e571eca81f19d156840a75acfed75f1cc3eed7a7de77f53628d2bb6ee9632"
+    },
+    {
+      "column": "tlv_codec_smoke",
+      "platform": "win32",
+      "adapter": {
+        "name": "tlv-codec-adapter",
+        "version": "0.1.0"
+      },
+      "implementation": {
+        "name": "tlv-codec",
+        "version": "0.2.3",
+        "revision": "sha256:e5e9b864741e2d262612049c230bac9b5395cd32b912ae1e29fb9ef33ecb8ee4"
+      },
+      "sha256": "7eb816a2acf52a0b61c23adac3da7e73a624bd94b9375e947236e6deae11f6d1"
+    }
+  ]
+}

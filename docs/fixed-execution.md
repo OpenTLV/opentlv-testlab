@@ -74,10 +74,52 @@ With the dependency checkouts in `build/deps/`, the same checks and more,
 as the hosted job runs them, are:
 
 ```sh
-python tests/fixed_evidence.py
+python tests/fixed_evidence.py --run opentlv-reader
 ```
 
-It needs `build/probe-exit.txt` with the exit status of the run.
+It needs `build/probe-exit.txt` with the exit status of the run, and a clean
+checkout, because the adapter reports its TestLab revision.
+
+### Evidence of each run
+
+The [evidence check](../tests/fixed_evidence.py) accepts a report only as the
+run that it names. Adapters can have equal check records, so it compares the
+adapter, library revision, platform, scope and command as well.
+
+| `--run` | Adapter | Scope | Required checks | Report |
+| --- | --- | --- | ---: | --- |
+| `opentlv-reader` | Public Reader, OpenTLV release | Full, 410 checks | 410 | `build/fixed-report.json` |
+| `candidate-reader` | Public Reader, OpenTLV candidate | Full, 410 checks | 410 | `build/fixed-candidate/reader-report.json` |
+| `candidate-cursor` | Generic cursor, OpenTLV candidate | Full, 410 checks | 410 | `build/fixed-candidate/cursor-report.json` |
+| `tlv-rs` | tlv-rs | Full, 410 checks | 226 | `--report` |
+| `go-tlv-smoke` | go-tlv | Smoke, 4 checks | 3 | `--report` |
+| `tlv-codec-smoke` | tlv-codec | Smoke, 4 checks | 3 | `--report` |
+
+A required check needs a `pass`, or a `fail` that a current
+[declaration](known-defects.md) matches. Every other check must be
+`unsupported`. The check takes the required checks from the pinned Corpus and
+the reviewed configurations of each library, not from the handshake. It names
+each lost check. All checks of the
+[baseline](pre-migration-baseline.md) must still be selected with their
+reviewed digest and the same support. Change the reviewed scope in the script
+only together with a reviewed change of the adapter or the pins.
+
+All these runs use one adapter session and report version 5. Version 6 is for
+runs with isolation or resource limits, which TestLab does not use. The check
+rejects it and every older version.
+
+To check a report from a CI artifact, use a clean checkout of the TestLab
+commit in its toolchain record, with the pinned Probe and Corpus:
+
+```sh
+python tests/fixed_evidence.py --run tlv-rs --platform win32 \
+  --report <artifact>/build/tlv-rs/report.json --provenance <artifact>/build/tlv-rs/toolchain.txt
+```
+
+`--platform` is `linux` or `win32`, and the current platform by default.
+`--provenance` also requires the TestLab commit and the toolchain platform of
+the build. The handshakes of go-tlv, tlv-rs and tlv-codec do not name the
+TestLab commit, so only this record binds their reports to it.
 
 Keep the [dependency pins](../pins.json) and `known-defects.json` with the
 report. The pins identify the Probe and Corpus commits, and the report
@@ -162,7 +204,7 @@ for api in reader cursor; do
   echo "$code" > "$out/$api-exit.txt"
 done
 for api in reader cursor; do
-  python tests/fixed_evidence.py --candidate "$api"
+  python tests/fixed_evidence.py --run "candidate-$api"
   test "$(cat "$out/$api-exit.txt")" -eq 0
 done
 ```

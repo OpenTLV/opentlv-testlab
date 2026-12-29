@@ -12,9 +12,10 @@ import sys
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
-from opentlv_probe import load_snapshot, report_error
+from opentlv_probe import load_snapshot
 from opentlv_probe.adapter import parse_handshake, read_record
 
+from fixed_evidence import verify_file
 import release_contract as contract
 from release_contract import DECODE, PINS, ROOT, STANDARD
 
@@ -26,7 +27,7 @@ def field(width, order):
     return {"width": width, "byte_order": order}
 
 
-def test_adapter(observer, corpus, module, report):
+def test_adapter(observer, corpus, module, report, provenance):
     pin = PINS["go_tlv"]
     metadata = json.loads(module.read_bytes())
     assert metadata["Path"] == "github.com/pauloavelar/go-tlv"
@@ -108,9 +109,7 @@ def test_adapter(observer, corpus, module, report):
                     "--known-defects", ROOT / "known-defects.json", "--report", report,
                     *contract.SELECTION, "--case", "fixed.flat.000004", "--case", "fixed.flat.000008",
                     "--case", "fixed.flat.000012", "--case", "fixed.flat.000016", "--", *args], check=True)
-    evidence = json.loads(report.read_bytes())
-    assert report_error(evidence) is None
-    session, = evidence["implementations"]
+    session = verify_file("go-tlv-smoke", report, corpus=corpus, provenance=provenance)
     assert [(c["verdict"], c["reason_match"]) for c in session["checks"]] == [
         ("pass", None), ("unsupported", None), ("pass", "ancestor"), ("pass", "exact"),
     ]
@@ -122,5 +121,6 @@ if __name__ == "__main__":
     parser.add_argument("corpus", type=Path)
     parser.add_argument("module", type=Path, help="go mod download -json output")
     parser.add_argument("report", type=Path, help="destination for the Probe smoke report")
+    parser.add_argument("--provenance", type=Path, help="the toolchain record that is retained with the report")
     args = parser.parse_args()
-    test_adapter(args.observer.resolve(), args.corpus, args.module, args.report)
+    test_adapter(args.observer.resolve(), args.corpus, args.module, args.report, args.provenance)

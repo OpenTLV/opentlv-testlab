@@ -29,9 +29,11 @@ import release_assets  # noqa: E402
 VERSION = "0.1.0-rc.1"
 PINS = {
     "opentlv": {"version": "0.2.0", "commit": "1" * 40},
-    "probe": {"commit": "2" * 40},
-    "corpus": {"commit": "3" * 40},
+    "probe": {"commit": "2" * 40, "report_schema_version": 5},
+    "corpus": {"commit": "3" * 40, "snapshot_sha256": "4" * 64, "standard": "urn:example:fixed"},
 }
+DECLARATIONS = b'{\n  "declarations": []\n}\n'
+SELECTION = [("a", "d1"), ("b", "d2"), ("c", "d3")]
 GIT_ENV = {
     "GIT_CONFIG_GLOBAL": os.devnull,
     "GIT_CONFIG_NOSYSTEM": "1",
@@ -49,12 +51,19 @@ def run_git(repo, *args):
                           env={**os.environ, **GIT_ENV}).stdout.strip()
 
 
-def report(sha, selected=3, **changes):
+def report(sha, selected=3, checks=SELECTION, library="1" * 40, **changes):
     value = {
+        "schema": "urn:opentlv:probe:schema:report:5",
+        "reproduction": {"command": ["opentlv-probe", "run", "--report", "build/fixed-report.json", "--",
+                                     "build/adapter/opentlv-adapter"]},
+        "corpus": {"snapshot": {"commit": "3" * 40, "sha256": "4" * 64}},
+        "selection": {"cases": [], "requests": [["urn:example:fixed", "flat", "decode", "strict", "sequence"]]},
+        "known_defects": {"sha256": hashlib.sha256(DECLARATIONS).hexdigest()},
         "ci": {"result": "success", "exit_code": 0, "reasons": []},
         "implementations": [{
             "adapter": {"name": "opentlv-adapter", "version": "0.1.0-dev", "revision": sha},
-            "implementation": {"name": "OpenTLV", "version": "0.2.0", "revision": "1" * 40},
+            "implementation": {"name": "OpenTLV", "version": "0.2.0", "revision": library},
+            "checks": [{"check_id": name, "digest": digest, "state": "active"} for name, digest in checks],
             "counts": {"selected": selected, "judged": selected, "pass": selected, "fail": 0, "known": 0,
                        "unresolved": 0, "unsupported": 0},
         }],
@@ -72,7 +81,7 @@ class ReleaseAssetsTest(unittest.TestCase):
         self.repo.mkdir()
         run_git(self.repo, "init", "--quiet", "--initial-branch=main")
         (self.repo / "pins.json").write_bytes(json.dumps(PINS, indent=2).encode() + b"\n")
-        (self.repo / "known-defects.json").write_bytes(b'{\n  "declarations": []\n}\n')
+        (self.repo / "known-defects.json").write_bytes(DECLARATIONS)
         (self.repo / "src").mkdir()
         (self.repo / "src/main.cpp").write_bytes(b"int main() { return 0; }\n")
         (self.repo / "run.sh").write_bytes(b"#!/bin/sh\nexit 0\n")
@@ -186,6 +195,19 @@ class ReleaseAssetsTest(unittest.TestCase):
                                                                        "reasons": ["unresolved-mismatch"]})},
             "other adapter": {"fixed-report.json": report(other)},
             "other selection": {"fixed-report.json": report(self.sha, selected=2)},
+            "candidate report": {"fixed-report.json": report(self.sha, library="5" * 40)},
+            "lost check with the same count": {
+                "fixed-report.json": report(self.sha, checks=[("a", "d1"), ("b", "d2"), ("d", "d3")])},
+            "other definition": {"fixed-report.json": report(self.sha, checks=[("a", "d1"), ("b", "d2"), ("c", "d4")])},
+            "other snapshot": {"fixed-report.json": report(
+                self.sha, corpus={"snapshot": {"commit": "3" * 40, "sha256": "5" * 64}})},
+            "other report version": {"fixed-report.json": report(self.sha, schema="urn:opentlv:probe:schema:report:2")},
+            "other recorded declarations": {"fixed-report.json": report(self.sha, known_defects={"sha256": "0" * 64})},
+            "smoke scope": {"fixed-report.json": report(self.sha, selection={
+                "cases": ["a"], "requests": [["urn:example:fixed", "flat", "decode", "strict", "sequence"]]})},
+            "other adapter command": {"fixed-report.json": report(self.sha, reproduction={"command": [
+                "opentlv-probe", "run", "--report", "build/fixed-candidate/reader-report.json", "--",
+                "build/fixed-candidate/opentlv-adapter"]})},
             "empty selection": {"fixed-selection.tsv": b""},
         }
         for index, (case, overrides) in enumerate(cases.items()):

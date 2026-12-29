@@ -12,9 +12,10 @@ import sys
 import tomllib
 
 from jsonschema import Draft202012Validator
-from opentlv_probe import load_snapshot, report_error
+from opentlv_probe import load_snapshot
 from opentlv_probe.adapter import parse_handshake, read_record
 
+from fixed_evidence import verify_file
 import release_contract as contract
 from release_contract import DECODE, PINS, ROOT, STANDARD
 
@@ -45,7 +46,7 @@ def check_identity(pin, cargo_metadata):
     assert vcs["git"] == {"sha1": pin["vcs"]["commit"], "dirty": pin["vcs"]["dirty"]}
 
 
-def test_adapter(adapter, corpus, cargo_metadata, report):
+def test_adapter(adapter, corpus, cargo_metadata, report, provenance):
     pin = PINS["tlv_codec"]
     check_identity(pin, cargo_metadata)
     records = [{"type": "hello", "versions": [3, 2, 1]}]
@@ -131,10 +132,7 @@ def test_adapter(adapter, corpus, cargo_metadata, report):
     subprocess.run([sys.executable, "-m", "opentlv_probe", "run", "--corpus", corpus,
                     "--known-defects", ROOT / "known-defects.json", "--report", report,
                     *contract.SELECTION, *cases, "--", adapter], check=True)
-    evidence = json.loads(report.read_bytes())
-    assert report_error(evidence) is None
-    session, = evidence["implementations"]
-    assert session["implementation"] == {"name": "tlv-codec", "version": pin["version"], "revision": pin["revision"]}
+    session = verify_file("tlv-codec-smoke", report, corpus=corpus, provenance=provenance)
     outcomes = {c["check_id"].split("/")[0]: (c["verdict"], c["reason_match"]) for c in session["checks"]}
     assert outcomes == SMOKE, outcomes
     print(f"Probe smoke scope: {', '.join(SMOKE)}; 3 passed, 1 unsupported configuration.")
@@ -146,5 +144,6 @@ if __name__ == "__main__":
     parser.add_argument("corpus", type=Path)
     parser.add_argument("cargo_metadata", type=Path, help="cargo metadata --format-version 1 output")
     parser.add_argument("report", type=Path, help="destination for the Probe smoke report")
+    parser.add_argument("--provenance", type=Path, help="the toolchain record that is retained with the report")
     args = parser.parse_args()
-    test_adapter(args.adapter.resolve(), args.corpus, args.cargo_metadata, args.report)
+    test_adapter(args.adapter.resolve(), args.corpus, args.cargo_metadata, args.report, args.provenance)
