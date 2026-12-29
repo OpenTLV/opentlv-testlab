@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Recorded the evidence baseline of TestLab 0.2.0 before the Corpus migration, with the pins, scope and result of every adapter run, the old and new definition digest of all 282 checks, and a check that reconciles them with a new Corpus snapshot. (#98)
+
 ## [0.2.0] - 2026-12-28
 
 ### Changed

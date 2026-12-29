@@ -21,6 +21,8 @@ path = [
   "docs/evidence/tlv-rs/linux-x64.json",
   "docs/evidence/tlv-rs/windows-x64.json",
   "docs/evidence/uttlv/observations.json",
+  # Tab-separated values, which have no comment syntax.
+  "docs/evidence/pre-migration/checks.tsv",
   "known-defects.json",
   "pins.json",
   "schemas/finding-1.schema.json",
