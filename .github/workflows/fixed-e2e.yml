@@ -33,6 +33,15 @@ defaults:
   run:
     shell: bash
 
+# The strict sequence decode and the three strict lookups. The full runs select
+# all of them, so that each report states the support for each request.
+env:
+  FIXED_REQUESTS: >-
+    --request urn:opentlv:corpus:standard:fixed flat decode strict sequence
+    --request urn:opentlv:corpus:standard:fixed flat lookup strict first
+    --request urn:opentlv:corpus:standard:fixed flat lookup strict last
+    --request urn:opentlv:corpus:standard:fixed flat lookup strict any
+
 jobs:
   jhuster-java-direct:
     runs-on: ubuntu-24.04
@@ -107,6 +116,7 @@ jobs:
         run: |
           python tests/go_tlv_adapter.py build/go-tlv-observer build/deps/opentlv-corpus \
             build/go-tlv-module.json build/go-tlv-smoke.json --provenance build/go-tlv-toolchain.txt
+          python scripts/request_results.py build/go-tlv-smoke.json >> "$GITHUB_STEP_SUMMARY"
       - name: Retain the smoke report and build identity
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -167,10 +177,10 @@ jobs:
           python tests/adapter.py --tlv-rs "$adapter" build/deps/opentlv-probe/src/opentlv_probe/protocol \
             build/deps/opentlv-corpus
           python -m opentlv_probe run --corpus build/deps/opentlv-corpus \
-            --request urn:opentlv:corpus:standard:fixed flat decode strict sequence --known-defects known-defects.json \
-            --report build/tlv-rs/report.json -- "$adapter"
+            $FIXED_REQUESTS --known-defects known-defects.json --report build/tlv-rs/report.json -- "$adapter"
           python tests/tlv_rs_evidence.py build/tlv-rs/report.json --cargo-metadata build/tlv-rs/cargo-metadata.json \
             --provenance build/tlv-rs/toolchain.txt
+          python scripts/request_results.py build/tlv-rs/report.json >> "$GITHUB_STEP_SUMMARY"
       - name: Retain the platform report and build identity
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -230,6 +240,7 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then adapter+=.exe; fi
           python tests/tlv_codec_adapter.py "$adapter" build/deps/opentlv-corpus \
             build/tlv-codec/cargo-metadata.json build/tlv-codec/smoke.json --provenance build/tlv-codec/toolchain.txt
+          python scripts/request_results.py build/tlv-codec/smoke.json >> "$GITHUB_STEP_SUMMARY"
       - name: Retain the smoke report and build identity
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -313,13 +324,15 @@ jobs:
         run: |
           trap 'echo "$?" > build/probe-exit.txt' EXIT
           opentlv-probe run --corpus build/deps/opentlv-corpus \
-            --request urn:opentlv:corpus:standard:fixed flat decode strict sequence --known-defects known-defects.json \
+            $FIXED_REQUESTS --known-defects known-defects.json \
             --report build/fixed-report.json -- build/adapter/opentlv-adapter
       - name: Record the pinned selection
         if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
         run: |
-          opentlv-probe select --corpus build/deps/opentlv-corpus \
-            --request urn:opentlv:corpus:standard:fixed flat decode strict sequence > build/fixed-selection.tsv
+          opentlv-probe select --corpus build/deps/opentlv-corpus $FIXED_REQUESTS > build/fixed-selection.tsv
+      - name: Show the results of each request
+        if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
+        run: python scripts/request_results.py build/fixed-report.json >> "$GITHUB_STEP_SUMMARY"
       - name: Validate report evidence
         if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
         run: python tests/fixed_evidence.py --run opentlv-reader --provenance build/provenance.txt

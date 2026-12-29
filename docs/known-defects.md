@@ -47,7 +47,7 @@ TestLab fills them from the registry record of the finding:
 | `observation` | The canonical observation of that observation, unchanged |
 | `review` | `status` `reviewed`, the GitHub logins of the `reviewers`, and the `date` of the review of the declaration |
 | `required` | `true` |
-| `descriptor` | The request of the run: format, rule set, operation, strictness and view |
+| `descriptor` | The request of the failed check: format, rule set, operation, strictness and view |
 | `snapshot_sha256` | The digest of the Corpus snapshot in the report of the reviewed run, which `pins.json` pins |
 
 ```json
@@ -102,7 +102,7 @@ with status 1.
 | `review` | The review is `reviewed`, names one or more distinct reviewers, and has a valid date |
 | `required` | The declaration is required |
 | `implementation` | The implementation is a pinned implementation: OpenTLV at the version and commit of `pins.json` |
-| `descriptor` | The descriptor is the request that the run selects |
+| `descriptor` | The descriptor is the strict sequence decode, the only request that the run judges |
 | `snapshot` | `snapshot_sha256` is the snapshot digest of `pins.json` |
 | `duplicate` | No two declarations name the same implementation and check ID |
 | `finding` | `finding` is the ID of a record in the registry |
@@ -142,6 +142,8 @@ with Probe's report check. It then checks that:
   the SHA-256 of the committed file, and its declarations unchanged;
 - every failed check is `known` or `unresolved`, every other check has no
   disposition, and the `known` and `unresolved` counts add up to `fail`;
+- the declarations for the tested library are exactly those reviewed for the
+  [entry point](#entry-points) of the run;
 - the declaration of every `known` check is reviewed and names exactly its
   implementation, check ID, digest, request, snapshot and observation;
 - every declaration for the tested implementation is `matched`. A stale
@@ -149,6 +151,23 @@ with Probe's report check. It then checks that:
 - no check fails without a matching declaration.
 
 It never decides an outcome or a disposition itself.
+
+### Entry points
+
+Probe matches a declaration by the implementation, check ID and digest, not by
+the adapter. Two adapters of the same library revision would therefore share an
+exemption that was reviewed for only one of them. TestLab prevents this for each
+run in the [evidence check](../tests/fixed_evidence.py):
+
+- `declarations` names the document that the run passes to Probe. The report must
+  record exactly this file.
+- `known` lists the finding and check ID of every declaration that was reviewed
+  for this entry point. Another declaration for the library fails the check, even
+  if Probe exits 0. The `fail` verdict stays in the report.
+
+If a defect affects only one entry point, give the others their own document
+without the declaration. Reuse a declaration only after reviewing it for each
+entry point, and never invent a library revision to separate them.
 
 ### End-to-end verification
 
@@ -194,7 +213,8 @@ checks are never tolerated.
    `finding`. Copy the observation from the Probe report or the record
    unchanged; do not retype it.
 3. Review that the declaration states the defect, not a desired result,
-   and record the reviewers and the date.
+   and record the reviewers and the date. Add its finding and check ID to
+   `known` of each run whose [entry point](#entry-points) was reviewed.
 4. Run the [local checks](development.md#run-the-local-checks), and open a
    pull request that links the discussion issue of the finding.
 

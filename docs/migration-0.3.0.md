@@ -44,7 +44,8 @@ what you maintain:
 - **Select the request.** Add
   `--request urn:opentlv:corpus:standard:fixed flat decode strict sequence` to
   `opentlv-probe run` and `select`. Without it, Probe selects all 1,596 checks
-  of the 14 requests.
+  of the 14 requests. The full TestLab runs also select the
+  [strict lookups](fixed-execution.md) since #76.
 - **Name the run.** `tests/fixed_evidence.py --candidate reader` is now
   `--run candidate-reader`, and `cursor` changes in the same way. The other runs
   have [names](fixed-execution.md#evidence-of-each-run) too.
@@ -191,7 +192,7 @@ sequence decode:
 
 | Issue | Request | Checks at the pin |
 | --- | --- | ---: |
-| #76, results for each request | All that an adapter declares | |
+| #76, results for each request | The strict decode and the strict lookups | 698 |
 | #77, uttlv | `lookup`, `strict`, `last` | 96 |
 | #78, Jhuster/TLV Java | `lookup`, `strict`, `last` | 96 |
 | #80, OpenTLV Readers and Documents | `decode`, `strict`, `sequence` | 410 |
@@ -205,9 +206,10 @@ sequence decode:
 | #96, all occurrences | `lookup`, `strict`, `all` | 144 |
 | #96, all occurrences | `lookup`, `valid-input`, `all` | 95 |
 
-The counts include configurations that a library may not support. #76 no longer
-has to change the Corpus pin, and report version 5 already supplies the counts of
-each request. Each new adapter needs its own reviewed run in the
+The counts include configurations that a library may not support. #76 did not
+have to change the Corpus pin. It added the
+[results of each request](request-results.md), and the full runs now also select the
+strict lookups, so the 410 checks of the results above are 698 in a new run. Each new adapter needs its own reviewed run in the
 [evidence check](fixed-execution.md#evidence-of-each-run).
 
 [#95]: https://github.com/OpenTLV/opentlv-testlab/issues/95

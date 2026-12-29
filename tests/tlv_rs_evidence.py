@@ -18,7 +18,7 @@ import sys
 import tomllib
 
 from fixed_evidence import CORPUS, PLATFORMS, verify_file
-from release_contract import PINS
+from release_contract import DECODE, PINS
 
 
 def inspect_crate(cargo_metadata):
@@ -43,7 +43,8 @@ def inspect(report_path, corpus, cargo_metadata, platform, provenance):
     native = {(c["check_id"], migrated[c["check_id"], c["digest"]]): c for c in reader["implementations"][0]["checks"]}
     assert len(native) == 282
     counts = Counter()
-    for check in session["checks"]:
+    # verify_file has checked that the strict lookups are unsupported.
+    for check in (check for check in session["checks"] if check["request"] == DECODE):
         check_id = check["check_id"]
         identity = (check_id, check["digest"])
         reference = native.pop(identity, None)

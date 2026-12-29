@@ -82,10 +82,11 @@ adapter contains no Python, and TestLab adds no Python test framework.
   for it. [Verify a downloaded release][opentlv verify] describes how to
   check the archive, the tag signature, and the attestation independently.
 - **Corpus.** The snapshot has 1,173 active conformance cases with 1,596
-  checks for 14 requests. TestLab selects the 410 checks of the request
-  `decode`, `strict`, `sequence`: 317 accepted and 93 rejected inputs. The
-  [baseline](pre-migration-baseline.md#old-and-new-checks) reconciles them
-  with the 282 checks of the previous pin.
+  checks for 14 requests. A full TestLab run selects 698 of them: the 410 checks
+  of the request `decode`, `strict`, `sequence`, with 317 accepted and 93
+  rejected inputs, and 96 checks of each strict `lookup` view. The
+  [baseline](pre-migration-baseline.md#old-and-new-checks) reconciles the
+  decode checks with the 282 checks of the previous pin.
 - **One set.** Use the Probe and Corpus pins only together. Neither reads
   the edition-based files or protocol 1, and TestLab has no fallback. For
   a run with the previous pins, use the TestLab tag `v0.2.0`. The

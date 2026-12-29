@@ -12,15 +12,18 @@ build on Windows uses `build/adapter/Release/opentlv-adapter.exe` after
 `--`.
 
 ```sh
-opentlv-probe run --corpus build/deps/opentlv-corpus \
-  --request urn:opentlv:corpus:standard:fixed flat decode strict sequence \
+fixed='--request urn:opentlv:corpus:standard:fixed flat'
+requests="$fixed decode strict sequence $fixed lookup strict first $fixed lookup strict last $fixed lookup strict any"
+opentlv-probe run --corpus build/deps/opentlv-corpus $requests \
   --known-defects known-defects.json --report build/fixed-report.json -- build/adapter/opentlv-adapter
 ```
 
-Probe uses the conformance collection. `--request` selects the 410 checks of
-the strict sequence decode, the only request that the adapter declares.
-Without it, Probe selects all 1,596 checks and reports the other 1,186 as
-unsupported. `--known-defects` applies TestLab's
+Probe uses the conformance collection. The requests select 698 checks: 410 of
+the strict sequence decode, the only request that the adapter declares, and 96
+of each strict lookup view. Probe reports the 288 lookup checks as unsupported,
+so that the report states this support explicitly. The
+[results of each request](request-results.md) are never added up.
+Without `--request`, Probe selects all 1,596 checks. `--known-defects` applies TestLab's
 [known-defect declarations](known-defects.md). A declaration changes only the disposition of a failed check
 and the CI result; every verdict and observation stays as Probe evaluated
 it.
@@ -38,8 +41,7 @@ also compare every reported check ID, definition digest and lifecycle state
 with the selection printed by Probe.
 
 ```sh
-opentlv-probe select --corpus build/deps/opentlv-corpus \
-  --request urn:opentlv:corpus:standard:fixed flat decode strict sequence > build/fixed-selection.tsv
+opentlv-probe select --corpus build/deps/opentlv-corpus $requests > build/fixed-selection.tsv
 python - <<'PY'
 import json
 from pathlib import Path
@@ -62,7 +64,9 @@ if ["\t".join(row) for row in reported] != selected:
 
 print(implementation["adapter"], implementation["implementation"])
 print(report["reproduction"], report["selection"], report["corpus"]["snapshot"])
-print(implementation["counts"], report["ci"])
+for group in implementation["groups"]:
+    print(group["request"], group["counts"])
+print(report["ci"])
 print(report["known_defects"]["sha256"], implementation["declarations"])
 for check in checks:
     print(check["check_id"], check["verdict"], check["disposition"], check["support"], check["response"],
@@ -88,21 +92,45 @@ adapter, library revision, platform, scope and command as well.
 
 | `--run` | Adapter | Scope | Required checks | Report |
 | --- | --- | --- | ---: | --- |
-| `opentlv-reader` | Public Reader, OpenTLV release | Full, 410 checks | 410 | `build/fixed-report.json` |
-| `candidate-reader` | Public Reader, OpenTLV candidate | Full, 410 checks | 410 | `build/fixed-candidate/reader-report.json` |
-| `candidate-cursor` | Generic cursor, OpenTLV candidate | Full, 410 checks | 410 | `build/fixed-candidate/cursor-report.json` |
-| `tlv-rs` | tlv-rs | Full, 410 checks | 226 | `--report` |
+| `opentlv-reader` | Public Reader, OpenTLV release | Full, 698 checks | 410 | `build/fixed-report.json` |
+| `candidate-reader` | Public Reader, OpenTLV candidate | Full, 698 checks | 410 | `build/fixed-candidate/reader-report.json` |
+| `candidate-cursor` | Generic cursor, OpenTLV candidate | Full, 698 checks | 410 | `build/fixed-candidate/cursor-report.json` |
+| `tlv-rs` | tlv-rs | Full, 698 checks | 226 | `--report` |
 | `go-tlv-smoke` | go-tlv | Smoke, 4 checks | 3 | `--report` |
 | `tlv-codec-smoke` | tlv-codec | Smoke, 4 checks | 3 | `--report` |
 
 A required check needs a `pass`, or a `fail` that a current
 [declaration](known-defects.md) matches. Every other check must be
-`unsupported`. The check takes the required checks from the pinned Corpus and
-the reviewed configurations of each library, not from the handshake. It names
-each lost check. All checks of the
-[baseline](pre-migration-baseline.md) must still be selected with their
-reviewed digest and the same support. Change the reviewed scope in the script
-only together with a reviewed change of the adapter or the pins.
+`unsupported`. All required checks of these runs belong to the strict sequence
+decode. The full scope has its 410 checks and the 288 strict lookup checks, and
+the smoke scope selects only the decode.
+
+[`tests/required-checks.tsv`](../tests/required-checks.tsv) records the required
+checks of each run by check ID, request and definition digest. The check compares
+this record with the pinned Corpus and the reviewed requests and configurations
+of each library, never with the handshake. It names each lost check with its
+request, also when another check replaced it and the totals stayed the same. All
+checks of the [baseline](pre-migration-baseline.md) must still be selected with
+their reviewed digest and the same support.
+
+For an intentional change of an adapter, a scope or the pins, change `RUNS` in the
+script, write the record again and review its diff in the pull request:
+
+```sh
+python tests/fixed_evidence.py --write-required
+```
+
+### Several entry points of one library
+
+Adapters can test different API paths of the same library revision, as the
+candidate Reader and cursor do. Give each entry point its own adapter name,
+command, report path and entry in `RUNS`. Never change the library revision to
+tell them apart. List the runs that are complete only together in `SETS`.
+`--set candidate` verifies both candidate reports and fails if one is missing.
+
+Probe matches a known-defect declaration by library, not by adapter. Each run
+therefore names its declaration document and, in `known`, the declarations that
+were [reviewed for this entry point](known-defects.md#entry-points).
 
 All these runs use one adapter session and report version 5. Version 6 is for
 runs with isolation or resource limits, which TestLab does not use. The check
@@ -189,8 +217,8 @@ the schema, adapter and library identities, selection, counts and exit
 status. The release baseline uses its own build and report paths.
 
 ```sh
-request='urn:opentlv:corpus:standard:fixed flat decode strict sequence'
-opentlv-probe select --corpus build/deps/opentlv-corpus --request $request > build/fixed-selection.tsv
+fixed='--request urn:opentlv:corpus:standard:fixed flat'
+requests="$fixed decode strict sequence $fixed lookup strict first $fixed lookup strict last $fixed lookup strict any"
 for api in reader cursor; do
   case "$api" in
     reader) binary=opentlv-adapter ;;
@@ -199,14 +227,11 @@ for api in reader cursor; do
   code=0
   python tests/adapter.py --candidate "$binary" "$out/$binary" \
     build/deps/opentlv-probe/src/opentlv_probe/protocol build/deps/opentlv-corpus
-  opentlv-probe run --corpus build/deps/opentlv-corpus --request $request --known-defects known-defects.json \
+  opentlv-probe run --corpus build/deps/opentlv-corpus $requests --known-defects known-defects.json \
     --report "$out/$api-report.json" -- "$out/$binary" || code=$?
   echo "$code" > "$out/$api-exit.txt"
 done
-for api in reader cursor; do
-  python tests/fixed_evidence.py --run "candidate-$api"
-  test "$(cat "$out/$api-exit.txt")" -eq 0
-done
+python tests/fixed_evidence.py --set candidate
 ```
 
 The retained reports belong to the previous pins, so their digests and report
