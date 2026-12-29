@@ -449,7 +449,7 @@
       }
     },
     "probe_result": {
-      "description": "The combinations of execution status, verdict, observation, and flags that a Probe report version 1 can contain: completed gives pass or fail with an observation; unsupported and not-applicable give the same verdict; every other status gives error; only completed has an observation; undeclared_limit and support_conflict come only from an unsupported response, and never together.",
+      "description": "The combinations of execution status, verdict, observation, and flags that a Probe report of one adapter session, such as version 5, can contain: completed gives pass or fail with an observation; unsupported and not-applicable give the same verdict; every other status gives error; only completed has an observation; undeclared_limit and support_conflict come only from an unsupported response, and never together.",
       "allOf": [
         {
           "if": {

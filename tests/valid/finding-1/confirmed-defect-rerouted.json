@@ -10,7 +10,7 @@
   "class": "confirmed-defect",
   "owner": "adapter",
   "status": "fixed",
-  "rationale": "Synthetic example. Fixed TLV edition 1 represents a tag as its integer value, most significant octet first, whatever its byte order. A direct call of the example-tlv decode API with the little-endian tag order of the case returns tag 1234. The adapter passed the big-endian order to the library and returned 3412, so the adapter owns the defect. The first report, to the library maintainers, was withdrawn with a correction.",
+  "rationale": "Synthetic example. Fixed TLV represents a tag as its integer value, most significant octet first, whatever its byte order. A direct call of the example-tlv decode API with the little-endian tag order of the case returns tag 1234. The adapter passed the big-endian order to the library and returned 3412, so the adapter owns the defect. The first report, to the library maintainers, was withdrawn with a correction.",
   "basis": [
     "https://github.com/OpenTLV/opentlv-corpus/blob/main/fixed/README.md"
   ],

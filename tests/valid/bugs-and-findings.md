@@ -72,7 +72,7 @@ None.
 | Owner | Library |
 | Status | Fixed |
 | Implementation | `example-tlv` 1.4.0 at `1111111111111111111111111111111111111111` |
-| Rationale | Synthetic example. Fixed TLV edition 1 accepts empty input as an empty sequence. A direct call of the example-tlv decode API, without the adapter, also rejects it, so the library owns the defect. |
+| Rationale | Synthetic example. Fixed TLV accepts empty input as an empty sequence. A direct call of the example-tlv decode API, without the adapter, also rejects it, so the library owns the defect. |
 | Basis | <https://github.com/OpenTLV/opentlv-corpus/blob/main/fixed/README.md> |
 | Security review | No security impact, by marekcingel on 2026-12-01: Rejecting valid empty input fails closed: no input is read, and no partial result is returned. |
 | Disclosure | Approved by marekcingel on 2026-12-01 |
@@ -212,7 +212,7 @@ No fix is recorded.
 | Owner | Adapter |
 | Status | Fixed |
 | Implementation | `example-tlv` 1.4.0 at `1111111111111111111111111111111111111111` |
-| Rationale | Synthetic example. Fixed TLV edition 1 represents a tag as its integer value, most significant octet first, whatever its byte order. A direct call of the example-tlv decode API with the little-endian tag order of the case returns tag 1234. The adapter passed the big-endian order to the library and returned 3412, so the adapter owns the defect. The first report, to the library maintainers, was withdrawn with a correction. |
+| Rationale | Synthetic example. Fixed TLV represents a tag as its integer value, most significant octet first, whatever its byte order. A direct call of the example-tlv decode API with the little-endian tag order of the case returns tag 1234. The adapter passed the big-endian order to the library and returned 3412, so the adapter owns the defect. The first report, to the library maintainers, was withdrawn with a correction. |
 | Basis | <https://github.com/OpenTLV/opentlv-corpus/blob/main/fixed/README.md> |
 | Security review | No security impact, by marekcingel on 2026-12-07: The tag of a complete, valid input is reported with its octets swapped. No octet outside the input is read, and no result is returned for a rejected input. |
 | Disclosure | Approved by marekcingel on 2026-12-07 |

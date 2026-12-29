@@ -10,7 +10,7 @@
   "class": "confirmed-defect",
   "owner": "library",
   "status": "fixed",
-  "rationale": "Synthetic example. Fixed TLV edition 1 accepts empty input as an empty sequence. A direct call of the example-tlv decode API, without the adapter, also rejects it, so the library owns the defect.",
+  "rationale": "Synthetic example. Fixed TLV accepts empty input as an empty sequence. A direct call of the example-tlv decode API, without the adapter, also rejects it, so the library owns the defect.",
   "basis": [
     "https://github.com/OpenTLV/opentlv-corpus/blob/main/fixed/README.md"
   ],

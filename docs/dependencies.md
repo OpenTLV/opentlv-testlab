@@ -88,7 +88,8 @@ adapter contains no Python, and TestLab adds no Python test framework.
   with the 282 checks of the previous pin.
 - **One set.** Use the Probe and Corpus pins only together. Neither reads
   the edition-based files or protocol 1, and TestLab has no fallback. For
-  a run with the previous pins, use the TestLab tag `v0.2.0`.
+  a run with the previous pins, use the TestLab tag `v0.2.0`. The
+  [migration guide](migration-0.3.0.md) compares both sets.
 
 ### Probe contracts
 

@@ -33,7 +33,9 @@ retained reports cover the 282 checks of the previous Corpus pin.
 
 The [pre-migration baseline](docs/pre-migration-baseline.md) records the pins,
 scope and results of every adapter run at TestLab 0.2.0. It maps all 282
-checks to the release-scoped Corpus.
+checks to the release-scoped Corpus. The
+[migration guide](docs/migration-0.3.0.md) explains the breaking change, how
+to move or stay on 0.2.0, and what was verified.
 
 TestLab selected Jhuster/TLV first to exercise how it records library limits.
 The [repeatable C experiment](docs/external-fixed-libraries.md#reproduce-the-jhustertlv-c-observations)
