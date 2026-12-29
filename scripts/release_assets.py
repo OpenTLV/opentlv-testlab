@@ -46,6 +46,10 @@ EVIDENCE = (
     "fixed-report.json",
     "fixed-selection.tsv",
 )
+# The scope of the released run. Smoke, candidate and external adapter reports have another one.
+RUN_REQUEST = ("flat", "decode", "strict", "sequence")
+RUN_REPORT = "build/fixed-report.json"
+RUN_ADAPTER = "build/adapter/opentlv-adapter"
 # Files of the candidate that the evidence must contain unchanged.
 COMMITTED = ("pins.json", "known-defects.json")
 COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -169,6 +173,23 @@ def check_evidence_files(repo, sha, version, files):
     report = json.loads(files["fixed-report.json"])
     require(report.get("ci", {}).get("exit_code") == 0 and report["ci"].get("result") == "success",
             "evidence fixed-report.json does not record a successful Probe run")
+    contract = f"urn:opentlv:probe:schema:report:{pins['probe']['report_schema_version']}"
+    require(report.get("schema") == contract,
+            f"evidence fixed-report.json has schema {report.get('schema')}, expected {contract}")
+    snapshot = report.get("corpus", {}).get("snapshot") or {}
+    require(snapshot.get("commit") == pins["corpus"]["commit"]
+            and snapshot.get("sha256") == pins["corpus"]["snapshot_sha256"],
+            f"evidence fixed-report.json records Corpus snapshot {snapshot}, not the pinned one")
+    require((report.get("known_defects") or {}).get("sha256")
+            == hashlib.sha256(files["known-defects.json"]).hexdigest(),
+            "evidence fixed-report.json records another known-defects.json")
+    descriptor = [pins["corpus"]["standard"], *RUN_REQUEST]
+    scope = report.get("selection") or {}
+    require(scope.get("requests") == [descriptor] and scope.get("cases") == [],
+            f"evidence fixed-report.json records another scope: {scope}")
+    command = (report.get("reproduction") or {}).get("command") or []
+    require(RUN_REPORT in command and command[-2:] == ["--", RUN_ADAPTER],
+            f"evidence fixed-report.json records another command: {command}")
     sessions = report.get("implementations") or []
     require(len(sessions) == 1, "evidence fixed-report.json does not record exactly one implementation")
     session = sessions[0]
@@ -178,6 +199,8 @@ def check_evidence_files(repo, sha, version, files):
     library = {"name": "OpenTLV", "version": pins["opentlv"]["version"], "revision": pins["opentlv"]["commit"]}
     require(session.get("implementation") == library,
             f"evidence fixed-report.json records implementation {session.get('implementation')}, expected {library}")
+    checks = ["\t".join((check["check_id"], check["digest"], check["state"])) for check in session.get("checks") or []]
+    require(checks == selection, "evidence fixed-report.json checks differ from the recorded selection")
     counts = session.get("counts") or {}
     require(counts.get("selected") == len(selection) and counts.get("judged", 0) > 0,
             "evidence fixed-report.json counts do not match the recorded selection")

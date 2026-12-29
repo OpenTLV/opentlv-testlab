@@ -88,6 +88,8 @@ jobs:
           mkdir -p build
           go -C adapters/go/go-tlv mod download -json github.com/pauloavelar/go-tlv > build/go-tlv-module.json
           go -C adapters/go/go-tlv build -mod=readonly -trimpath -o ../../../build/go-tlv-observer .
+          go version > build/go-tlv-toolchain.txt
+          git rev-parse HEAD >> build/go-tlv-toolchain.txt
       - name: Install pinned Probe and Corpus
         run: |
           for dep in probe corpus; do
@@ -104,7 +106,19 @@ jobs:
       - name: Verify the module, adapter protocol and Fixed coverage
         run: |
           python tests/go_tlv_adapter.py build/go-tlv-observer build/deps/opentlv-corpus \
-            build/go-tlv-module.json build/go-tlv-smoke.json
+            build/go-tlv-module.json build/go-tlv-smoke.json --provenance build/go-tlv-toolchain.txt
+      - name: Retain the smoke report and build identity
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: go-tlv-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            build/go-tlv-smoke.json
+            build/go-tlv-toolchain.txt
+            adapters/go/go-tlv/go.sum
+            pins.json
+            known-defects.json
 
   tlv-rs:
     name: tlv-rs (${{ matrix.os }})
@@ -155,7 +169,8 @@ jobs:
           python -m opentlv_probe run --corpus build/deps/opentlv-corpus \
             --request urn:opentlv:corpus:standard:fixed flat decode strict sequence --known-defects known-defects.json \
             --report build/tlv-rs/report.json -- "$adapter"
-          python tests/tlv_rs_evidence.py build/tlv-rs/report.json --cargo-metadata build/tlv-rs/cargo-metadata.json
+          python tests/tlv_rs_evidence.py build/tlv-rs/report.json --cargo-metadata build/tlv-rs/cargo-metadata.json \
+            --provenance build/tlv-rs/toolchain.txt
       - name: Retain the platform report and build identity
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -214,7 +229,7 @@ jobs:
           adapter=build/tlv-codec/release/tlv-codec-adapter
           if [[ "$RUNNER_OS" == Windows ]]; then adapter+=.exe; fi
           python tests/tlv_codec_adapter.py "$adapter" build/deps/opentlv-corpus \
-            build/tlv-codec/cargo-metadata.json build/tlv-codec/smoke.json
+            build/tlv-codec/cargo-metadata.json build/tlv-codec/smoke.json --provenance build/tlv-codec/toolchain.txt
       - name: Retain the smoke report and build identity
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -226,6 +241,7 @@ jobs:
             build/tlv-codec/toolchain.txt
             adapters/rust/tlv-codec/Cargo.lock
             pins.json
+            known-defects.json
 
   fixed-e2e:
     name: fixed-e2e
@@ -285,12 +301,13 @@ jobs:
         run: |
           python tests/adapter.py build/adapter/opentlv-adapter \
             build/deps/opentlv-probe/src/opentlv_probe/protocol build/deps/opentlv-corpus
-      - name: Check declarations and request support with the pinned Probe
+      - name: Test declarations, request support and evidence rejection with the pinned Probe
         env:
           OPENTLV_TESTLAB_REQUIRE_PROBE: '1'
         run: |
           python -m unittest discover -s tests -p test_known_defects.py
           python -m unittest discover -s tests -p test_support.py
+          python -m unittest discover -s tests -p test_fixed_evidence.py
       - name: Run the active conformance selection
         id: probe
         run: |
@@ -305,7 +322,7 @@ jobs:
             --request urn:opentlv:corpus:standard:fixed flat decode strict sequence > build/fixed-selection.tsv
       - name: Validate report evidence
         if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
-        run: python tests/fixed_evidence.py
+        run: python tests/fixed_evidence.py --run opentlv-reader --provenance build/provenance.txt
       - name: Retain available evidence
         id: retain
         if: ${{ !cancelled() }}

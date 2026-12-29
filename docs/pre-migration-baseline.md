@@ -164,11 +164,15 @@ python tests/evidence_baseline.py --baseline-corpus <corpus-0.2.0> --corpus <new
 The [check](../tests/evidence_baseline.py) recalculates every digest from the
 case files and compares the definitions without their identity numbers. It
 fails if a check was removed, changed its meaning, or has a digest without the
-recorded review. Two options help with a review:
+recorded review. Three options help with a review:
 
 - `--list-added` prints the ID, request and digest of every added check.
-- `--report <column> <path>` compares a baseline report with a column of
-  `checks.tsv`.
+- `--report <column> <path>` verifies an original baseline report against a
+  column of `checks.tsv`. Equal check records are not enough: the adapter,
+  library revision, platform, Corpus files and SHA-256 must be the ones in
+  [`reports.json`](evidence/pre-migration/reports.json).
+- `--rerun <column> <path>` verifies a new run of the baseline. It checks the
+  same identity, but not the SHA-256 or the TestLab revision.
 
 ## Rules for the migration
 

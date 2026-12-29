@@ -80,8 +80,10 @@ Python standard library and Git only.
   `provenance.txt` names the candidate and the pinned Probe and Corpus
   checkouts, the Probe run exited 0 with CI result `success`, and the
   report names one implementation: the pinned OpenTLV build, tested
-  through `opentlv-adapter` at the candidate revision, with a selected
-  count equal to the recorded selection and at least one judged check.
+  through `opentlv-adapter` at the candidate revision, with at least one
+  judged check. Its report version, Corpus snapshot, declaration document,
+  request and adapter command are those of the pinned release run, and its
+  check IDs, digests and states equal the recorded selection line by line.
 
 The check does not evaluate any result again. The `fixed-e2e` job has
 already validated the report against the pinned Probe schema with the

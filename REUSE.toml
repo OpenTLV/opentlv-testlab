@@ -18,6 +18,7 @@ path = [
   ".pymarkdown",
   "docs/evidence/fixed-candidate/cursor-report.json",
   "docs/evidence/fixed-candidate/reader-report.json",
+  "docs/evidence/pre-migration/reports.json",
   "docs/evidence/tlv-rs/linux-x64.json",
   "docs/evidence/tlv-rs/windows-x64.json",
   "docs/evidence/uttlv/observations.json",

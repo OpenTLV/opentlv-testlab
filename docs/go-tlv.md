@@ -37,8 +37,9 @@ execution error. The limit declaration is incomplete.
 ## Runtime coverage
 
 The hosted smoke test selects four reviewed Corpus cases. Three pass and
-one has an unsupported configuration. The test reads its Probe report on
-the runner. The go-tlv job publishes the summary in the log.
+one has an unsupported configuration. The test verifies the
+[identity and scope](fixed-execution.md#evidence-of-each-run) of its Probe
+report, and the go-tlv job retains it.
 
 For `fixed.flat.000001`, Fixed TLV defines empty input as an accepted
 empty sequence. go-tlv v1.1.0 rejects it with a short-header diagnostic.

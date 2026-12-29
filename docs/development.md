@@ -143,6 +143,7 @@ results.
 | `known-defects-tests` | Tests | Runs the tests of the known-defect declaration check with synthetic records |
 | `reporting-tests` | Tests | Checks the synthetic examples of the [report templates](reporting.md#checks) against their templates and registry records |
 | `release-assets-tests` | Tests | Runs the tests of the [release asset tool](releasing.md#release-assets) with a synthetic repository and synthetic evidence |
+| `evidence-baseline-tests` | Tests | Checks the retained reports against the [baseline](pre-migration-baseline.md#run-the-reconciliation), and that swapped or changed reports are rejected |
 | `pymarkdown` | Markdown | Rejects Markdown style violations |
 | `reuse` | Whole repository | Rejects files without copyright or license information, invalid license identifiers, and missing or unused license texts. See [licensing metadata](licensing.md) |
 

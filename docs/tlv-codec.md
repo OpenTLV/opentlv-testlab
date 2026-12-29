@@ -128,8 +128,8 @@ tlv-codec 0.2.3 declares `MIT OR Apache-2.0` in its manifest. The crate
 contains no license text and no copyright notice. TestLab does not copy
 the crate's sources and does not distribute the crate or the adapter
 executable. Cargo downloads the crate by checksum at build time, and the
-CI artifacts contain only the smoke report, toolchain identity, lockfile
-and pins. Do not distribute the adapter executable until the upstream
+CI artifacts contain only the smoke report, toolchain identity, lockfile,
+pins and declarations. Do not distribute the adapter executable until the upstream
 provides the license text and copyright notice that redistribution
 requires under either license.
 

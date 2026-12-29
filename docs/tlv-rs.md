@@ -83,8 +83,9 @@ python tests/tlv_rs_evidence.py "$out/report.json" --cargo-metadata "$out/metada
 The protocol test exercises both pinned transcripts, all 256 combinations
 of field widths and orders, malformed negotiation, undeclared requests,
 incomplete suffixes and recovery after a bad request. The
-[evidence check](../tests/tlv_rs_evidence.py) verifies the 410 selected
-identities and each excluded configuration against the pinned Corpus. It
+[evidence check](../tests/tlv_rs_evidence.py) verifies the
+[identity and scope of the run](fixed-execution.md#evidence-of-each-run), with
+the 410 selected checks and each excluded configuration. It
 compares the 282 baseline checks with the native reader report and the other
 128 with the Corpus expectations.
 The [CI jobs](ci.md#fixed-tlv-conformance) retain a fresh report per host.

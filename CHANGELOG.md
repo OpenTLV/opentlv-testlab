@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Bound every Probe report to exactly one reviewed run by adapter, library revision, platform, scope, Corpus snapshot and command. Swapped reports, lost checks with unchanged totals, stale declarations and unsupported configurations now fail verification, release evidence is compared with its selection line by line, and the go-tlv job retains its smoke report. (#100)
 - Recorded the evidence baseline of TestLab 0.2.0 before the Corpus migration, with the pins, scope and result of every adapter run, the old and new definition digest of all 282 checks, and a check that reconciles them with a new Corpus snapshot. (#98)
 
 ## [0.2.0] - 2026-12-28

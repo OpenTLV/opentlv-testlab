@@ -142,9 +142,11 @@ with Probe's report check. It then checks that:
   the SHA-256 of the committed file, and its declarations unchanged;
 - every failed check is `known` or `unresolved`, every other check has no
   disposition, and the `known` and `unresolved` counts add up to `fail`;
-- no declaration is out of scope in a session with a handshake. Every
-  TestLab declaration names the pinned library and a check of the selected
-  request, so an out-of-scope declaration is out of date.
+- the declaration of every `known` check is reviewed and names exactly its
+  implementation, check ID, digest, request, snapshot and observation;
+- every declaration for the tested implementation is `matched`. A stale
+  declaration or one without evidence fails the check;
+- no check fails without a matching declaration.
 
 It never decides an outcome or a disposition itself.
 
