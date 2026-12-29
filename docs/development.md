@@ -232,14 +232,15 @@ Put each Probe adapter in `adapters/<language>/<library>/`:
 | Adapter | Directory | Build |
 | --- | --- | --- |
 | OpenTLV | `adapters/cpp/opentlv/` | [CMake](dependencies.md#build-from-a-clean-checkout), from the repository root |
+| Jhuster/TLV Java | `adapters/java/jhuster-tlv/` | [JDK](jhuster-tlv.md#reproduce-the-java-run), at the start of each session |
 | go-tlv | `adapters/go/go-tlv/` | [Go](go-tlv.md#reproduce-the-protocol-checks) |
 | tlv-codec | `adapters/rust/tlv-codec/` | [Cargo](tlv-codec.md#reproduce-the-protocol-checks) |
 | tlv-rs | `adapters/rust/tlv-rs/` | [Cargo](tlv-rs.md#reproduce-the-runs) |
 
 - Choose the language of the adapter's native implementation. For example,
-  the Python protocol wrapper of go-tlv stays with its Go observer in
-  `adapters/go/go-tlv/`. Create a language directory only with its first
-  adapter.
+  the Python protocol wrappers of go-tlv and Jhuster/TLV stay with their
+  observers in `adapters/go/go-tlv/` and `adapters/java/jhuster-tlv/`. Create a
+  language directory only with its first adapter.
 - Keep the sources, build configuration, manifests, lockfiles, supporting
   scripts, and format-specific code of the adapter in its directory. Write
   build output to `build/`. List generated lockfiles in `REUSE.toml`.

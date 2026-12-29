@@ -50,6 +50,8 @@ CONFIGURATIONS = {
                 "anyOf": [{"properties": {"width": {"const": 1}}}, {"properties": {"byte_order": {"const": "big-endian"}}}]},
         "length": {"anyOf": [{"properties": {"width": {"const": 1}}},
                              {"properties": {"byte_order": {"const": "big-endian"}}}]}}},
+    "jhuster-java": {"properties": {name: {"const": {"width": 4, "byte_order": "little-endian"}}
+                                    for name in ("tag", "length")}},
 }
 
 

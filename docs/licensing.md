@@ -93,9 +93,9 @@ of this repository. Review its license before it is added as a dependency,
 and do not copy its sources into the repository without following the steps
 above.
 
-The Jhuster/TLV [C](external-fixed-libraries.md#reproduce-the-jhustertlv-c-observations)
-and [Java](external-fixed-libraries.md#reproduce-the-jhustertlv-java-observations)
-experiments build locally from the pinned archive. The C sources and
+The Jhuster/TLV [C experiment](external-fixed-libraries.md#reproduce-the-jhustertlv-c-observations)
+and [Java adapter](jhuster-tlv.md#what-the-adapter-observes)
+build locally from the pinned archive. The C sources and
 [Java source](https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/Java/TlvBox.java)
 carry Jhuster's copyright notice and the LGPL-2.1-or-later grant. TestLab
 distributes its MIT-licensed observers and their output. Running the

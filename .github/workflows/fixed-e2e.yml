@@ -43,23 +43,57 @@ env:
     --request urn:opentlv:corpus:standard:fixed flat lookup strict any
 
 jobs:
-  jhuster-java-direct:
+  jhuster-java:
+    name: jhuster-java
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Replay pinned Jhuster/TLV Java observations
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Fetch the pinned source and record the toolchain
         run: |
-          export PATH="${JAVA_HOME_21_X64}/bin:$PATH"
-          java -version
+          echo "${JAVA_HOME_21_X64}/bin" >> "$GITHUB_PATH"
           mkdir -p build/deps
           curl --fail --location "$(jq -er .jhuster_tlv.archive.url pins.json)" -o build/deps/jhuster-tlv.zip
-          git clone --no-checkout "$(jq -er .corpus.repository pins.json)" build/deps/opentlv-corpus
-          python3 tests/jhuster_direct.py --port java --archive build/deps/jhuster-tlv.zip \
-            --corpus build/deps/opentlv-corpus
+          {
+            "${JAVA_HOME_21_X64}/bin/java" -version 2>&1
+            python -c 'import sys; print("platform", sys.platform)'
+            git rev-parse HEAD
+          } > build/jhuster-java-toolchain.txt
+      - name: Install pinned Probe and Corpus
+        run: |
+          for dep in probe corpus; do
+            dir="build/deps/opentlv-$dep"
+            git clone --no-checkout "https://github.com/OpenTLV/opentlv-$dep.git" "$dir"
+            git -C "$dir" switch --detach "$(jq -er --arg dep "$dep" '.[$dep].commit' pins.json)"
+          done
+          python -m pip install --require-hashes --only-binary=:all: -r build/deps/opentlv-probe/requirements-test.txt
+          python -m pip install --no-deps --no-build-isolation ./build/deps/opentlv-probe
+          package=$(python -c 'from pathlib import Path; import opentlv_probe as p
+          print(Path(p.__file__).parent.as_posix(), end="")')
+          cmake -D PROBE_DIR=build/deps/opentlv-probe -D CORPUS_DIR=build/deps/opentlv-corpus \
+            -D PROBE_PACKAGE_DIR="$package" -P cmake/check-pins.cmake
+      - name: Verify the adapter protocol and run the complete selection
+        run: |
+          python tests/jhuster_java_adapter.py build/deps/jhuster-tlv.zip build/deps/opentlv-corpus \
+            build/jhuster-java-report.json --provenance build/jhuster-java-toolchain.txt
+          python scripts/request_results.py build/jhuster-java-report.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the report and build identity
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: jhuster-java-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            build/jhuster-java-report.json
+            build/jhuster-java-toolchain.txt
+            pins.json
+            known-defects.json
 
   uttlv-direct:
     runs-on: ubuntu-24.04

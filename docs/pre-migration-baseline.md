@@ -93,7 +93,7 @@ verdict, are not in `checks.tsv`, and never count as conformance evidence.
 | Experiment | Platform | Inputs | Record |
 | --- | --- | --- | --- |
 | [Jhuster/TLV C](external-fixed-libraries.md#reproduce-the-jhustertlv-c-observations) | Linux x64 | `fixed.flat.000130` and one input with a repeated tag | [observations.txt](evidence/jhuster-c/observations.txt) |
-| [Jhuster/TLV Java](external-fixed-libraries.md#reproduce-the-jhustertlv-java-observations) | Linux x64 | The same two inputs | [observations.txt](evidence/jhuster-java/observations.txt) |
+| [Jhuster/TLV Java](https://github.com/OpenTLV/opentlv-testlab/blob/v0.2.0/docs/external-fixed-libraries.md#reproduce-the-jhustertlv-java-observations) | Linux x64 | The same two inputs | [observations.txt](https://github.com/OpenTLV/opentlv-testlab/blob/v0.2.0/docs/evidence/jhuster-java/observations.txt) |
 | [uttlv](uttlv.md#reproduce-the-observations) | Linux and Windows x64 | Cases 1, 2, 4 and 15 | [observations.json](evidence/uttlv/observations.json) |
 
 ## Reproduce the baseline

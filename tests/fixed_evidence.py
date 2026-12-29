@@ -30,8 +30,8 @@ from jsonschema import Draft202012Validator
 from opentlv_probe import report_error
 
 import evidence_baseline
-from release_contract import (DECODE, DESCRIPTOR, FULL_REQUESTS, PINS, PROTOCOL, ROOT, RUST_LENGTH_WIDTHS, STANDARD,
-                              validator)
+from release_contract import (DECODE, DESCRIPTOR, FULL_REQUESTS, LAST, PINS, PROTOCOL, ROOT, RUST_LENGTH_WIDTHS,
+                              STANDARD, validator)
 
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -61,6 +61,10 @@ def shared_order(tag, length):
 
 def builtin_types(tag, length):
     return tag["width"] in (1, 2, 4) and all(f["width"] == 1 or f["byte_order"] == ORDERS[0] for f in (tag, length))
+
+
+def little_integers(tag, length):
+    return all(field == {"width": 4, "byte_order": ORDERS[1]} for field in (tag, length))
 
 
 @dataclass(frozen=True)
@@ -125,6 +129,10 @@ RUNS = {
         pin="tlv_codec", library="tlv-codec", adapter="tlv-codec-adapter", version="0.1.0",
         supports={DESCRIPTOR: builtin_types}, eligible=101, program="release/tlv-codec-adapter", column="tlv_codec_smoke",
         requests=(DESCRIPTOR,), cases=SMOKE, toolchain=RUST_HOSTS),
+    "jhuster-java": Run(
+        pin="jhuster_tlv", library="jhuster-tlv-java", adapter="jhuster-java-adapter", version="0.1.0",
+        supports={LAST: little_integers}, eligible=12, program="build/deps/jhuster-tlv.zip", column=None,
+        toolchain={"linux": "platform linux", "win32": "platform win32"}),
 }
 # Runs of one library revision that are complete only together.
 SETS = {"candidate": ("candidate-reader", "candidate-cursor")}

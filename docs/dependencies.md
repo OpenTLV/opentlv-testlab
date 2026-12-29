@@ -26,6 +26,10 @@ targets. Its lockfile pins the crate archive and transitive dependencies.
 The [go-tlv adapter](go-tlv.md) builds a Go observer with a pinned module
 and uses the installed Probe package to read and validate protocol records.
 
+The [Jhuster/TLV Java adapter](jhuster-tlv.md) compiles the digest-verified
+source with JDK 21 at the start of each session and also uses the installed
+Probe package.
+
 The [uttlv experiment](uttlv.md) imports the hash-verified Python wheel
 directly and reads each sample from the pinned Corpus commit.
 

@@ -26,6 +26,8 @@ DESCRIPTOR = (STANDARD["ref"], STANDARD["rules"], DECODE["operation"], DECODE["s
 SELECTION = ("--request", *DESCRIPTOR)
 # A full run also selects the strict lookups, so that its report states the support for each of them.
 LOOKUPS = tuple({"operation": "lookup", "strictness": "strict", "view": view} for view in ("first", "last", "any"))
+# The strict lookup of the last occurrence.
+LAST = (STANDARD["ref"], STANDARD["rules"], *LOOKUPS[1].values())
 FULL_REQUESTS = tuple((STANDARD["ref"], STANDARD["rules"], *request.values()) for request in (DECODE, *LOOKUPS))
 SELECTED_CHECKS = 410
 ALL_CHECKS = 1596
@@ -45,11 +47,11 @@ def validator(kind):
     return Draft202012Validator(json.loads(schema.read_bytes()))
 
 
-def undeclared_requests(snapshot):
-    """Return a real subject of the Corpus for each request other than the strict sequence decode."""
+def undeclared_requests(snapshot, declared=DESCRIPTOR):
+    """Return a real subject of the Corpus for each request other than the declared one."""
     found = {}
     for check in select(snapshot).checks:
-        if check.descriptor == DESCRIPTOR:
+        if check.descriptor == declared:
             continue
         normative = snapshot.cases[check.case_id].document["normative"]
         _, _, operation, strictness, view = check.descriptor
@@ -69,22 +71,22 @@ def leaking_records(request):
     )]
 
 
-def eligible_checks(corpus, handshake):
+def eligible_checks(corpus, handshake, declared=DESCRIPTOR, selected=SELECTED_CHECKS):
     """Return the applicable checks as {check ID: configuration}, as the pinned Probe decides them."""
     declaration, = handshake.record["standards"]
     assert {key: declaration[key] for key in ("ref", "rules", "request", "capabilities")} == {
-        **STANDARD, "request": DECODE, "capabilities": []}
+        **STANDARD, "request": dict(zip(DECODE, declared[2:])), "capabilities": []}
     snapshot = load_snapshot(corpus)
     assert snapshot.usable and not snapshot.defects
     everything = select(snapshot).checks
     assert len(everything) == ALL_CHECKS
-    assert len(select(snapshot, SelectionPolicy.of(requests=[DESCRIPTOR])).checks) == SELECTED_CHECKS
+    assert len(select(snapshot, SelectionPolicy.of(requests=[declared])).checks) == selected
     eligible = {}
     for check in everything:
         configuration = snapshot.cases[check.case_id].document["normative"]["configuration"]
         if decide(check, handshake.declaration, configuration).applicability is Applicability.APPLICABLE:
-            # Support for the decode must not extend to any other request, such as an encode.
-            assert check.descriptor == DESCRIPTOR, check.check_id
+            # Support for the declared request must not extend to any other request.
+            assert check.descriptor == declared, check.check_id
             eligible[check.check_id] = configuration
     return eligible
 

@@ -409,3 +409,15 @@ fixed.flat.000407/decode	decode strict sequence	sha256:aa18ae214c1526c14f189b8ea
 fixed.flat.000408/decode	decode strict sequence	sha256:cb80a0fc5df34797e65fde7f9ffb5f3d72153e08d6f96aec733cfa841765c536	opentlv-reader candidate-reader candidate-cursor
 fixed.flat.000409/decode	decode strict sequence	sha256:250758f944e7ca83c3188218c086c39a282184812dc4d4f167c1357a794d6d28	opentlv-reader candidate-reader candidate-cursor
 fixed.flat.000410/decode	decode strict sequence	sha256:42486a9a1808b979908df0b4cc2b058eaeabaf425c2925a92e8c81ef8a09da11	opentlv-reader candidate-reader candidate-cursor
+fixed.flat.000488/lookup-last	lookup strict last	sha256:e3db68a64d00bac484f246cbee705d2599c6439098f7611791b807bac01598c3	jhuster-java
+fixed.flat.000489/lookup-last	lookup strict last	sha256:d002cfdf1a979442679440858e02f602f88c36ab89ebb63df28d9b74f0df5f54	jhuster-java
+fixed.flat.000490/lookup-last	lookup strict last	sha256:5d785c8002380996a5840d9498ccee7e24bf9b11652fd119db8b07a7431fe845	jhuster-java
+fixed.flat.000491/lookup-last	lookup strict last	sha256:6eab696da8b2ed27ebe8928966af275f5fae509232185e4ff0d9399b655b48a5	jhuster-java
+fixed.flat.000492/lookup-last	lookup strict last	sha256:167ace3357ea4df3d2ab4c3ccc8c8d4d9dc34636f24fa8d39057c90ee4836f01	jhuster-java
+fixed.flat.000493/lookup-last	lookup strict last	sha256:00c949fc9fb70c00cb031d62ab284068930b8c34bde6cd47301b64bf62ef5b5e	jhuster-java
+fixed.flat.000494/lookup-last	lookup strict last	sha256:f0f1ea3f99a94f6c6839892962dc34624f8c368f3b1fe3dbebf50178577ef1d8	jhuster-java
+fixed.flat.000495/lookup-last	lookup strict last	sha256:b77929df0e3086972f459422c623bc9d04f77620182a281d4de70cfe0fab747b	jhuster-java
+fixed.flat.000496/lookup-last	lookup strict last	sha256:4f23690dde61a0e58129c6ed80c9fa1619db634bed88aead8826ee3ff61a7612	jhuster-java
+fixed.flat.000497/lookup-last	lookup strict last	sha256:b45847e478b966542d8fdf3adf29529917d56caa23d3fa711dfdc2030c9d4c25	jhuster-java
+fixed.flat.000498/lookup-last	lookup strict last	sha256:a740f962b78c9a4b460daab24f4f9749cb06fcd9be0a99d919b855a1072974d6	jhuster-java
+fixed.flat.000499/lookup-last	lookup strict last	sha256:f639390cdb2360d6711efd7c7af805910ab8fbc819ba553fe1613d719eced9ce	jhuster-java
