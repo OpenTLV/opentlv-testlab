@@ -45,7 +45,7 @@ impact stays in the private channel.
   check, or hides a failure. A classification is recorded next to the
   original evidence, not in place of it.
 - **Normative evidence decides.** A behavior is judged against the Corpus
-  domain contract and case definition, such as [Fixed TLV edition 1], and
+  domain contract and case definition, such as [Fixed TLV], and
   the standards they cite. Agreement between implementations, the number
   of implementations that behave alike, and an implementation's own
   documentation are not normative evidence.
@@ -531,7 +531,7 @@ only; none of them reports a real defect.
 
 | Probe evidence | Decision |
 | --- | --- |
-| `example-tlv` rejects empty input with `fail`. The Fixed edition 1 contract accepts empty input as an empty sequence | No security impact. Confirmed defect, owned by the library after a direct API call also rejects it. Reported publicly after approval |
+| `example-tlv` rejects empty input with `fail`. The Fixed TLV contract accepts empty input as an empty sequence | No security impact. Confirmed defect, owned by the library after a direct API call also rejects it. Reported publicly after approval |
 | Several libraries accept a truncated value that the case rejects | Potential vulnerability, because truncated input is accepted. Handled privately. Majority agreement does not make the case wrong; the contract decides |
 | `example-tlv` returns `unsupported` for 8-octet lengths and declares only widths 1 to 4 | Unsupported capability. Not a defect, not a pass, nothing to report |
 | `example-tlv` reports a 64 KiB input limit that its handshake does not declare, so `undeclared_limit` is set | Undocumented behavior. Owned by the adapter if the library documents the limit, otherwise by the library |
@@ -557,7 +557,7 @@ only; none of them reports a real defect.
 [@marekcingel]: https://github.com/marekcingel
 [OpenTLV Probe]: https://github.com/OpenTLV/opentlv-probe
 [OpenTLV Corpus]: https://github.com/OpenTLV/opentlv-corpus
-[Fixed TLV edition 1]: https://github.com/OpenTLV/opentlv-corpus/blob/main/fixed/README.md
+[Fixed TLV]: https://github.com/OpenTLV/opentlv-corpus/blob/main/fixed/README.md
 [Probe report]: https://github.com/OpenTLV/opentlv-probe/blob/main/docs/report.md
 [security policy]: https://github.com/OpenTLV/opentlv-testlab/security/policy
 [attaching files]: https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files

@@ -408,7 +408,7 @@ The report goes to the `example-tlv` tracker after approval, titled
 ````markdown example report TL-2026-901
 ## Summary
 
-example-tlv 1.4.0 rejects an empty input as a truncated tag. Fixed TLV edition 1 accepts an empty input as an empty sequence.
+example-tlv 1.4.0 rejects an empty input as a truncated tag. Fixed TLV accepts an empty input as an empty sequence.
 
 ## Affected version
 

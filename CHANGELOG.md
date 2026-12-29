@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- TestLab runs only with Corpus `44a0a7e36f51ed8c184e5421658b55aca58b0a82` and Probe `45acf36b596d3ef0c4b5e8357dbc1f8d72c0750f`, protocol 2, report version 5 and known-defect declaration version 2. Numbered Corpus schemas and editions, protocol 1 adapters and version 1 declarations are rejected, with no fallback. To keep them, stay on TestLab `v0.2.0` with Corpus `ec448c7021138d6cb1159bcf07990ad88a4dead6` and Probe `e216e60f4790777e44b1ae5d013dd9c90da312bf`. `docs/migration-0.3.0.md` lists the steps for adapters, reports and declarations, how to reproduce earlier runs, and the verification of the new pins. (#101)
+
 ### Changed
 
 - **Breaking:** Moved the Fixed TLV execution to the release-scoped Corpus and Probe protocol 2, with report version 5 and known-defect declaration version 2. Every adapter declares support for one exact request, and the pin check rejects old or mixed Probe and Corpus inputs. Strict sequence decode selects 410 checks instead of 282. For the previous pins, use TestLab 0.2.0. (#99)

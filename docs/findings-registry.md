@@ -108,9 +108,9 @@ Copy every value from the Probe report unchanged. The registry never
 changes or recomputes a verdict, and a record never turns a `fail` into
 another result.
 
-The schema accepts only the combinations that a Probe report version 1 can
-contain, so a mistyped value cannot reach a later consumer, such as a
-known-defect declaration:
+The schema accepts only the combinations that a Probe report of one adapter
+session, such as version 5, can contain, so a mistyped value cannot reach a
+later consumer, such as a known-defect declaration:
 
 | `execution` | `verdict` | `observation` |
 | --- | --- | --- |
