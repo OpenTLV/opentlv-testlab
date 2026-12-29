@@ -24,6 +24,9 @@ DECODE = {"operation": "decode", "strictness": "strict", "view": "sequence"}
 DESCRIPTOR = (STANDARD["ref"], STANDARD["rules"], DECODE["operation"], DECODE["strictness"], DECODE["view"])
 # The Probe options that select this request.
 SELECTION = ("--request", *DESCRIPTOR)
+# A full run also selects the strict lookups, so that its report states the support for each of them.
+LOOKUPS = tuple({"operation": "lookup", "strictness": "strict", "view": view} for view in ("first", "last", "any"))
+FULL_REQUESTS = tuple((STANDARD["ref"], STANDARD["rules"], *request.values()) for request in (DECODE, *LOOKUPS))
 SELECTED_CHECKS = 410
 ALL_CHECKS = 1596
 # The length widths that tlv-rs supports, for the comparison of selections.

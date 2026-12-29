@@ -46,8 +46,9 @@ EVIDENCE = (
     "fixed-report.json",
     "fixed-selection.tsv",
 )
-# The scope of the released run. Smoke, candidate and external adapter reports have another one.
-RUN_REQUEST = ("flat", "decode", "strict", "sequence")
+# The scope of the released run, in the order of a report. Smoke reports have another one.
+RUN_REQUESTS = (("flat", "decode", "strict", "sequence"), ("flat", "lookup", "strict", "any"),
+                ("flat", "lookup", "strict", "first"), ("flat", "lookup", "strict", "last"))
 RUN_REPORT = "build/fixed-report.json"
 RUN_ADAPTER = "build/adapter/opentlv-adapter"
 # Files of the candidate that the evidence must contain unchanged.
@@ -183,9 +184,9 @@ def check_evidence_files(repo, sha, version, files):
     require((report.get("known_defects") or {}).get("sha256")
             == hashlib.sha256(files["known-defects.json"]).hexdigest(),
             "evidence fixed-report.json records another known-defects.json")
-    descriptor = [pins["corpus"]["standard"], *RUN_REQUEST]
+    descriptors = [[pins["corpus"]["standard"], *request] for request in RUN_REQUESTS]
     scope = report.get("selection") or {}
-    require(scope.get("requests") == [descriptor] and scope.get("cases") == [],
+    require(scope.get("requests") == descriptors and scope.get("cases") == [],
             f"evidence fixed-report.json records another scope: {scope}")
     command = (report.get("reproduction") or {}).get("command") or []
     require(RUN_REPORT in command and command[-2:] == ["--", RUN_ADAPTER],
@@ -204,15 +205,13 @@ def check_evidence_files(repo, sha, version, files):
     counts = session.get("counts") or {}
     require(counts.get("selected") == len(selection) and counts.get("judged", 0) > 0,
             "evidence fixed-report.json counts do not match the recorded selection")
-    return {
-        "selected": counts.get("selected"),
-        "judged": counts.get("judged"),
-        "pass": counts.get("pass"),
-        "fail": counts.get("fail"),
-        "known": counts.get("known"),
-        "unsupported": counts.get("unsupported"),
-        "adapter_version": adapter.get("version"),
-    }
+    groups = {" ".join(group["request"][name] for name in ("operation", "strictness", "view")):
+              {name: group["counts"][name] for name in ("selected", "judged", "pass", "fail", "known", "unsupported")}
+              for group in session.get("groups") or []}
+    require(sorted(groups) == [" ".join(request[1:]) for request in RUN_REQUESTS],
+            f"evidence fixed-report.json has results for other requests: {sorted(groups)}")
+    # The results of different requests are never added up.
+    return {"requests": groups, "adapter_version": adapter.get("version")}
 
 
 def build_evidence(repo, sha, version, evidence_dir, output):

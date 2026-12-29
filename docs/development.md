@@ -142,6 +142,7 @@ results.
 | `known-defects` | Declarations and registry | Rejects [known-defect declarations](known-defects.md#testlab-rules) that do not copy a reviewed registry record and the pins exactly |
 | `known-defects-tests` | Tests | Runs the tests of the known-defect declaration check with synthetic records |
 | `reporting-tests` | Tests | Checks the synthetic examples of the [report templates](reporting.md#checks) against their templates and registry records |
+| `request-results-tests` | Tests | Runs the tests of the [results of each request](request-results.md) with synthetic sessions |
 | `release-assets-tests` | Tests | Runs the tests of the [release asset tool](releasing.md#release-assets) with a synthetic repository and synthetic evidence |
 | `evidence-baseline-tests` | Tests | Checks the retained reports against the [baseline](pre-migration-baseline.md#run-the-reconciliation), and that swapped or changed reports are rejected |
 | `pymarkdown` | Markdown | Rejects Markdown style violations |
@@ -247,6 +248,9 @@ Put each Probe adapter in `adapters/<language>/<library>/`:
   `known-defects.json`. Experiments that call a library's API directly,
   without the Probe protocol, are not adapters and stay in `tests/`.
 - [Declare support](#declare-support) for each request separately.
+- Add each entry point as its own run to the
+  [evidence check](fixed-execution.md#evidence-of-each-run), and record its
+  required checks.
 - Document how to build and run the adapter in `docs/`, add its checks to
   the [Fixed workflow](ci.md#fixed-tlv-conformance), and add it to the table
   above.

@@ -18,10 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The full Fixed TLV runs also select the 288 strict lookup checks, 698 checks in total, so that each report states that keyed lookup is unsupported for the current adapters. The release asset tool requires these requests and lists the counts of each request separately. (#76)
 - **Breaking:** Moved the Fixed TLV execution to the release-scoped Corpus and Probe protocol 2, with report version 5 and known-defect declaration version 2. Every adapter declares support for one exact request, and the pin check rejects old or mixed Probe and Corpus inputs. Strict sequence decode selects 410 checks instead of 282. For the previous pins, use TestLab 0.2.0. (#99)
 
 ### Added
 
+- Added the results of each request, which show strict sequence decoding and each keyed lookup view separately with the cause of every check that was not judged. The required checks of every run are recorded by ID, request and digest, so a lost check or withdrawn support fails even with equal totals, and a known-defect declaration counts only for the adapter entry point that it was reviewed for. (#76)
 - Bound every Probe report to exactly one reviewed run by adapter, library revision, platform, scope, Corpus snapshot and command. Swapped reports, lost checks with unchanged totals, stale declarations and unsupported configurations now fail verification, release evidence is compared with its selection line by line, and the go-tlv job retains its smoke report. (#100)
 - Recorded the evidence baseline of TestLab 0.2.0 before the Corpus migration, with the pins, scope and result of every adapter run, the old and new definition digest of all 282 checks, and a check that reconciles them with a new Corpus snapshot. (#98)
 

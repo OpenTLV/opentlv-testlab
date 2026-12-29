@@ -73,7 +73,8 @@ Probe report.
 It checks the Probe and Corpus commits and installed Probe contracts,
 verifies the OpenTLV archive during configuration, then invokes the
 [documented Probe command](fixed-execution.md) on the 410 checks of the
-strict sequence decode with the
+strict sequence decode and the 288 checks of the strict lookups, which the
+adapter does not support, with the
 [known-defect declarations](known-defects.md) of `known-defects.json`.
 Before the run, it checks that
 [old and mixed dependencies](dependencies.md#compatibility-check) fail and
@@ -91,6 +92,10 @@ reviewed declaration matches exactly keeps its `fail` verdict and does not
 fail the job on its own. Report verification and evidence upload also
 run after a failure. A missing report after a successful run, invalid
 evidence, or an upload error fails the job in its own step.
+
+**Results.** The run summary shows the
+[results of each request](request-results.md) for every adapter report. Keyed
+lookup and sequence decoding are never added up.
 
 **Evidence.** Open the run summary and download
 `fixed-e2e-<run ID>-<attempt>`. The artifact contains the available files

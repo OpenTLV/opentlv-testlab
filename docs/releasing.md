@@ -82,7 +82,7 @@ Python standard library and Git only.
   report names one implementation: the pinned OpenTLV build, tested
   through `opentlv-adapter` at the candidate revision, with at least one
   judged check. Its report version, Corpus snapshot, declaration document,
-  request and adapter command are those of the pinned release run, and its
+  requests and adapter command are those of the pinned release run, and its
   check IDs, digests and states equal the recorded selection line by line.
 
 The check does not evaluate any result again. The `fixed-e2e` job has

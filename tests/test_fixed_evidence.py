@@ -12,6 +12,7 @@ which sets OPENTLV_TESTLAB_REQUIRE_PROBE so that they cannot be skipped there.
 
 from contextlib import redirect_stdout
 import copy
+import dataclasses
 import importlib.util
 import io
 import itertools
@@ -19,6 +20,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -31,6 +33,7 @@ if AVAILABLE or REQUIRE_PROBE:
     import fixed_evidence as evidence
     from opentlv_probe import report_error
     from release_contract import DECODE, DESCRIPTOR, PINS, STANDARD
+    from request_results import group_key
 
 COMMIT = "a" * 40
 EMPTY = b'{"schema": "urn:opentlv:probe:schema:known-defects:2", "declarations": []}'
@@ -50,10 +53,18 @@ CONFIGURATIONS = {
 }
 
 
-def recount(report):
-    """Restore the counts, groups and CI result, so that only the tested rule is violated."""
-    session, = report["implementations"]
-    checks = session["checks"]
+def lookup(view, strictness="strict"):
+    return (STANDARD["ref"], STANDARD["rules"], "lookup", strictness, view)
+
+
+def named(descriptor):
+    """Return the standard and request members of a descriptor."""
+    ref, rules, operation, strictness, view = descriptor
+    return {"standard": {"ref": ref, "rules": rules},
+            "request": {"operation": operation, "strictness": strictness, "view": view}}
+
+
+def count(checks):
     counts = dict.fromkeys(COUNTS, 0)
     for check in checks:
         counts["selected"] += 1
@@ -62,11 +73,22 @@ def recount(report):
         counts[check["verdict"].replace("-", "_")] += 1
         if check["disposition"]:
             counts[check["disposition"]] += 1
-    session["counts"] = counts
-    session["groups"] = [{"standard": STANDARD, "request": DECODE, "counts": counts}]
+    return counts
+
+
+def recount(report):
+    """Restore the counts, groups and CI result, so that only the tested rule is violated."""
+    session, = report["implementations"]
+    checks = session["checks"]
+    session["counts"] = counts = count(checks)
+    session["groups"] = [{**named(key), "counts": count([check for check in checks if group_key(check) == key])}
+                         for key in sorted({group_key(check) for check in checks})]
+    session["not_judged"] = [{"standard": group["standard"], "request": group["request"]}
+                             for group in session["groups"] if not group["counts"]["judged"]]
     report["selection"]["checks"] = len(checks)
     outcomes = [item["outcome"] for item in session["declarations"]]
     reasons = [reason for reason, found in (("execution-error", counts["error"]),
+                                            ("no-judged-checks", not counts["judged"]),
                                             ("stale-declaration", "stale" in outcomes),
                                             ("unresolved-mismatch", counts["unresolved"])) if found]
     result = ("success", 0) if not reasons else ("mismatch", 3) if reasons == ["unresolved-mismatch"] else ("failure", 1)
@@ -89,6 +111,11 @@ def set_result(check, supported, number="1"):
     })
 
 
+def fail_execution(check, status="timeout"):
+    """Record a check without a response."""
+    check.update(execution={"status": status, "detail": ""}, response=None, verdict="error", reason_match=None)
+
+
 def build(name, platform, selection):
     """Build the report of a successful run."""
     run = evidence.RUNS[name]
@@ -99,17 +126,18 @@ def build(name, platform, selection):
         adapter["revision"] = COMMIT
     library = {"name": run.library, "version": PINS[run.pin]["version"], "revision": run.revision}
     checks = []
-    for check_id, (digest, configuration, expect) in selection.items():
+    for check_id, (digest, configuration, expect, descriptor) in selection.items():
         case_id, key = check_id.split("/")
-        if run.cases and case_id not in run.cases:
+        if not run.selects(check_id, descriptor):
             continue
         check = {"check_id": check_id, "case_id": case_id, "key": key, "digest": digest, "state": "active",
-                 "standard": STANDARD, "request": DECODE, "requires": [], "expect": expect,
+                 **named(descriptor), "requires": [], "expect": expect,
                  "undeclared_limit": False, "support_conflict": False, "differences": [], "disposition": None,
                  "declaration": None}
-        set_result(check, run.supports(**configuration), str(len(checks) + 1))
+        set_result(check, run.covers(descriptor, configuration), str(len(checks) + 1))
         checks.append(check)
     cases = [argument for case in run.cases for argument in ("--case", case)]
+    requests = [argument for request in run.requests for argument in ("--request", *request)]
     session = {
         "adapter": adapter, "implementation": library,
         "command": {"program": run.program + suffix, "arguments": [], "environment": "inherited",
@@ -120,8 +148,8 @@ def build(name, platform, selection):
                                  "record_limit": 4194304, "stderr_limit": 65536},
                     "exit_status": 0, "terminated": False, "stderr": {"text": "", "size": 0, "truncated": False}},
         "handshake": {"type": "handshake", "version": 2, "adapter": adapter, "implementation": library,
-                      "standards": [{**STANDARD, "request": DECODE, "capabilities": [],
-                                     "configurations": CONFIGURATIONS.get(name, True)}],
+                      "standards": [{**named(key)["standard"], "request": named(key)["request"], "capabilities": [],
+                                     "configurations": CONFIGURATIONS.get(name, True)} for key in run.supports],
                       "limits": {"complete": True, "known": []}},
         "not_judged": [], "declarations": [], "checks": checks,
     }
@@ -130,17 +158,17 @@ def build(name, platform, selection):
         "schema": "urn:opentlv:probe:schema:report:5",
         "probe": {"name": "opentlv-probe", "version": PINS["probe"]["package_version"]},
         "reproduction": {
-            "command": ["opentlv-probe", "run", "--corpus", evidence.CORPUS.as_posix(), "--request", *DESCRIPTOR,
-                        *cases, "--known-defects", "known-defects.json", "--report", path, "--", run.program + suffix],
+            "command": ["opentlv-probe", "run", "--corpus", evidence.CORPUS.as_posix(), *requests,
+                        *cases, "--known-defects", run.declarations.as_posix(), "--report", path, "--", run.program + suffix],
             "python": "3.11.9", "platform": platform, "dependencies": {"jsonschema": "4.26.0"}},
         "corpus": {"path": evidence.CORPUS.as_posix(), "root": "/testlab/build/deps/opentlv-corpus",
                    "collection": "conformance", "conformance_evidence": True, "usable": True, "defects": [],
                    "files": [{"path": key, "sha256": files[key]} for key in sorted(files)],
                    "snapshot": {"sha256": PINS["corpus"]["snapshot_sha256"], "commit": PINS["corpus"]["commit"],
                                 "release": None}},
-        "selection": {"cases": list(run.cases), "include_deprecated": False, "requests": [list(DESCRIPTOR)],
-                      "checks": len(checks), "excluded": []},
-        "known_defects": {"path": "known-defects.json", "schema": "urn:opentlv:probe:schema:known-defects:2",
+        "selection": {"cases": list(run.cases), "include_deprecated": False,
+                      "requests": sorted(map(list, run.requests)), "checks": len(checks), "excluded": []},
+        "known_defects": {"path": run.declarations.as_posix(), "schema": "urn:opentlv:probe:schema:known-defects:2",
                           "sha256": evidence.sha256(EMPTY), "declarations": []},
         "implementations": [session],
     }
@@ -174,9 +202,38 @@ class Evidence(unittest.TestCase):
         return report, {check["check_id"]: check for check in report["implementations"][0]["checks"]}
 
     def first(self, supported):
-        return next(check_id for check_id, (_, configuration, expect) in self.selection.items()
-                    if evidence.RUNS["tlv-rs"].supports(**configuration) == supported and "elements" in
-                    expect.get("result", {}))
+        return next(check_id for check_id, (_, configuration, expect, descriptor) in self.selection.items()
+                    if descriptor == DESCRIPTOR and evidence.RUNS["tlv-rs"].covers(descriptor, configuration) == supported
+                    and "elements" in expect.get("result", {}))
+
+    def add_runs(self, **runs):
+        """Register synthetic runs with the required checks of their own scope, as a review would record them."""
+        patch = mock.patch.dict(evidence.RUNS, runs)
+        patch.start()
+        self.addCleanup(patch.stop)
+        recorded = evidence.derive_required(self.selection)
+        patch = mock.patch.object(evidence, "recorded_required", lambda: recorded)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.reports = self.reports | {(name, "linux"): build(name, "linux", self.selection) for name in runs}
+
+    def add_lookup_run(self, **changes):
+        """Register an implementation that supports only the strict lookup of the last occurrence."""
+        view = lookup("last")
+        fields = {"pin": "uttlv", "library": "example", "adapter": "example-adapter", "version": "1",
+                  "supports": {view: evidence.every_configuration}, "program": "example-adapter", "column": None,
+                  "eligible": sum(entry[3] == view for entry in self.selection.values())}
+        self.add_runs(**{"lookup-only": evidence.Run(**fields | changes)})
+        return self.copy("lookup-only")
+
+    def add_entry_points(self, **changes):
+        """Register two entry points of one library revision that support the same checks."""
+        reader = dataclasses.replace(evidence.RUNS["opentlv-reader"], exit_status=None)
+        self.add_runs(**{
+            "example-reader": dataclasses.replace(reader, report="build/example-reader.json", **changes),
+            "example-document": dataclasses.replace(
+                reader, adapter="example-document", program="build/adapter/example-document",
+                report="build/example-document.json")})
 
     def test_every_run_has_valid_evidence(self):
         for (name, platform), report in self.reports.items():
@@ -216,10 +273,88 @@ class Evidence(unittest.TestCase):
         set_result(checks[gained], True)
         recount(report)
         self.assertEqual(report["implementations"][0]["counts"], counts)
-        self.rejects(f"unsupported configurations: .*{gained}", report)
+        self.rejects(f"without a judged result: .*{lost} .decode strict sequence. .unsupported.*"
+                     f"unsupported requests or configurations: .*{gained}", report)
         set_result(checks[gained], False)
         recount(report)
-        self.rejects(f"Required checks without a judged result: .*{lost} .unsupported", report)
+        self.rejects(f"Required checks without a judged result: .*{lost} .*unsupported", report)
+
+    def test_a_replacement_of_another_strictness_is_found(self):
+        strict, valid = lookup("first"), lookup("first", "valid-input")
+        self.add_lookup_run(supports={strict: evidence.every_configuration}, requests=(strict, valid))
+        report, checks = self.copy("lookup-only")
+        counts = report["implementations"][0]["counts"]
+        lost, gained = (next(key for key, check in checks.items() if group_key(check) == request)
+                        for request in (strict, valid))
+        set_result(checks[lost], False)
+        set_result(checks[gained], True)
+        recount(report)
+        self.assertEqual(report["implementations"][0]["counts"], counts)
+        self.assertEqual(report["ci"]["exit_code"], 0)
+        self.rejects(f"judged result: .*{lost} .lookup strict first.*configurations: .*{gained} .lookup valid-input",
+                     report, "lookup-only")
+
+    def test_a_lookup_only_run_is_valid_evidence(self):
+        report, _ = self.add_lookup_run()
+        self.verify(report, "lookup-only")
+        groups = {group_key(group)[2:]: group["counts"] for group in report["implementations"][0]["groups"]}
+        self.assertEqual((groups["lookup", "strict", "last"]["pass"], groups["decode", "strict", "sequence"]["judged"]),
+                         (96, 0))
+
+    def test_a_timeout_of_every_required_check_is_an_error(self):
+        report, checks = self.add_lookup_run()
+        for check in checks.values():
+            if check["verdict"] == "pass":
+                fail_execution(check)
+        recount(report)
+        self.assertEqual(report["ci"]["reasons"], ["execution-error", "no-judged-checks"])
+        self.rejects(r"judged result: .*lookup strict last. .timeout", report, "lookup-only")
+
+    def test_withdrawn_support_needs_a_reviewed_record(self):
+        # The handshake, the report and the scope agree, but the recorded checks do not.
+        run = evidence.RUNS["tlv-rs"]
+        narrower = dataclasses.replace(run, eligible=run.eligible - 1, supports={
+            DESCRIPTOR: lambda tag, length: length["width"] in (1, 2, 4)})
+        eligible = sum(narrower.covers(entry[3], entry[1]) for entry in self.selection.values())
+        with mock.patch.dict(evidence.RUNS, {"tlv-rs": dataclasses.replace(narrower, eligible=eligible)}):
+            report = build("tlv-rs", "linux", self.selection)
+            self.rejects("differs from required-checks.tsv: lost .*fixed.flat.[0-9]+/decode decode strict sequence",
+                         report)
+
+    def test_the_recorded_checks_are_current(self):
+        self.assertEqual(evidence.recorded_required(), evidence.derive_required(self.selection))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "required.tsv"
+            evidence.write_required(self.selection, path)
+            self.assertEqual(path.read_bytes(), evidence.REQUIRED.read_bytes())
+
+    def test_two_entry_points_of_one_library_stay_distinct(self):
+        self.add_entry_points()
+        reader, checks = self.copy("example-reader")
+        document, others = self.copy("example-document")
+        self.assertEqual(checks, others)
+        self.assertEqual(*(report["implementations"][0]["implementation"] for report in (reader, document)))
+        self.verify(reader, "example-reader")
+        self.verify(document, "example-document")
+        self.rejects("command", reader, "example-document")
+        self.rejects("command", document, "example-reader")
+
+    def test_a_set_needs_every_run(self):
+        self.add_entry_points()
+        names = ("example-reader", "example-document")
+        with tempfile.TemporaryDirectory() as directory:
+            for name in names:
+                path = Path(directory) / f"{name}.json"
+                path.write_text(json.dumps(self.reports[name, "linux"]), encoding="utf-8")
+                evidence.RUNS[name] = dataclasses.replace(evidence.RUNS[name], report=path.as_posix())
+            arguments = ["fixed_evidence.py", "--set", "example", "--platform", "linux"]
+            with mock.patch.dict(evidence.SETS, example=names), mock.patch.object(sys, "argv", arguments), \
+                    mock.patch.object(evidence, "verify") as verify, redirect_stdout(io.StringIO()):
+                evidence.main()
+                self.assertEqual([call.args[1] for call in verify.call_args_list], list(names))
+                path.unlink()
+                with self.assertRaisesRegex(SystemExit, "example-document has no report"):
+                    evidence.main()
 
     def test_a_missing_check_is_rejected(self):
         report, _ = self.copy()
@@ -281,9 +416,15 @@ class Evidence(unittest.TestCase):
         check.update(verdict="fail", disposition=disposition, declaration=index,
                      differences=[{"expected": 0, "changes": [{"pointer": "/elements", "observed": []}], "truncated": False}])
 
-    def declared(self, outcome="matched", cause=None, disposition="known", **changes):
+    def declared(self, outcome="matched", cause=None, disposition="known", name="opentlv-reader", approve=True,
+                 **changes):
         """Return a report with one failed check, and the committed document with its declaration."""
-        report, checks = self.copy("opentlv-reader")
+        if approve:
+            known = frozenset({("TL-2026-001", self.first(True))})
+            patch = mock.patch.dict(evidence.RUNS, {name: dataclasses.replace(evidence.RUNS[name], known=known)})
+            patch.start()
+            self.addCleanup(patch.stop)
+        report, checks = self.copy(name)
         session, = report["implementations"]
         check = checks[self.first(True)]
         self.fail_check(check, disposition, 0)
@@ -302,6 +443,22 @@ class Evidence(unittest.TestCase):
         report, document = self.declared()
         self.assertEqual(report["implementations"][0]["counts"]["fail"], 1)
         self.verify(report, "opentlv-reader", declarations=document)
+
+    def test_a_declaration_covers_only_its_reviewed_entry_point(self):
+        self.add_entry_points()
+        report, document = self.declared(name="example-reader")
+        self.verify(report, "example-reader", declarations=document)
+        # Probe matches the library only, so it accepts the same declaration for the other entry point.
+        report, document = self.declared(name="example-document", approve=False)
+        self.assertEqual(report["ci"]["exit_code"], 0)
+        self.rejects("not those reviewed for example-document", report, "example-document", declarations=document)
+        failed, = (c for c in report["implementations"][0]["checks"] if c["verdict"] == "fail")
+        self.assertEqual(failed["disposition"], "known")
+
+    def test_a_reviewed_declaration_must_be_in_the_document(self):
+        self.declared()
+        report, _ = self.copy("opentlv-reader")
+        self.rejects("not those reviewed for opentlv-adapter", report, "opentlv-reader")
 
     def test_stale_declarations_exempt_nothing(self):
         for change in ({"digest": "sha256:" + "0" * 64}, {"snapshot_sha256": "0" * 64},

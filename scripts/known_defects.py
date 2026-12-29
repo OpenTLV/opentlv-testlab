@@ -43,7 +43,8 @@ REVIEW_MEMBERS = {"status", "reviewers", "date"}
 LABEL = re.compile(r"[^\x00-\x1f\x7f]{1,128}")
 DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
-# The request that the fixed-e2e run selects, in the order of a Probe descriptor.
+# The request that the fixed-e2e run judges, in the order of a Probe descriptor.
+# The run also selects the strict lookups, which the adapter does not support.
 # The pins supply the format.
 RUN_REQUEST = ["flat", "decode", "strict", "sequence"]
 

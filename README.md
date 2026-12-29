@@ -21,7 +21,9 @@ The [local execution](docs/fixed-execution.md) passed all 410 strict sequence
 decode checks of Fixed TLV. OpenTLV accepted 317 inputs and rejected 93 with
 the expected truncation reasons. The
 [hosted job](docs/ci.md#fixed-tlv-conformance) runs the same command and
-retains its evidence. The
+retains its evidence. Keyed lookup is a separate
+[result of its own request](docs/request-results.md), and no current adapter
+declares it. The
 [development readiness](docs/governance.md#development-readiness) record
 lists the bootstrap evidence, the deferred release work, and the known
 limitations.
@@ -184,8 +186,8 @@ describes the artifact contents and merge policy.
 | `docs/` | Contributor documentation and the governance record |
 | `LICENSES/` | License texts referenced by the SPDX metadata |
 | `schemas/` | JSON Schema of the [findings registry](docs/findings-registry.md) records |
-| `scripts/` | Schema and consistency check of the findings registry, the renderer of its report, the check of the known-defect declarations, and the release asset tool |
-| `tests/` | Adapter checks against the pinned Probe wire contracts, checks of old and mixed dependencies, tests of the findings registry check, its report, and the known-defect declaration check with synthetic records, the evidence check of the Fixed TLV run, checks of the synthetic report examples, the end-to-end verification of the findings workflow, and tests of the release asset tool |
+| `scripts/` | Schema and consistency check of the findings registry, the renderer of its report, the check of the known-defect declarations, the [results of each request](docs/request-results.md), and the release asset tool |
+| `tests/` | Adapter checks against the pinned Probe wire contracts, checks of old and mixed dependencies, tests of the findings registry check, its report, and the known-defect declaration check with synthetic records, the evidence check of the Fixed TLV runs with their required checks, tests of the results of each request, checks of the synthetic report examples, the end-to-end verification of the findings workflow, and tests of the release asset tool |
 
 The root holds the repository metadata and configuration. It includes
 `.editorconfig` and `.gitattributes`, which define the

@@ -74,8 +74,9 @@ cargo +1.88.0 build --release --locked --manifest-path "$manifest" --target-dir 
 cargo +1.88.0 metadata --locked --offline --format-version 1 --manifest-path "$manifest" > "$out/metadata.json"
 adapter="./$out/release/tlv-rs-adapter$suffix"
 python tests/adapter.py --tlv-rs "$adapter" build/deps/opentlv-probe/src/opentlv_probe/protocol build/deps/opentlv-corpus
-python -m opentlv_probe run --corpus build/deps/opentlv-corpus \
-  --request urn:opentlv:corpus:standard:fixed flat decode strict sequence --known-defects known-defects.json \
+fixed='--request urn:opentlv:corpus:standard:fixed flat'
+requests="$fixed decode strict sequence $fixed lookup strict first $fixed lookup strict last $fixed lookup strict any"
+python -m opentlv_probe run --corpus build/deps/opentlv-corpus $requests --known-defects known-defects.json \
   --report "$out/report.json" -- "$adapter"
 python tests/tlv_rs_evidence.py "$out/report.json" --cargo-metadata "$out/metadata.json"
 ```
@@ -85,7 +86,9 @@ of field widths and orders, malformed negotiation, undeclared requests,
 incomplete suffixes and recovery after a bad request. The
 [evidence check](../tests/tlv_rs_evidence.py) verifies the
 [identity and scope of the run](fixed-execution.md#evidence-of-each-run), with
-the 410 selected checks and each excluded configuration. It
+the 410 decode checks and each excluded configuration. The 288 selected
+strict lookup checks are unsupported, because the adapter declares only the
+decode. It
 compares the 282 baseline checks with the native reader report and the other
 128 with the Corpus expectations.
 The [CI jobs](ci.md#fixed-tlv-conformance) retain a fresh report per host.

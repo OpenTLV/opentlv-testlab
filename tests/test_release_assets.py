@@ -33,6 +33,8 @@ PINS = {
     "corpus": {"commit": "3" * 40, "snapshot_sha256": "4" * 64, "standard": "urn:example:fixed"},
 }
 DECLARATIONS = b'{\n  "declarations": []\n}\n'
+REQUESTS = [["urn:example:fixed", "flat", *request.split(" ")] for request in (
+    "decode strict sequence", "lookup strict any", "lookup strict first", "lookup strict last")]
 SELECTION = [("a", "d1"), ("b", "d2"), ("c", "d3")]
 GIT_ENV = {
     "GIT_CONFIG_GLOBAL": os.devnull,
@@ -57,7 +59,7 @@ def report(sha, selected=3, checks=SELECTION, library="1" * 40, **changes):
         "reproduction": {"command": ["opentlv-probe", "run", "--report", "build/fixed-report.json", "--",
                                      "build/adapter/opentlv-adapter"]},
         "corpus": {"snapshot": {"commit": "3" * 40, "sha256": "4" * 64}},
-        "selection": {"cases": [], "requests": [["urn:example:fixed", "flat", "decode", "strict", "sequence"]]},
+        "selection": {"cases": [], "requests": REQUESTS},
         "known_defects": {"sha256": hashlib.sha256(DECLARATIONS).hexdigest()},
         "ci": {"result": "success", "exit_code": 0, "reasons": []},
         "implementations": [{
@@ -66,6 +68,10 @@ def report(sha, selected=3, checks=SELECTION, library="1" * 40, **changes):
             "checks": [{"check_id": name, "digest": digest, "state": "active"} for name, digest in checks],
             "counts": {"selected": selected, "judged": selected, "pass": selected, "fail": 0, "known": 0,
                        "unresolved": 0, "unsupported": 0},
+            "groups": [{"request": {"operation": operation, "strictness": strictness, "view": view},
+                        "counts": dict.fromkeys(("selected", "judged", "pass", "fail", "known", "unsupported"), 0)
+                        | ({"selected": 3, "judged": 3, "pass": 3} if operation == "decode" else {})}
+                       for _, _, operation, strictness, view in REQUESTS],
         }],
     }
     value.update(changes)
@@ -122,7 +128,8 @@ class ReleaseAssetsTest(unittest.TestCase):
         names = release_assets.asset_names(VERSION)
         self.assertEqual(sorted(path.name for path in output.iterdir()), names)
         self.assertEqual(sorted(digests), names)
-        self.assertEqual(summary["selected"], 3)
+        self.assertEqual(sorted(summary["requests"]), [" ".join(request[2:]) for request in REQUESTS])
+        self.assertEqual(summary["requests"]["decode strict sequence"]["pass"], 3)
         self.assertEqual(summary["adapter_version"], "0.1.0-dev")
         checksums = (output / "SHA256SUMS").read_text(encoding="ascii")
         self.assertEqual(checksums, "".join(
@@ -204,7 +211,9 @@ class ReleaseAssetsTest(unittest.TestCase):
             "other report version": {"fixed-report.json": report(self.sha, schema="urn:opentlv:probe:schema:report:2")},
             "other recorded declarations": {"fixed-report.json": report(self.sha, known_defects={"sha256": "0" * 64})},
             "smoke scope": {"fixed-report.json": report(self.sha, selection={
-                "cases": ["a"], "requests": [["urn:example:fixed", "flat", "decode", "strict", "sequence"]]})},
+                "cases": ["a"], "requests": REQUESTS})},
+            "missing request": {"fixed-report.json": report(self.sha, selection={
+                "cases": [], "requests": REQUESTS[:1]})},
             "other adapter command": {"fixed-report.json": report(self.sha, reproduction={"command": [
                 "opentlv-probe", "run", "--report", "build/fixed-candidate/reader-report.json", "--",
                 "build/fixed-candidate/opentlv-adapter"]})},
