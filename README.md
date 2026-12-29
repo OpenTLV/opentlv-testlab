@@ -30,6 +30,10 @@ The [Fixed candidate comparison](docs/fixed-execution.md#fixed-candidate-compari
 records separate Probe reports for the generic cursor and the public reader.
 Both passed all 282 checks locally on the same candidate revision.
 
+The [pre-migration baseline](docs/pre-migration-baseline.md) records the pins,
+scope and results of every adapter run at TestLab 0.2.0. It maps all 282
+checks to the release-scoped Corpus.
+
 TestLab selected Jhuster/TLV first to exercise how it records library limits.
 The [repeatable C experiment](docs/external-fixed-libraries.md#reproduce-the-jhustertlv-c-observations)
 shows that the C API loses repeated tags, so strict sequence decode is unsupported.
