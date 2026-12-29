@@ -11,7 +11,8 @@ use std::error::Error;
 use std::io::{self, BufRead, Write};
 use std::sync::LazyLock;
 
-const FIXED: &str = "urn:opentlv:corpus:standard:fixed:1";
+const PROTOCOL_VERSION: u64 = 2;
+const FIXED: &str = "urn:opentlv:corpus:standard:fixed";
 const MAX_INTEGER: u64 = (1 << 53) - 1;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -28,7 +29,7 @@ fn handshake(line: &str) -> Result<Value> {
     if hello.r#type != "hello"
         || versions.len() != hello.versions.len()
         || versions.iter().any(|v| !(1..=MAX_INTEGER).contains(v))
-        || !versions.contains(&1)
+        || !versions.contains(&PROTOCOL_VERSION)
     {
         return Err("invalid hello or no common protocol version".into());
     }
@@ -39,12 +40,12 @@ fn handshake(line: &str) -> Result<Value> {
         limits.push(json!({"id":"native-length", "description":"Length must fit in usize."}));
     }
     Ok(json!({
-        "type":"handshake", "version":1,
+        "type":"handshake", "version":PROTOCOL_VERSION,
         "adapter":{"name":env!("CARGO_PKG_NAME"), "version":env!("CARGO_PKG_VERSION")},
         "implementation":{"name":"tlv-rs", "version":library["version"], "revision":library["commit"]},
         "standards":[{
-            "ref":FIXED, "rules":["flat"], "capabilities":[],
-            "requests":[{"operation":"decode", "strictness":"strict", "view":"sequence"}],
+            "ref":FIXED, "rules":"flat", "capabilities":[],
+            "request":{"operation":"decode", "strictness":"strict", "view":"sequence"},
             "configurations":{"properties":{"length":{"properties":{"width":{"enum":decode::LENGTH_WIDTHS}}}}}
         }],
         "limits":{"complete":true, "known":limits}
@@ -138,7 +139,7 @@ fn bad_request() -> Value {
 
 fn observe(req: &Request) -> Result<Value> {
     static STANDARD: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^urn:opentlv:corpus:standard:[a-z]+:[1-9][0-9]*$").unwrap());
+        LazyLock::new(|| Regex::new(r"^urn:opentlv:corpus:standard:[a-z]+$").unwrap());
     static RULES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z][a-z0-9]{0,15}$").unwrap());
     static KEY: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$").unwrap());

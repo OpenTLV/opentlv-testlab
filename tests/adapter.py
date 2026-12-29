@@ -8,22 +8,20 @@ import json
 from pathlib import Path
 import subprocess
 
-from jsonschema import Draft202012Validator
+from opentlv_probe import load_snapshot
+from opentlv_probe.adapter import parse_handshake
+
+import release_contract as contract
 
 
 def records(data):
     return [json.loads(line) for line in data.splitlines()]
 
 
-def check_adapter(executable, protocol, tlv_rs=False):
-    schemas = {
-        kind: Draft202012Validator(json.loads(
-            (protocol / "schemas" / f"adapter-{kind}-1.schema.json").read_bytes()
-        )) for kind in ("hello", "request", "handshake", "response")
-    }
-    transcripts = protocol / "transcripts" / "1"
-    pins = json.loads((Path(__file__).resolve().parents[1] / "pins.json").read_bytes())
-    library = pins["tlv_rs" if tlv_rs else "opentlv"]
+def check_adapter(executable, protocol, corpus, tlv_rs=False, name=None):
+    schemas = {kind: contract.validator(kind) for kind in ("hello", "request", "handshake", "response")}
+    transcripts = protocol / "transcripts" / str(contract.PROTOCOL)
+    library = contract.PINS["tlv_rs" if tlv_rs else "fixed_candidate" if name else "opentlv"]
 
     def exchange(data):
         sent = records(data)
@@ -40,7 +38,7 @@ def check_adapter(executable, protocol, tlv_rs=False):
             "name": "tlv-rs" if tlv_rs else "OpenTLV", "version": library["version"],
             "revision": library["commit"],
         }
-        assert hello["adapter"]["name"] == ("tlv-rs-adapter" if tlv_rs else "opentlv-adapter")
+        assert hello["adapter"]["name"] == ("tlv-rs-adapter" if tlv_rs else name or "opentlv-adapter")
         assert hello["limits"]["complete"] is True
         assert [limit["id"] for limit in hello["limits"]["known"]] == ([] if tlv_rs else ["native-input-size"])
         for request, reply in zip(sent[1:], responses, strict=True):
@@ -49,14 +47,8 @@ def check_adapter(executable, protocol, tlv_rs=False):
         return hello, responses
 
     # Negotiation is independent of member order, escaping, and other offered versions.
-    exchange(b'{ "versions" : [9007199254740991, 1], "ty\\u0070e" : "hello" }\n')
-    for offer in [
-        b'{"type":"hello","versions":[2]}\n',
-        b'{"type":"hello","versions":[1],"\\u0074ype":"hello"}\n',
-        b'{"type":"hello","versions":[1.0]}\n',
-        b'{"type":"hello","versions":[1,9007199254740992]}\n',
-        b'{"type":"hello","versions":[1]}',
-    ]:
+    exchange(b'{ "versions" : [9007199254740991, 1, 2], "ty\\u0070e" : "hello" }\n')
+    for offer in (*contract.INVALID_OFFERS, b'{"type":"hello","versions":[2],"\\u0074ype":"hello"}\n'):
         process = subprocess.run([executable], input=offer, capture_output=True, timeout=30)
         assert process.returncode != 0 and not process.stdout and process.stderr
 
@@ -111,6 +103,23 @@ def check_adapter(executable, protocol, tlv_rs=False):
         observations.append({"outcome": "reject", "reason": "truncated" if tlv_rs else reason} if reason else
                             {"outcome": "accept", "elements": []})
 
+    # Support for the decode does not extend to another request, such as an encode.
+    snapshot = load_snapshot(corpus)
+    refused = [dict(subject, type="request", id=f"undeclared-{index}")
+               for index, subject in enumerate(contract.undeclared_requests(snapshot))]
+    _, replies = exchange(b"".join(json.dumps(r).encode() + b"\n" for r in [offer, *refused]))
+    assert all((r["status"], r.get("cause")) == ("unsupported", "request") for r in replies), replies
+    # A numbered format, a check identity or an expectation makes the request invalid.
+    invalid = [dict(template, standard=dict(contract.STANDARD, ref=contract.STANDARD["ref"] + ":1")),
+               *contract.leaking_records(template)]
+    process = subprocess.run([executable], input=b"".join(json.dumps(r).encode() + b"\n" for r in [offer, *invalid]),
+                             capture_output=True, timeout=30)
+    assert process.returncode == 0, process.stderr
+    assert [r["status"] for r in records(process.stdout)[1:]] == ["bad-request"] * len(invalid), process.stdout
+
+    eligible = contract.eligible_checks(corpus, parse_handshake(hello))
+    assert len(eligible) == (226 if tlv_rs else contract.SELECTED_CHECKS), len(eligible)
+
     # A closed-domain member is uninterpretable. The following request still executes.
     requests.append(dict(template, id="unknown", input={"octets": "", "extra": True}))
     requests.append(dict(template, id="after-unknown"))
@@ -129,7 +138,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     parser.add_argument("--tlv-rs", action="store_true", help="check the tlv-rs x64 declaration and observations")
+    parser.add_argument("--candidate", choices=("opentlv-adapter", "opentlv-format-cursor"),
+                        help="check this entry point of the pinned Fixed candidate")
     parser.add_argument("protocol", type=Path, help="pinned opentlv_probe/protocol directory")
+    parser.add_argument("corpus", type=Path, help="pinned Corpus checkout")
     args = parser.parse_args()
-    check_adapter(args.executable.resolve(), args.protocol, args.tlv_rs)
-    print("Both transcripts, all 256 Fixed configurations and session checks passed.")
+    check_adapter(args.executable.resolve(), args.protocol, args.corpus, args.tlv_rs, args.candidate)
+    print("Both transcripts, all 256 Fixed configurations, the declared support and session checks passed.")

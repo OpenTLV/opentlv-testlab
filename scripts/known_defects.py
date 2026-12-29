@@ -36,11 +36,16 @@ DECLARATIONS_PATH = ROOT / "known-defects.json"
 PINS_PATH = ROOT / "pins.json"
 
 SCHEMA_PREFIX = "urn:opentlv:probe:schema:known-defects:"
-MEMBERS = {"finding", "implementation", "check_id", "digest", "observation", "review", "required"}
+MEMBERS = {"finding", "implementation", "check_id", "digest", "observation", "review", "required",
+           "descriptor", "snapshot_sha256"}
 IDENTITY_MEMBERS = {"name", "version", "revision"}
 REVIEW_MEMBERS = {"status", "reviewers", "date"}
 LABEL = re.compile(r"[^\x00-\x1f\x7f]{1,128}")
 DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+# The request that the fixed-e2e run selects, in the order of a Probe descriptor.
+# The pins supply the format.
+RUN_REQUEST = ["flat", "decode", "strict", "sequence"]
 
 # The implementations that TestLab pins: the name that the adapter handshake
 # reports, and the member of pins.json that holds its version and commit.
@@ -73,6 +78,12 @@ def pinned_implementations(pins):
             for name, key in PINNED_IMPLEMENTATIONS.items()]
 
 
+def pinned_scope(pins):
+    """Return the request descriptor and the snapshot digest that a declaration must name."""
+    return {"descriptor": [pins["corpus"]["standard"], *RUN_REQUEST],
+            "snapshot_sha256": pins["corpus"]["snapshot_sha256"]}
+
+
 def is_label(value):
     return isinstance(value, str) and LABEL.fullmatch(value) is not None
 
@@ -97,7 +108,7 @@ def form_problems(declaration):
         problems.append(("declaration", f"the members must be exactly {sorted(MEMBERS)}; "
                                         f"missing {missing}, unexpected {extra}"))
         return problems
-    for key in ("finding", "check_id", "digest"):
+    for key in ("finding", "check_id", "digest", "snapshot_sha256"):
         if not isinstance(declaration[key], str):
             problems.append(("declaration", f"{key} is not a string"))
     identity = declaration["implementation"]
@@ -184,8 +195,8 @@ def load_document(path):
     return findings.load_record(Path(path))
 
 
-def document_problems(document, name, records, implementations, schema_version):
-    """Return the problems of a parsed document against the records {ID: record} and the pinned identities."""
+def document_problems(document, name, records, implementations, schema_version, scope):
+    """Return the problems of a parsed document against the records {ID: record}, the pins and the run scope."""
     expected = f"{SCHEMA_PREFIX}{schema_version}"
     if not isinstance(document, dict) or set(document) != {"schema", "declarations"} \
             or not isinstance(document["declarations"], list):
@@ -202,6 +213,10 @@ def document_problems(document, name, records, implementations, schema_version):
             found += review_problems(declaration)
             if not any(canonical(declaration["implementation"]) == canonical(i) for i in implementations):
                 found.append(("implementation", f"{declaration['implementation']} is not a pinned implementation"))
+            for member, expected_value in scope.items():
+                if declaration[member] != expected_value:
+                    found.append((member.partition("_")[0], f"{member} is {declaration[member]!r}; the pinned run "
+                                                            f"uses {expected_value!r}"))
             key = (canonical(declaration["implementation"]), declaration["check_id"])
             if key in seen:
                 found.append(("duplicate", f"declaration {seen[key]} already declares {declaration['check_id']} "
@@ -236,7 +251,7 @@ def check(declarations, registry, pins_path):
         print(f"{declarations.name}: json: {error}", file=sys.stderr)
         return 1
     problems = document_problems(document, declarations.name, records, pinned_implementations(pins),
-                                 pins["probe"]["known_defects_schema_version"])
+                                 pins["probe"]["known_defects_schema_version"], pinned_scope(pins))
     for problem in problems:
         print(f"{problem.location}: {problem.code}: {problem.message}", file=sys.stderr)
     if problems:

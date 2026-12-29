@@ -14,7 +14,7 @@ not hide a new one. It never changes the evidence: the check keeps its
 records the finding as `known` instead of `unresolved`.
 
 The file is a document of the
-[Probe known-defect declaration contract][contract], version 1, at the
+[Probe known-defect declaration contract][contract], version 2, at the
 pinned Probe revision. Probe reads, validates, and matches it, and decides
 the CI result. TestLab adds no runner, no evaluator, and no matching of its
 own: it decides only which findings are declared, and checks that each
@@ -47,19 +47,23 @@ TestLab fills them from the registry record of the finding:
 | `observation` | The canonical observation of that observation, unchanged |
 | `review` | `status` `reviewed`, the GitHub logins of the `reviewers`, and the `date` of the review of the declaration |
 | `required` | `true` |
+| `descriptor` | The request of the run: format, rule set, operation, strictness and view |
+| `snapshot_sha256` | The digest of the Corpus snapshot in the report of the reviewed run, which `pins.json` pins |
 
 ```json
 {
-  "schema": "urn:opentlv:probe:schema:known-defects:1",
+  "schema": "urn:opentlv:probe:schema:known-defects:2",
   "declarations": [
     {
       "finding": "TL-2026-001",
       "implementation": {"name": "OpenTLV", "version": "0.2.0", "revision": "63cde84f5b7f7f45785e29eff58e30c5bb7caf4c"},
       "check_id": "fixed.flat.000012/decode",
-      "digest": "sha256:efac6fde2315ba6cbbbc3246f533a92413aebf31916d632036bc7d1ff7dda695",
+      "digest": "sha256:4dba7f2e983466e3b72600eda91c7953c083fa08ae7589c382f8dafb2bc57204",
       "observation": {"outcome": "accept", "elements": []},
       "review": {"status": "reviewed", "reviewers": ["marekcingel"], "date": "2026-12-16"},
-      "required": true
+      "required": true,
+      "descriptor": ["urn:opentlv:corpus:standard:fixed", "flat", "decode", "strict", "sequence"],
+      "snapshot_sha256": "2e30ad1ce2bd0596019718ac2a226f7b674182c43242f9c25e91e9e0e2cdae5f"
     }
   ]
 }
@@ -98,6 +102,8 @@ with status 1.
 | `review` | The review is `reviewed`, names one or more distinct reviewers, and has a valid date |
 | `required` | The declaration is required |
 | `implementation` | The implementation is a pinned implementation: OpenTLV at the version and commit of `pins.json` |
+| `descriptor` | The descriptor is the request that the run selects |
+| `snapshot` | `snapshot_sha256` is the snapshot digest of `pins.json` |
 | `duplicate` | No two declarations name the same implementation and check ID |
 | `finding` | `finding` is the ID of a record in the registry |
 | `finding-class` | The record is a confirmed defect owned by the library or the adapter. A Corpus, Probe, or TestLab configuration defect is fixed at its owner, never declared |
@@ -129,7 +135,7 @@ starts the adapter.
 ### Evidence of the run
 
 The [evidence check](../tests/fixed_evidence.py) of `fixed-e2e` validates
-report version 2 against the pinned schema, and its declaration references
+report version 5 against the pinned schema, and its declaration references
 with Probe's report check. It then checks that:
 
 - the report records `known-defects.json` with the pinned schema identity,
@@ -137,8 +143,8 @@ with Probe's report check. It then checks that:
 - every failed check is `known` or `unresolved`, every other check has no
   disposition, and the `known` and `unresolved` counts add up to `fail`;
 - no declaration is out of scope in a session with a handshake. Every
-  TestLab declaration names the pinned library and a check of the default
-  selection, so an out-of-scope declaration is out of date.
+  TestLab declaration names the pinned library and a check of the selected
+  request, so an out-of-scope declaration is out of date.
 
 It never decides an outcome or a disposition itself.
 
@@ -207,9 +213,10 @@ code 3.
   review a declaration for the new identity. Remove the declarations of
   defects that no longer occur.
 - **New Corpus or Probe pin.** A revised definition digest makes a
-  declaration stale. Confirm the defect against the new definition, add the
-  observation to the record, and review the declaration with the new
-  digest. A new contract version needs a new pin and a new document.
+  declaration stale, and a new snapshot fails the `snapshot` rule. Confirm
+  the defect against the new definition, add the observation to the record,
+  and review the declaration with the new digests. Never copy an old
+  declaration to a new definition. A new contract version needs a new pin and a new document.
 
 A change to a declaration is a new decision: record a new review, as the
 contract requires.
@@ -227,6 +234,6 @@ contract requires.
 - The `fixed-e2e` check is not required for merge; see
   [merge gating](ci.md#merge-gating).
 
-[contract]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/known-defects.md
-[contract declarations]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/known-defects.md#declarations
-[contract outcomes]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/known-defects.md#outcome-of-a-declaration
+[contract]: https://github.com/OpenTLV/opentlv-probe/blob/45acf36b596d3ef0c4b5e8357dbc1f8d72c0750f/docs/known-defects.md
+[contract declarations]: https://github.com/OpenTLV/opentlv-probe/blob/45acf36b596d3ef0c4b5e8357dbc1f8d72c0750f/docs/known-defects.md#declarations
+[contract outcomes]: https://github.com/OpenTLV/opentlv-probe/blob/45acf36b596d3ef0c4b5e8357dbc1f8d72c0750f/docs/known-defects.md#outcome-of-a-declaration

@@ -5,11 +5,11 @@ SPDX-License-Identifier: MIT
 
 # Fixed TLV conformance with go-tlv
 
-The Go adapter declares support for **175 of 282** active Fixed edition 1
-checks. Of those, 103 also fall within the Rust selection and 72 exercise
-additional configurations. The count uses the handshake schema against
-the pinned Corpus and compares check IDs and definition digests with the
-[Rust report](evidence/tlv-rs/windows-x64.json).
+The Go adapter declares support for **295 of 410** strict sequence
+decode checks of Fixed TLV. Of those, 169 also fall within the
+[tlv-rs](tlv-rs.md) selection and 126 exercise additional configurations.
+The count is the support decision of the pinned Probe for the handshake.
+Eligibility is not a pass count.
 
 ## What the library observes
 
@@ -40,7 +40,7 @@ The hosted smoke test selects four reviewed Corpus cases. Three pass and
 one has an unsupported configuration. The test reads its Probe report on
 the runner. The go-tlv job publishes the summary in the log.
 
-For `fixed.flat.000001`, Fixed edition 1 defines empty input as an accepted
+For `fixed.flat.000001`, Fixed TLV defines empty input as an accepted
 empty sequence. go-tlv v1.1.0 rejects it with a short-header diagnostic.
 The maintainer classified this difference as a compatibility mismatch with
 no identified security impact.

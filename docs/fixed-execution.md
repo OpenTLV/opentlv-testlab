@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 Marek Cingel
 SPDX-License-Identifier: MIT
 -->
 
-# Run the Fixed TLV edition 1 conformance checks
+# Run the Fixed TLV conformance checks
 
 Follow the [clean-checkout build](dependencies.md#build-from-a-clean-checkout)
 through the pin check and native build. From the TestLab root, with the
@@ -12,17 +12,19 @@ build on Windows uses `build/adapter/Release/opentlv-adapter.exe` after
 `--`.
 
 ```sh
-opentlv-probe run --corpus build/deps/opentlv-corpus --known-defects known-defects.json --report build/fixed-report.json -- build/adapter/opentlv-adapter
+opentlv-probe run --corpus build/deps/opentlv-corpus \
+  --request urn:opentlv:corpus:standard:fixed flat decode strict sequence \
+  --known-defects known-defects.json --report build/fixed-report.json -- build/adapter/opentlv-adapter
 ```
 
-Probe defaults to the conformance collection and all its active cases.
-`--known-defects` applies TestLab's
-[known-defect declarations](known-defects.md), so Probe writes report
-version 2. A declaration changes only the disposition of a failed check
+Probe uses the conformance collection. `--request` selects the 410 checks of
+the strict sequence decode, the only request that the adapter declares.
+Without it, Probe selects all 1,596 checks and reports the other 1,186 as
+unsupported. `--known-defects` applies TestLab's
+[known-defect declarations](known-defects.md). A declaration changes only the disposition of a failed check
 and the CI result; every verdict and observation stays as Probe evaluated
 it.
-The pinned snapshot contains only Fixed edition 1 cases in that collection.
-Probe writes the JSON report to the named file, prints its summary to
+Probe writes the JSON report, version 5, to the named file, prints its summary to
 stderr, and returns its own exit code. Keep the report as written, including
 on a nonzero exit when a report is available. Use a fresh output path or
 build directory for each run whose evidence you want to keep.
@@ -36,7 +38,8 @@ also compare every reported check ID, definition digest and lifecycle state
 with the selection printed by Probe.
 
 ```sh
-opentlv-probe select --corpus build/deps/opentlv-corpus > build/fixed-selection.tsv
+opentlv-probe select --corpus build/deps/opentlv-corpus \
+  --request urn:opentlv:corpus:standard:fixed flat decode strict sequence > build/fixed-selection.tsv
 python - <<'PY'
 import json
 from pathlib import Path
@@ -45,7 +48,7 @@ from jsonschema import Draft202012Validator
 from opentlv_probe import report_error
 
 report = json.loads(Path("build/fixed-report.json").read_bytes())
-schema = Path("build/deps/opentlv-probe/src/opentlv_probe/report/schemas/report-2.schema.json")
+schema = Path("build/deps/opentlv-probe/src/opentlv_probe/report/schemas/report-5.schema.json")
 Draft202012Validator(json.loads(schema.read_bytes())).validate(report)
 if report_error(report) is not None:
     raise SystemExit(report_error(report))
@@ -58,7 +61,7 @@ if ["\t".join(row) for row in reported] != selected:
     raise SystemExit("Report and pinned Probe selection differ")
 
 print(implementation["adapter"], implementation["implementation"])
-print(report["reproduction"], report["selection"], report["corpus"]["files"])
+print(report["reproduction"], report["selection"], report["corpus"]["snapshot"])
 print(implementation["counts"], report["ci"])
 print(report["known_defects"]["sha256"], implementation["declarations"])
 for check in checks:
@@ -80,13 +83,14 @@ Keep the [dependency pins](../pins.json) and `known-defects.json` with the
 report. The pins identify the Probe and Corpus commits, and the report
 records the SHA-256 of the declaration document. The handshake records the adapter and
 OpenTLV revisions. The report also records the CLI arguments, Python and
-dependency versions, Corpus registry and lifecycle file hashes, negotiated
+dependency versions, the hash of every Corpus input file, negotiated
 protocol and effective session controls.
 
 ## Fixed candidate comparison
 
-In two local runs, Probe judged the same 282 active Fixed edition 1 checks
-against the Corpus expectations. The candidate comparison is run manually.
+This section records the comparison at the pins of TestLab 0.2.0. In two
+local runs, Probe judged the same 282 checks against the Corpus
+expectations. The candidate comparison is run manually.
 The [hosted `fixed-e2e` job](ci.md#fixed-tlv-conformance) exercises the
 release-pinned public reader. Each executable identifies its entry point in the
 handshake and reproduction command. Both use the same code to render tag
@@ -143,14 +147,17 @@ the schema, adapter and library identities, selection, counts and exit
 status. The release baseline uses its own build and report paths.
 
 ```sh
-opentlv-probe select --corpus build/deps/opentlv-corpus > build/fixed-selection.tsv
+request='urn:opentlv:corpus:standard:fixed flat decode strict sequence'
+opentlv-probe select --corpus build/deps/opentlv-corpus --request $request > build/fixed-selection.tsv
 for api in reader cursor; do
   case "$api" in
     reader) binary=opentlv-adapter ;;
     cursor) binary=opentlv-format-cursor ;;
   esac
   code=0
-  opentlv-probe run --corpus build/deps/opentlv-corpus --known-defects known-defects.json \
+  python tests/adapter.py --candidate "$binary" "$out/$binary" \
+    build/deps/opentlv-probe/src/opentlv_probe/protocol build/deps/opentlv-corpus
+  opentlv-probe run --corpus build/deps/opentlv-corpus --request $request --known-defects known-defects.json \
     --report "$out/$api-report.json" -- "$out/$binary" || code=$?
   echo "$code" > "$out/$api-exit.txt"
 done
@@ -160,24 +167,10 @@ for api in reader cursor; do
 done
 ```
 
-Compare each new report with the retained report for its own entry point.
-The per-check records include the definition digest, observation, verdict
-and rejection reason match. The full report also records the local Corpus
-path and build identity, which can vary between runs.
-
-```sh
-python - <<'PY'
-import json
-from pathlib import Path
-
-for api in ("reader", "cursor"):
-    name = f"{api}-report.json"
-    saved = json.loads((Path("docs/evidence/fixed-candidate") / name).read_bytes())
-    fresh = json.loads((Path("build/fixed-candidate") / name).read_bytes())
-    if fresh["implementations"][0]["checks"] != saved["implementations"][0]["checks"]:
-        raise SystemExit(f"{api} check records differ")
-PY
-```
+The retained reports belong to the previous pins, so their digests and report
+version differ from a new run. Match old and new checks by ID with the
+[baseline](pre-migration-baseline.md#old-and-new-checks), which lists both
+digests and the verdict of each entry point.
 
 ## Known-defect declarations, local execution
 

@@ -23,7 +23,8 @@ namespace {
 using object = json::value::object;
 using array = json::value::array;
 using opentlv::byte_order;
-constexpr char fixed_edition[] = "urn:opentlv:corpus:standard:fixed:1";
+constexpr std::int64_t protocol_version = 2;
+constexpr char fixed_ref[] = "urn:opentlv:corpus:standard:fixed";
 
 #ifdef TESTLAB_FORMAT_CURSOR
 constexpr char adapter_name[] = "opentlv-format-cursor";
@@ -41,20 +42,20 @@ object handshake(const json::value &hello) {
     if (number < 1 || !versions.insert(number).second)
       throw json::invalid_record("invalid protocol version list");
   }
-  if (!versions.count(1)) throw json::invalid_record("no common protocol version");
+  if (!versions.count(protocol_version)) throw json::invalid_record("no common protocol version");
 
   object adapter{{"name", adapter_name}, {"version", "0.1.0-dev"}};
   if (testlab::adapter_revision[0]) adapter.emplace("revision", testlab::adapter_revision);
   object library{{"name", "OpenTLV"}, {"version", testlab::library_version},
                  {"revision", testlab::library_revision}};
   object decode{{"operation", "decode"}, {"strictness", "strict"}, {"view", "sequence"}};
-  object standard{{"ref", fixed_edition}, {"rules", array{"flat"}}, {"requests", array{decode}},
+  object standard{{"ref", fixed_ref}, {"rules", "flat"}, {"request", decode},
                   {"configurations", true}, {"capabilities", array{}}};
   auto max_input = std::to_string(std::numeric_limits<std::size_t>::max());
   object buffer_limit{{"id", "native-input-size"},
                       {"description", "The OpenTLV reader accepts an input buffer of at most " +
                                       max_input + " octets on this build."}};
-  return {{"type", "handshake"}, {"version", std::int64_t{1}}, {"adapter", adapter},
+  return {{"type", "handshake"}, {"version", protocol_version}, {"adapter", adapter},
           {"implementation", library}, {"standards", array{standard}},
           {"limits", object{{"complete", true}, {"known", array{buffer_limit}}}}};
 }
@@ -158,13 +159,8 @@ bool standard_ref(std::string_view ref) {
   constexpr std::string_view prefix = "urn:opentlv:corpus:standard:";
   if (ref.substr(0, prefix.size()) != prefix) return false;
   ref.remove_prefix(prefix.size());
-  auto separator = ref.find(':');
-  if (separator == 0 || separator == ref.npos) return false;
-  auto name = ref.substr(0, separator);
-  auto edition = ref.substr(separator + 1);
-  return std::all_of(name.begin(), name.end(), [](char c) { return c >= 'a' && c <= 'z'; }) &&
-         !edition.empty() && edition.front() != '0' &&
-         std::all_of(edition.begin(), edition.end(), [](char c) { return c >= '0' && c <= '9'; });
+  return !ref.empty() &&
+         std::all_of(ref.begin(), ref.end(), [](char c) { return c >= 'a' && c <= 'z'; });
 }
 
 object observe(const json::value &record) {
@@ -188,7 +184,7 @@ object observe(const json::value &record) {
   }
   record.at("configuration").as<object>();
   record.at("input").as<object>();
-  if (ref != fixed_edition || rules != "flat") return unsupported("standard");
+  if (ref != fixed_ref || rules != "flat") return unsupported("standard");
   if (request.at("operation").as<std::string>() != "decode" ||
       request.at("strictness").as<std::string>() != "strict" ||
       request.at("view").as<std::string>() != "sequence") return unsupported("request");

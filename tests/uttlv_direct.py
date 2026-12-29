@@ -74,7 +74,10 @@ def main():
     }
     output = json.dumps(record, indent=2) + "\n"
     sys.stdout.write(output)
-    if output != EVIDENCE.read_text(encoding="utf-8"):
+    # The retained record keeps the Corpus commit it was made with. The sampled
+    # inputs are the same at the current pin, so only the observations must match.
+    retained = json.loads(EVIDENCE.read_bytes())
+    if {**record, "corpus_commit": retained["corpus_commit"]} != retained:
         sys.exit("direct API observations differ from retained evidence")
 
 

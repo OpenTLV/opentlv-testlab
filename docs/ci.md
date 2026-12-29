@@ -65,12 +65,14 @@ pins and Cargo lockfile in `tlv-codec-<runner>-<run ID>-<attempt>`.
 [clean-checkout build](dependencies.md#build-from-a-clean-checkout).
 It checks the Probe and Corpus commits and installed Probe contracts,
 verifies the OpenTLV archive during configuration, then invokes the
-[documented Probe command](fixed-execution.md) on the default active
-conformance selection with the
+[documented Probe command](fixed-execution.md) on the 410 checks of the
+strict sequence decode with the
 [known-defect declarations](known-defects.md) of `known-defects.json`.
-Before the run, it reads the declarations with the pinned Probe package
-through the tests of the declaration check, which cannot be skipped in
-this job.
+Before the run, it checks that
+[old and mixed dependencies](dependencies.md#compatibility-check) fail and
+exercises the adapter protocol and its declared support. It also reads the
+declarations with the pinned Probe package through the tests of the
+declaration check, which cannot be skipped in this job.
 
 **Job outcome.** The Probe step returns the CLI exit status. An unresolved
 mismatch (3), an execution failure, zero judged checks, a stale required
@@ -90,13 +92,13 @@ from the following table. A setup failure can leave only build provenance.
 | `pins.json`, `provenance.txt` | Dependency pins, TestLab commit, run attempt URL, compiler and CMake versions, checked-out dependency commits |
 | `known-defects.json` | The known-defect declarations that the run passed to Probe |
 | `probe-exit.txt` | Process exit status of the direct Probe invocation |
-| `fixed-report.json` | Original report bytes, version 2, including session diagnostics, per-check observations, support, finding dispositions, declaration outcomes, counts and reproduction command |
+| `fixed-report.json` | Original report bytes, version 5, including session diagnostics, per-check observations, support, finding dispositions, declaration outcomes, counts and reproduction command |
 | `fixed-selection.tsv` | Check IDs, definition digests and lifecycle states printed by the pinned Probe CLI |
 
 The [evidence check](../tests/fixed_evidence.py) validates the report
 identity and schema, its declaration references, protocol records,
-revisions, command, Corpus file hashes and selection. It checks that
-unsupported results are accounted for separately, that a successful
+revisions, command, the complete Corpus snapshot and selection. It checks
+that unsupported results are accounted for separately, that a successful
 execution has judged observations, that the report records the committed
 declarations unchanged, that only failed checks have a disposition, and
 that no declaration is out of scope; see
@@ -104,8 +106,7 @@ that no declaration is out of scope; see
 every verdict, disposition, and declaration outcome.
 
 The [local execution of the complete dataset](fixed-execution.md#complete-dataset-local-execution)
-passed all 282 checks with exit code 0. The GitHub Actions run and
-retained artifact for the audited Corpus pin are pending.
+passed all 282 checks of the previous Corpus pin with exit code 0.
 
 Full CI returns the artifact name to the Release workflow, which packages
 these six files unchanged as the evidence asset of the release; see

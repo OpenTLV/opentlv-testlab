@@ -5,8 +5,8 @@ SPDX-License-Identifier: MIT
 
 # Python uttlv 0.7.1
 
-The pinned Fixed Corpus requests strict sequence decoding in all 282 checks.
-Sixty checks fit uttlv's documented field widths and shared byte order.
+At the Corpus pin of TestLab 0.2.0, all 282 checks request strict sequence
+decoding. Sixty of them fit uttlv's documented field widths and shared byte order.
 The API keeps a single value per integer key, so **zero checks are eligible
 for Probe**. Selecting only samples with unique tags would make eligibility
 depend on the input. The [configuration counts](external-fixed-libraries.md#contract-and-selection)
@@ -50,7 +50,8 @@ python -I -S tests/uttlv_direct.py --wheel-dir build --corpus build/deps/opentlv
 The [observer](../tests/uttlv_direct.py) verifies the wheel SHA-256 from
 [pins.json](../pins.json) before importing it. It reads sample inputs and
 configuration from the pinned Git object and prints the current observations.
-Exit status zero means they reproduce the retained record. The wheel's
+Exit status zero means they reproduce the retained record, which keeps the
+Corpus commit of its first run. The wheel's
 distribution metadata identifies version 0.7.1, while its module-level
 `__version__` string reads `0.7.0`. The wheel declares no runtime dependencies.
 See the [PyPI release](https://pypi.org/project/uttlv/0.7.1/), the

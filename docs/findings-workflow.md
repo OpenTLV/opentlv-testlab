@@ -111,7 +111,7 @@ table of the stages, as Probe reported them. Download
 | `handshake.json` | The handshake that the stub writes |
 | `NN-<stage>/known-defects.json` | The declaration document of the stage |
 | `NN-<stage>/responses.json` | The responses that the stub returns |
-| `NN-<stage>/report.json` | The original Probe report, version 2 |
+| `NN-<stage>/report.json` | The original Probe report, version 5 |
 | `NN-<stage>/probe-stderr.txt` | The standard error of Probe |
 | `findings/TL-YYYY-001.json` | The final synthetic record |
 | `reproduction.md` | The filled-in minimal reproduction |

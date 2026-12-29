@@ -47,6 +47,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
 import findings  # noqa: E402
 import known_defects  # noqa: E402
+import release_contract as contract  # noqa: E402
 import test_reporting as reporting  # noqa: E402
 
 
@@ -57,8 +58,6 @@ STUB = PROBE / "tests/stub_adapter.py"
 OUTPUT = BUILD / "findings-workflow"
 REGISTRY = OUTPUT / "findings"
 HANDSHAKE = OUTPUT / "handshake.json"
-
-FIXED = "urn:opentlv:corpus:standard:fixed:1"
 
 # The fictional implementation of the synthetic fixtures. The stub declares
 # it in its handshake, so no evidence names a real library.
@@ -201,7 +200,7 @@ class Workflow:
         declarations, responses, report = (directory / name for name in STAGE_FILES[:3])
         write_json(declarations, document)
         write_json(responses, self.responses(changes))
-        selection = [option for case in cases for option in ("--case", case)]
+        selection = [*contract.SELECTION, *(option for case in cases for option in ("--case", case))]
         adapter = ["python", "-I", STUB.as_posix(), "scripted", f"handshake={HANDSHAKE.as_posix()}",
                    f"responses={responses.as_posix()}"]
         command = ["opentlv-probe", "run", "--corpus", CORPUS.as_posix(), *selection,
@@ -313,14 +312,16 @@ class Workflow:
         return {"finding": self.finding, "implementation": observation["revisions"]["implementation"],
                 "check_id": observation["check_id"], "digest": observation["digest"],
                 "observation": observation["observation"],
-                "review": {"status": "reviewed", "reviewers": [MAINTAINER], "date": self.today}, "required": True}
+                "review": {"status": "reviewed", "reviewers": [MAINTAINER], "date": self.today}, "required": True,
+                **known_defects.pinned_scope(self.pins)}
 
     def declaration_codes(self, document):
         """Apply TestLab's declaration rules, with the synthetic implementation as the pinned one."""
         require(not findings.registry_problems(REGISTRY), "the registry has problems")
         records = {path.stem: findings.load_record(path) for path in REGISTRY.glob("TL-*.json")}
         problems = known_defects.document_problems(document, "known-defects.json", records, [EXAMPLE_TLV],
-                                                   self.pins["probe"]["known_defects_schema_version"])
+                                                   self.pins["probe"]["known_defects_schema_version"],
+                                                   known_defects.pinned_scope(self.pins))
         return {problem.code for problem in problems}
 
     def reproduction(self, run, observation):
@@ -372,7 +373,7 @@ class Workflow:
             "owner": "adapter",
             "status": "open",
             "rationale": (
-                "Synthetic example of the findings workflow verification. Fixed TLV edition 1 reads the tag "
+                "Synthetic example of the findings workflow verification. Fixed TLV reads the tag "
                 "octets 3412 of a 2-octet little-endian tag field as the tag 1234, and the stub adapter reports "
                 "3412. The stub stands in for an adapter whose library returns the right tag, so the adapter owns "
                 "the defect."),
@@ -417,9 +418,8 @@ class Workflow:
         for case, observation in ((DECLARED_CASE, DEFECT), (DECLARED_CASE, CHANGED), (NEW_CASE, NEW_DEFECT)):
             require(canonical(self.expected(case)) != canonical(observation), f"{case}: the mismatch is the expectation")
         handshake = {
-            "type": "handshake", "version": 1, "adapter": self.adapter, "implementation": EXAMPLE_TLV,
-            "standards": [{"ref": FIXED, "rules": ["flat"],
-                           "requests": [{"operation": "decode", "strictness": "strict", "view": "sequence"}],
+            "type": "handshake", "version": contract.PROTOCOL, "adapter": self.adapter, "implementation": EXAMPLE_TLV,
+            "standards": [{**contract.STANDARD, "request": contract.DECODE,
                            "configurations": True, "capabilities": []}],
             "limits": {"complete": True, "known": []},
         }
