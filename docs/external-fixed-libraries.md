@@ -171,43 +171,14 @@ and checks the complete output byte for byte against the retained run.
 Exit status zero means both observations reproduced. Licensing details are in
 [third-party material](licensing.md#third-party-material).
 
-### Reproduce the Jhuster/TLV Java observations
+### Jhuster/TLV Java
 
-The Java experiment uses the same source ZIP, Corpus commit and input bytes
-as the C experiment above. The driver compiles the unmodified
-[Java/TlvBox.java][jh-java] at `daf64b6629526ed6b571bfdd226381df6671294e`.
-The [Java observer](../tests/JhusterObserver.java) calls `TlvBox.parse` once
-per input. The public API exposes `getBytesValue(tag)` for known keys and
-has no element iterator. The order of the lookup lines is the observer's
-query order.
-
-| Input | Java, Temurin 21.0.9+10 on Windows x64 | C, GCC 15.2 on Linux x86-64 |
-| --- | --- | --- |
-| `fixed.flat.000130`, four-octet little-endian tag and length | Looking up `00123456` returned `0000ff0200ff`, matching the Corpus value. | Iteration returned `00123456` with the same six value octets. |
-| Tags 2, 1, 2 with values `aaaa`, `bbbb`, `cccc` | Looking up tag 2 returned `cccc` and tag 1 returned `bbbb`. The last value for tag 2 survived. | Iteration returned 1/`bbbb`, then 2/`aaaa`. The first value survived. |
-
-The [Java stdout](evidence/jhuster-java/observations.txt) records both
-lookups. The parser stores values in a `HashMap` and replaces a repeated
-key, so only the last value for tag 2 remains reachable.
-
-One of the 282 pinned checks fits Java's header layout. All 282 request
-strict sequence decoding, including the ability to preserve repeated
-elements in wire order. Java supports keyed lookup, leaving **zero eligible
-Probe checks**. The direct observations supply no strict-sequence verdict.
-
-From the TestLab root, use the ZIP and Corpus checkout obtained in the
-[C download steps](#reproduce-the-jhustertlv-c-observations). With JDK 21
-(`java` and `javac` on PATH), Git and Python 3, replay offline:
-
-```sh
-python3 tests/jhuster_direct.py --port java --archive build/deps/jhuster-tlv.zip \
-  --corpus build/deps/opentlv-corpus
-```
-
-The driver verifies the archive digest before compilation, reads the input
-from the pinned Git object and prints the observer's stdout. It compares
-the single lookup with the Corpus expectation and the full output with
-the retained Java run. A difference exits with an error.
+The Java port runs through Probe for the strict keyed lookup of the last
+occurrence. [Jhuster/TLV](jhuster-tlv.md) records the eligibility of both ports,
+the results and the reproduction steps. The new checks cover the lookup of a
+present tag and of a repeated tag, which a direct experiment recorded
+[in TestLab 0.2.0][jh-java-direct]. For tags 2, 1, 2 with values `aaaa`, `bbbb`,
+`cccc`, Java returned `cccc` for tag 2 and C kept `aaaa`.
 
 ### Rust and Python observations
 
@@ -279,6 +250,7 @@ would substitute adapter behavior for the library observation. [Parser][py-src].
 [jh-cpp]: https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/cpp/tlv_box.cpp
 [jh-java]: https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/Java/TlvBox.java
 [jh-android]: https://github.com/Jhuster/TLV/blob/daf64b6629526ed6b571bfdd226381df6671294e/Android/TlvBox.java
+[jh-java-direct]: https://github.com/OpenTLV/opentlv-testlab/blob/v0.2.0/docs/external-fixed-libraries.md#reproduce-the-jhustertlv-java-observations
 [coverage]: https://github.com/OpenTLV/opentlv-corpus/blob/ec448c7021138d6cb1159bcf07990ad88a4dead6/docs/fixed-coverage.md
 [protocol]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/adapter-protocol.md
 [report]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/report.md

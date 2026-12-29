@@ -187,14 +187,14 @@ Publishing 0.3.0 is a separate decision of the maintainer. These points are open
 
 The migration adds no adapter and no operation. The issues below still name Corpus
 editions. In the new contract, they use these requests. The pin already contains
-the checks, but no TestLab adapter declares these requests yet, except the strict
-sequence decode:
+the checks, but at the migration no TestLab adapter declared these requests, except the
+strict sequence decode:
 
 | Issue | Request | Checks at the pin |
 | --- | --- | ---: |
 | #76, results for each request | The strict decode and the strict lookups | 698 |
 | #77, uttlv | `lookup`, `strict`, `last` | 96 |
-| #78, Jhuster/TLV Java | `lookup`, `strict`, `last` | 96 |
+| #78, [Jhuster/TLV Java](jhuster-tlv.md) | `lookup`, `strict`, `last` | 96, of which 12 have its configuration |
 | #80, OpenTLV Readers and Documents | `decode`, `strict`, `sequence` | 410 |
 | #80, OpenTLV Documents | `lookup`, `strict`, `first` | 96 |
 | #80, OpenTLV Writers | `encode`, `strict`, `sequence` | 82 |

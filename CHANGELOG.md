@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added a Probe adapter for the strict keyed lookup of the last occurrence with Jhuster/TLV Java, which passed its 12 applicable checks on Linux and Windows x64 and replaces the direct Java experiment, and recorded why the C port supports neither strict lookup nor strict sequence decoding. (#78)
 - Added the results of each request, which show strict sequence decoding and each keyed lookup view separately with the cause of every check that was not judged. The required checks of every run are recorded by ID, request and digest, so a lost check or withdrawn support fails even with equal totals, and a known-defect declaration counts only for the adapter entry point that it was reviewed for. (#76)
 - Bound every Probe report to exactly one reviewed run by adapter, library revision, platform, scope, Corpus snapshot and command. Swapped reports, lost checks with unchanged totals, stale declarations and unsupported configurations now fail verification, release evidence is compared with its selection line by line, and the go-tlv job retains its smoke report. (#100)
 - Recorded the evidence baseline of TestLab 0.2.0 before the Corpus migration, with the pins, scope and result of every adapter run, the old and new definition digest of all 282 checks, and a check that reconciles them with a new Corpus snapshot. (#98)

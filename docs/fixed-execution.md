@@ -96,13 +96,14 @@ adapter, library revision, platform, scope and command as well.
 | `candidate-reader` | Public Reader, OpenTLV candidate | Full, 698 checks | 410 | `build/fixed-candidate/reader-report.json` |
 | `candidate-cursor` | Generic cursor, OpenTLV candidate | Full, 698 checks | 410 | `build/fixed-candidate/cursor-report.json` |
 | `tlv-rs` | tlv-rs | Full, 698 checks | 226 | `--report` |
+| `jhuster-java` | Jhuster/TLV Java | Full, 698 checks | 12 | `--report` |
 | `go-tlv-smoke` | go-tlv | Smoke, 4 checks | 3 | `--report` |
 | `tlv-codec-smoke` | tlv-codec | Smoke, 4 checks | 3 | `--report` |
 
 A required check needs a `pass`, or a `fail` that a current
 [declaration](known-defects.md) matches. Every other check must be
-`unsupported`. All required checks of these runs belong to the strict sequence
-decode. The full scope has its 410 checks and the 288 strict lookup checks, and
+`unsupported`. The required checks of `jhuster-java` belong to the strict lookup
+of the last occurrence, and those of all other runs to the strict sequence decode. The full scope has its 410 checks and the 288 strict lookup checks, and
 the smoke scope selects only the decode.
 
 [`tests/required-checks.tsv`](../tests/required-checks.tsv) records the required
@@ -146,7 +147,7 @@ python tests/fixed_evidence.py --run tlv-rs --platform win32 \
 
 `--platform` is `linux` or `win32`, and the current platform by default.
 `--provenance` also requires the TestLab commit and the toolchain platform of
-the build. The handshakes of go-tlv, tlv-rs and tlv-codec do not name the
+the build. The handshakes of all adapters except the OpenTLV ones do not name the
 TestLab commit, so only this record binds their reports to it.
 
 Keep the [dependency pins](../pins.json) and `known-defects.json` with the

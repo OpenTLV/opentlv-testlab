@@ -14,6 +14,7 @@
     "archive_sha256": "21776dd202d0c964db803e94aab5dfcc671f12ec3882306a6f78b9907e7d24a1"
   },
   "jhuster_tlv": {
+    "version": "unreleased",
     "commit": "daf64b6629526ed6b571bfdd226381df6671294e",
     "archive": {
       "url": "https://codeload.github.com/Jhuster/TLV/zip/daf64b6629526ed6b571bfdd226381df6671294e",

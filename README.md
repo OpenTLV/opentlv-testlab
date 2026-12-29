@@ -22,8 +22,9 @@ decode checks of Fixed TLV. OpenTLV accepted 317 inputs and rejected 93 with
 the expected truncation reasons. The
 [hosted job](docs/ci.md#fixed-tlv-conformance) runs the same command and
 retains its evidence. Keyed lookup is a separate
-[result of its own request](docs/request-results.md), and no current adapter
-declares it. The
+[result of its own request](docs/request-results.md). Only the
+[Jhuster/TLV Java adapter](docs/jhuster-tlv.md) declares it: it passed the 12
+strict lookup checks of the last occurrence that have its configuration. The
 [development readiness](docs/governance.md#development-readiness) record
 lists the bootstrap evidence, the deferred release work, and the known
 limitations.
@@ -42,9 +43,9 @@ to move or stay on 0.2.0, and what was verified.
 TestLab selected Jhuster/TLV first to exercise how it records library limits.
 The [repeatable C experiment](docs/external-fixed-libraries.md#reproduce-the-jhustertlv-c-observations)
 shows that the C API loses repeated tags, so strict sequence decode is unsupported.
-The [Java experiment](docs/external-fixed-libraries.md#reproduce-the-jhustertlv-java-observations)
-uses the same inputs. Java retains the last value for a repeated tag, while
-C retains the first.
+The [Java port](docs/jhuster-tlv.md) runs through Probe for keyed lookup, and
+returns the last value of a repeated tag. The C port keeps the first, and has no
+result for a rejected input, so strict lookup is unsupported as well.
 The [Rust tlv-rs adapter](docs/tlv-rs.md) passed 226 strict-sequence checks
 through Probe on Linux and Windows x64. Probe excluded 184 checks by length
 width. The [Go adapter](docs/go-tlv.md) declares 295 checks in the
