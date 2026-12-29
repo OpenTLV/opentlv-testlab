@@ -117,10 +117,10 @@ crate whose manifest declares MIT OR Apache-2.0 but which ships no license
 text or copyright notice. TestLab does not distribute the crate or the
 adapter executable.
 
-The [uttlv observer](uttlv.md) uses the upstream wheel as a test dependency.
+The [uttlv adapter](uttlv.md) uses the upstream wheel as a test dependency.
 Its bundled MIT license names Fernando C. Souza, copyright 2020. A
 redistribution of the wheel must retain its copyright and permission notice.
-TestLab distributes the observer and its recorded observations.
+TestLab distributes the adapter and its recorded observation, not the wheel.
 
 ## Checking the metadata
 

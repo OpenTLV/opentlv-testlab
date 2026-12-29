@@ -52,6 +52,12 @@ CONFIGURATIONS = {
                              {"properties": {"byte_order": {"const": "big-endian"}}}]}}},
     "jhuster-java": {"properties": {name: {"const": {"width": 4, "byte_order": "little-endian"}}
                                     for name in ("tag", "length")}},
+    "uttlv-smoke": {
+        "properties": {name: {"properties": {"width": {"maximum": 4}}} for name in ("tag", "length")},
+        "anyOf": [
+            *({"properties": {name: {"properties": {"width": {"const": 1}}}}} for name in ("tag", "length")),
+            *({"properties": {name: {"properties": {"byte_order": {"const": order}}} for name in ("tag", "length")}}
+              for order in ("big-endian", "little-endian"))]},
 }
 
 

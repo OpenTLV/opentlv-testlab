@@ -409,6 +409,11 @@ fixed.flat.000407/decode	decode strict sequence	sha256:aa18ae214c1526c14f189b8ea
 fixed.flat.000408/decode	decode strict sequence	sha256:cb80a0fc5df34797e65fde7f9ffb5f3d72153e08d6f96aec733cfa841765c536	opentlv-reader candidate-reader candidate-cursor
 fixed.flat.000409/decode	decode strict sequence	sha256:250758f944e7ca83c3188218c086c39a282184812dc4d4f167c1357a794d6d28	opentlv-reader candidate-reader candidate-cursor
 fixed.flat.000410/decode	decode strict sequence	sha256:42486a9a1808b979908df0b4cc2b058eaeabaf425c2925a92e8c81ef8a09da11	opentlv-reader candidate-reader candidate-cursor
+fixed.flat.000411/lookup-last	lookup strict last	sha256:de88d4049e262c8aaa17addaf913d9c73957ac7695d76899c0debcfbbea0e23f	uttlv-smoke
+fixed.flat.000425/lookup-last	lookup strict last	sha256:1f6693e59aa87f637d9e839be58b8661d37932932ab003df15db9dad330be868	uttlv-smoke
+fixed.flat.000453/lookup-last	lookup strict last	sha256:bf11fc0d3fe708390c1f859e910f75efe1aff2a5bf5a77fa8fc0d68d8328de6c	uttlv-smoke
+fixed.flat.000460/lookup-last	lookup strict last	sha256:b0ad0952be87c02d0d5590bced0427b794fe4f8448edbca7e06fddd8cef3ed77	uttlv-smoke
+fixed.flat.000471/lookup-last	lookup strict last	sha256:27476a96b81ad56893b8173105590f14a2b28b92f3f4d353770c89431b5702ca	uttlv-smoke
 fixed.flat.000488/lookup-last	lookup strict last	sha256:e3db68a64d00bac484f246cbee705d2599c6439098f7611791b807bac01598c3	jhuster-java
 fixed.flat.000489/lookup-last	lookup strict last	sha256:d002cfdf1a979442679440858e02f602f88c36ab89ebb63df28d9b74f0df5f54	jhuster-java
 fixed.flat.000490/lookup-last	lookup strict last	sha256:5d785c8002380996a5840d9498ccee7e24bf9b11652fd119db8b07a7431fe845	jhuster-java

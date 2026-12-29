@@ -30,8 +30,8 @@ The [Jhuster/TLV Java adapter](jhuster-tlv.md) compiles the digest-verified
 source with JDK 21 at the start of each session and also uses the installed
 Probe package.
 
-The [uttlv experiment](uttlv.md) imports the hash-verified Python wheel
-directly and reads each sample from the pinned Corpus commit.
+The [uttlv adapter](uttlv.md) imports the library from the hash-verified Python
+wheel, which needs no installation, and also uses the installed Probe package.
 
 ## Native language and build method
 

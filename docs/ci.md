@@ -17,7 +17,7 @@ exact revision, and the Release workflow calls it for a release candidate.
 | --- | --- | --- | --- | --- |
 | Quality | `.github/workflows/quality.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `quality` | Installs the hash-locked contributor tools, runs `pip check`, and runs every pre-commit hook on all files |
 | Workflow analyzers | `.github/workflows/workflow-analyzers.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `workflow-analyzers` | Checks every workflow with actionlint, and every workflow and the Dependabot configuration with zizmor |
-| Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `fixed-e2e`, `go-tlv`, `tlv-rs (ubuntu-24.04)`, `tlv-rs (windows-2022)`, `tlv-codec (ubuntu-24.04)`, `tlv-codec (windows-2022)`, `uttlv-direct`, `jhuster-java` | Builds adapters, checks their protocols, runs Probe and replays the direct uttlv experiment |
+| Fixed TLV conformance | `.github/workflows/fixed-e2e.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `fixed-e2e`, `go-tlv`, `tlv-rs (ubuntu-24.04)`, `tlv-rs (windows-2022)`, `tlv-codec (ubuntu-24.04)`, `tlv-codec (windows-2022)`, `uttlv`, `jhuster-java` | Builds adapters, checks their protocols, runs Probe and replays the uttlv key iteration |
 | Findings workflow | `.github/workflows/findings-workflow.yml` | Pull requests targeting `main`, pushes to `main`, manual dispatch, calls from Full CI | `findings-workflow` | Verifies the findings and known-defect workflow with synthetic evidence, and retains it |
 | Full CI | `.github/workflows/full-ci.yml` | Manual dispatch, calls from the Release workflow | `quality / quality`, `workflow-analyzers / workflow-analyzers`, `fixed-e2e / fixed-e2e`, `findings-workflow / findings-workflow`, `full-ci` | Runs the four workflows above for one exact revision, with the online zizmor audits, then requires all four to pass and records the evidence; see [Full CI](#full-ci) |
 | Release | `.github/workflows/release.yml` | Manual dispatch on `main` | `candidate`, Full CI, `assets`, `release-gate`, `attest`, `publish` | Requires the reviewed candidate, runs Full CI for it, builds and verifies the release assets, and only with `publish` attests the assets, signs the tag, and publishes the Release; see [releasing](releasing.md#release-workflow) |
@@ -44,9 +44,12 @@ the last occurrence and reports the sequence decode as unsupported. It retains
 the Probe report, Java toolchain identity, TestLab revision, pins and declarations
 in `jhuster-java-ubuntu-24.04-<run ID>-<attempt>`.
 
-The [uttlv-direct job](uttlv.md#reproduce-the-observations) compares four
-direct API calls with the retained record on Linux. Its log contains the
-wheel digest, Corpus revision and observed results.
+The [uttlv job](uttlv.md#reproduce-the-runs) verifies the pinned wheel, exercises
+the adapter protocol, checks the eligible coverage and runs a smoke scope of six
+cases on Linux. The smoke scope is not a complete conformance run. The job also
+compares the iteration order of the keys with its retained record. It retains the
+smoke report, Python identity, TestLab revision, pins and declarations in
+`uttlv-ubuntu-24.04-<run ID>-<attempt>`.
 
 The [go-tlv job](go-tlv.md#reproduce-the-protocol-checks) verifies the
 module identity, exercises every width/order combination, checks the

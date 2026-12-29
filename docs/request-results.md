@@ -87,7 +87,7 @@ else the implementation stored:
 | Strict sequence decode passes on repeated tags | Every occurrence was returned in wire order for that input | Which occurrence a lookup selects |
 
 A direct API experiment or a source review can show more. Cite it on its own, as
-for [uttlv](uttlv.md) and
+for [uttlv](uttlv.md#direct-observation) and
 [Jhuster/TLV](external-fixed-libraries.md#reproduce-the-jhustertlv-c-observations),
 and never as the result of a check.
 

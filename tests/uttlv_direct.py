@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Marek Cingel
 # SPDX-License-Identifier: MIT
 
-"""Replay direct uttlv API calls against the pinned wheel and Corpus subjects."""
+"""Replay the key iteration of uttlv, which no Corpus check observes, with the pinned wheel."""
 
 import argparse
 import hashlib
@@ -13,25 +13,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "docs/evidence/uttlv/observations.json"
-CASES = (1, 2, 4, 15)
+CASE = "fixed.flat.000004"
 
 
 def observe(tlv_class, configuration, octets):
     tag = configuration["tag"]
     length = configuration["length"]
     if tag["byte_order"] != length["byte_order"]:
-        raise ValueError("the direct samples require a shared field order")
+        raise ValueError("the direct sample requires a shared field order")
     tlv = tlv_class(
         tag_size=tag["width"],
         len_size=length["width"],
         endian={"big-endian": "big", "little-endian": "little"}[tag["byte_order"]],
     )
-    try:
-        returned = tlv.parse_array(octets)
-    except AttributeError as exc:
-        return {"exception": type(exc).__name__, "message": str(exc)}
     return {
-        "returned": returned,
+        "returned": tlv.parse_array(octets),
         "items": [{"key": key, "value": tlv[key].hex()} for key in tlv],
     }
 
@@ -56,29 +52,23 @@ def main():
         sys.exit("uttlv distribution version differs from pins.json")
 
     revision = pins["corpus"]["commit"]
-    cases = {}
-    for number in CASES:
-        case_id = f"fixed.flat.{number:06}"
-        ref = f"{revision}:fixed/cases/{case_id}.json"
-        case = json.loads(subprocess.check_output(["git", "-C", args.corpus, "show", ref]))
-        subject = case["normative"]
-        cases[case_id] = observe(
-            uttlv.TLV, subject["configuration"], bytes.fromhex(subject["input"]["octets"])
-        )
+    ref = f"{revision}:fixed/cases/{CASE}.json"
+    subject = json.loads(subprocess.check_output(["git", "-C", args.corpus, "show", ref]))["normative"]
+    observation = observe(uttlv.TLV, subject["configuration"], bytes.fromhex(subject["input"]["octets"]))
 
     record = {
         "distribution": f"uttlv {version}",
         "wheel_sha256": digest,
         "corpus_commit": revision,
-        "cases": cases,
+        "cases": {CASE: observation},
     }
     output = json.dumps(record, indent=2) + "\n"
     sys.stdout.write(output)
     # The retained record keeps the Corpus commit it was made with. The sampled
-    # inputs are the same at the current pin, so only the observations must match.
+    # input is the same at the current pin, so only the observation must match.
     retained = json.loads(EVIDENCE.read_bytes())
     if {**record, "corpus_commit": retained["corpus_commit"]} != retained:
-        sys.exit("direct API observations differ from retained evidence")
+        sys.exit("direct API observation differs from retained evidence")
 
 
 if __name__ == "__main__":
