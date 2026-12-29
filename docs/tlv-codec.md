@@ -5,11 +5,10 @@ SPDX-License-Identifier: MIT
 
 # Fixed TLV conformance with tlv-codec
 
-The tlv-codec adapter declares support for **51 of 282** active Fixed
-edition 1 checks. Of those, 35 also fall within the [tlv-rs](tlv-rs.md)
-selection and 16 exercise length widths 3, 5, 6 and 7. The count applies
-the handshake schema to the pinned Corpus and compares check IDs and
-definition digests with the [Rust report](evidence/tlv-rs/windows-x64.json).
+The tlv-codec adapter declares support for **101 of 410** strict
+sequence decode checks of Fixed TLV. Of those, 61 also fall within the
+[tlv-rs](tlv-rs.md) selection and 40 exercise length widths 3, 5, 6 and 7.
+The count is the support decision of the pinned Probe for the handshake.
 Eligibility is not a pass count.
 
 ## Upstream and pins
@@ -61,7 +60,7 @@ records an execution error.
 ## Runtime coverage
 
 The public smoke test selects four reviewed Corpus cases. It is not a
-complete conformance validation of the 51 eligible checks.
+complete conformance validation of the 101 eligible checks.
 
 | Case | Configuration | Result |
 | --- | --- | --- |
@@ -71,15 +70,17 @@ complete conformance validation of the 51 eligible checks.
 | `fixed.flat.000016` | Tag 1, length 1 | Pass, `truncated.value` matches exactly |
 
 Linux x64 (WSL, Python 3.14.4) and Windows x64 (Python 3.11.9) produced
-this result locally with Rust 1.88.0, Probe 0.1.0 and the pinned Corpus.
+this result locally with Rust 1.88.0 and the pinned Probe and Corpus.
 The [CI matrix](ci.md#fixed-tlv-conformance) runs the same test on both
 platforms and retains a fresh smoke report per host.
 
 ### Compatibility mismatch
 
-Fixed edition 1 accepts zero-length values. `TlvIter` returns
+Fixed TLV accepts zero-length values. `TlvIter` returns
 `DecodeError::EmptyValue` for them, and the upstream test suite asserts that
-behavior. The three eligible checks with an empty value are rejected:
+behavior. At the pins of TestLab 0.2.0, the three eligible checks with an
+empty value were rejected. The current Corpus adds a fourth,
+`fixed.flat.000313/decode`, which has no recorded run:
 
 | Check | Input | Expected elements |
 | --- | --- | --- |
@@ -117,7 +118,7 @@ python tests/tlv_codec_adapter.py "./$out/release/tlv-codec-adapter$suffix" buil
 The [test](../tests/tlv_codec_adapter.py) checks the crate version, archive
 digest and VCS metadata against the pins. It exchanges requests across all
 256 width/order combinations and checks header, value and empty-value
-rejections, unsupported standards and requests, malformed negotiation and
+rejections, undeclared rule sets and requests, malformed negotiation and
 recovery after a bad request. It then verifies the selection counts and
 runs the four-case Probe smoke scope.
 

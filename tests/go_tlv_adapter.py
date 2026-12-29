@@ -9,17 +9,16 @@ import itertools
 import json
 import subprocess
 import sys
-from importlib.resources import files
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
-from opentlv_probe import Request, load_snapshot, report_error, select
+from opentlv_probe import load_snapshot, report_error
 from opentlv_probe.adapter import parse_handshake, read_record
 
+import release_contract as contract
+from release_contract import DECODE, PINS, ROOT, STANDARD
 
-ROOT = Path(__file__).resolve().parents[1]
-DECODE = {"operation": "decode", "view": "sequence", "strictness": "strict"}
-STANDARD = {"ref": "urn:opentlv:corpus:standard:fixed:1", "rules": "flat"}
+
 ORDERS = ("big-endian", "little-endian")
 
 
@@ -28,7 +27,7 @@ def field(width, order):
 
 
 def test_adapter(observer, corpus, module, report):
-    pin = json.loads((ROOT / "pins.json").read_bytes())["go_tlv"]
+    pin = PINS["go_tlv"]
     metadata = json.loads(module.read_bytes())
     assert metadata["Path"] == "github.com/pauloavelar/go-tlv"
     assert metadata["Version"] == "v" + pin["version"]
@@ -36,7 +35,7 @@ def test_adapter(observer, corpus, module, report):
     assert info["Origin"]["Hash"] == pin["commit"]
     assert hashlib.sha256(Path(metadata["Zip"]).read_bytes()).hexdigest() == pin["archive"]["sha256"]
     args = [sys.executable, ROOT / "adapters/go/go-tlv/adapter.py", observer]
-    hello = {"type": "hello", "versions": [2, 1]}
+    hello = {"type": "hello", "versions": [3, 2, 1]}
     records = [hello]
     expected = []
 
@@ -62,13 +61,19 @@ def test_adapter(observer, corpus, module, report):
     request(config, "", "request", request=DECODE | {"view": "other"})
     request(config, "", "bad-request", input={"octets": "", "extra": True})
     request(config, "", "bad-request", configuration=config | {"tag": field(True, ORDERS[0])})
+    # A numbered format, a check identity or an expectation makes the request invalid.
+    request(config, "", "bad-request", standard=STANDARD | {"ref": STANDARD["ref"] + ":1"})
+    for extra in contract.leaking_records({}):
+        request(config, "", "bad-request", **extra)
+    # Support for the decode does not extend to another request, such as an encode.
+    for subject in contract.undeclared_requests(load_snapshot(corpus)):
+        request(None, "", "request", **subject)
     request({"tag": field(1, ORDERS[0]), "length": field(8, ORDERS[1])},
             "000100000000000000ab", accepted(("00", "ab")))
     request({"tag": field(8, ORDERS[1]), "length": field(8, ORDERS[1])},
             "01020304050607080100000000000000ff", accepted(("0807060504030201", "ff")))
 
-    for invalid in [b'{"type":"hello","versions":[2]}\n', b'{"type":"hello","versions":[1.0]}\n',
-                    b'{"type":"hello","versions":[1],"type":"hello"}\n', b'{"type":"hello","versions":[1]}']:
+    for invalid in contract.INVALID_OFFERS:
         process = subprocess.run(args, input=invalid, capture_output=True, timeout=30)
         assert process.returncode and not process.stdout and process.stderr
     data = b"".join(json.dumps(record).encode() + b"\n" for record in records)
@@ -77,10 +82,9 @@ def test_adapter(observer, corpus, module, report):
     assert handshake.implementation.name == "go-tlv"
     assert (handshake.implementation.version, handshake.implementation.revision) == (pin["version"], pin["commit"])
     declaration, = handshake.record["standards"]
-    assert declaration["requests"] == [DECODE] and declaration["capabilities"] == []
+    assert declaration["request"] == DECODE and declaration["capabilities"] == []
     predicate = Draft202012Validator(declaration["configurations"])
-    response_schema = files("opentlv_probe") / "protocol/schemas/adapter-response-1.schema.json"
-    validator = Draft202012Validator(json.loads(response_schema.read_bytes()))
+    validator = contract.validator("response")
     for line, record, want in zip(lines[1:], records[1:], expected, strict=True):
         reply = read_record(line)
         validator.validate(reply)
@@ -96,23 +100,13 @@ def test_adapter(observer, corpus, module, report):
         if int(record["id"]) <= 256:
             assert predicate.is_valid(record["configuration"]) == (want != "configuration")
 
-    rust = json.loads((ROOT / "docs/evidence/tlv-rs/windows-x64.json").read_bytes())
-    rust_checks = {(c["check_id"], c["digest"]) for c in rust["implementations"][0]["checks"]
-                   if c["support"]["applicability"] == "applicable"}
-    snapshot = load_snapshot(corpus)
-    selection = select(snapshot)
-    eligible = set()
-    for check in selection.checks:
-        normative = snapshot.cases[check.case_id].document["normative"]
-        if (normative["standard"] == STANDARD and check.request == Request(**DECODE)
-                and not check.requires and predicate.is_valid(normative["configuration"])):
-            eligible.add((check.check_id, check.digest))
-    assert len(selection.checks) == 282 and len(eligible) == 175 and len(eligible - rust_checks) == 72
-    print("All 256 configurations checked. 175 eligible Corpus checks, including 72 outside the Rust selection.")
+    eligible = contract.eligible_checks(corpus, handshake)
+    assert len(eligible) == 295 and contract.outside_rust(eligible) == 126
+    print("All 256 configurations checked. 295 eligible Corpus checks, including 126 outside the Rust selection.")
 
     subprocess.run([sys.executable, "-m", "opentlv_probe", "run", "--corpus", corpus,
                     "--known-defects", ROOT / "known-defects.json", "--report", report,
-                    "--case", "fixed.flat.000004", "--case", "fixed.flat.000008",
+                    *contract.SELECTION, "--case", "fixed.flat.000004", "--case", "fixed.flat.000008",
                     "--case", "fixed.flat.000012", "--case", "fixed.flat.000016", "--", *args], check=True)
     evidence = json.loads(report.read_bytes())
     assert report_error(evidence) is None

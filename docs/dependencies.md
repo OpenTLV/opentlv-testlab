@@ -74,16 +74,21 @@ adapter contains no Python, and TestLab adds no Python test framework.
 | Dependency | Pin | Reviewed source |
 | --- | --- | --- |
 | [OpenTLV] | Version `0.2.0`, signed tag `v0.2.0`, commit `63cde84f5b7f7f45785e29eff58e30c5bb7caf4c`; source archive `opentlv-0.2.0-source.tar.gz` with SHA-256 `269747c15f694d8d5150bea1ac5c12ac25d1e98317f52f9a2eea2070c0db4f28` | The [v0.2.0 release][opentlv release]; the digest matches its `SHA256SUMS` |
-| [OpenTLV Probe] | Commit `e216e60f4790777e44b1ae5d013dd9c90da312bf`, package version `0.1.0`, protocol version `1`, report version `2`, known-defect contract version `1` | The [Probe v0.1.0 release][probe release] |
-| [OpenTLV Corpus] | Commit `ec448c7021138d6cb1159bcf07990ad88a4dead6`, registry schema `urn:opentlv:corpus:schema:registry:1`, standard `urn:opentlv:corpus:standard:fixed:1` | The [Corpus v0.2.0 release][corpus release] and its [Fixed edition 1 coverage audit][corpus audit] |
+| [OpenTLV Probe] | Commit `45acf36b596d3ef0c4b5e8357dbc1f8d72c0750f`, package version `0.1.0`, protocol version `2`, report version `5`, known-defect contract version `2` | The merge of OpenTLV/opentlv-probe#104. Its source equals `b5349febe0e3ea05a9d6ae0d383b33e5fb4ef1f4`, the revision that the Probe [upgrade guide] names |
+| [OpenTLV Corpus] | Commit `44a0a7e36f51ed8c184e5421658b55aca58b0a82`, snapshot SHA-256 `2e30ad1ce2bd0596019718ac2a226f7b674182c43242f9c25e91e9e0e2cdae5f`, registry schema `urn:opentlv:corpus:schema:registry`, format `urn:opentlv:corpus:standard:fixed` | The [Corpus migration guide] and the [Fixed TLV coverage][corpus audit] |
 
 - **OpenTLV.** The release workflow of OpenTLV signs the tag, publishes the
   archive with its `SHA256SUMS`, and records a build provenance attestation
   for it. [Verify a downloaded release][opentlv verify] describes how to
   check the archive, the tag signature, and the attestation independently.
-- **Corpus.** The snapshot has 282 active conformance cases,
-  `fixed.flat.000001` through `fixed.flat.000282`, each with one decode
-  check. The dataset specifies 268 accepted inputs and 14 rejected inputs.
+- **Corpus.** The snapshot has 1,173 active conformance cases with 1,596
+  checks for 14 requests. TestLab selects the 410 checks of the request
+  `decode`, `strict`, `sequence`: 317 accepted and 93 rejected inputs. The
+  [baseline](pre-migration-baseline.md#old-and-new-checks) reconciles them
+  with the 282 checks of the previous pin.
+- **One set.** Use the Probe and Corpus pins only together. Neither reads
+  the edition-based files or protocol 1, and TestLab has no fallback. For
+  a run with the previous pins, use the TestLab tag `v0.2.0`.
 
 ### Probe contracts
 
@@ -94,24 +99,25 @@ schema.
 
 | File at the Probe revision | Identity | Content |
 | --- | --- | --- |
-| `docs/adapter-protocol.md` | Protocol version `1` | The [wire specification][wire] |
-| `src/opentlv_probe/protocol/schemas/adapter-hello-1.schema.json` | `urn:opentlv:probe:schema:adapter-hello:1` | Hello record |
-| `src/opentlv_probe/protocol/schemas/adapter-handshake-1.schema.json` | `urn:opentlv:probe:schema:adapter-handshake:1` | Handshake record |
-| `src/opentlv_probe/protocol/schemas/adapter-request-1.schema.json` | `urn:opentlv:probe:schema:adapter-request:1` | Request record |
-| `src/opentlv_probe/protocol/schemas/adapter-response-1.schema.json` | `urn:opentlv:probe:schema:adapter-response:1` | Response record |
-| `src/opentlv_probe/protocol/transcripts/1/` | None | The `decode` and `limits` example sessions, four files |
-| `docs/report.md` | Report schema `2` | The [report specification][report] |
-| `src/opentlv_probe/report/schemas/report-2.schema.json` | `urn:opentlv:probe:schema:report:2` | Report schema with known-defect declarations |
-| `docs/known-defects.md` | Known-defect contract `1` | The [known-defect declaration contract][known-defect contract] |
-| `src/opentlv_probe/declarations/schemas/known-defects-1.schema.json` | `urn:opentlv:probe:schema:known-defects:1` | Schema of [`known-defects.json`](known-defects.md) |
+| `docs/adapter-protocol.md` | Protocol version `2` | The [wire specification][wire] |
+| `src/opentlv_probe/protocol/schemas/adapter-hello-2.schema.json` | `urn:opentlv:probe:schema:adapter-hello:2` | Hello record |
+| `src/opentlv_probe/protocol/schemas/adapter-handshake-2.schema.json` | `urn:opentlv:probe:schema:adapter-handshake:2` | Handshake record |
+| `src/opentlv_probe/protocol/schemas/adapter-request-2.schema.json` | `urn:opentlv:probe:schema:adapter-request:2` | Request record |
+| `src/opentlv_probe/protocol/schemas/adapter-response-2.schema.json` | `urn:opentlv:probe:schema:adapter-response:2` | Response record |
+| `src/opentlv_probe/protocol/transcripts/2/` | None | The `decode` and `limits` example sessions, four files |
+| `src/opentlv_probe/protocol/examples/asymmetric-widths.json` | None | A handshake that supports more widths for decoding than for encoding |
+| `docs/report.md` | Report schema `5` | The [report specification][report] |
+| `src/opentlv_probe/report/schemas/report-5.schema.json` | `urn:opentlv:probe:schema:report:5` | Report schema with known-defect declarations |
+| `docs/known-defects.md` | Known-defect contract `2` | The [known-defect declaration contract][known-defect contract] |
+| `src/opentlv_probe/declarations/schemas/known-defects-2.schema.json` | `urn:opentlv:probe:schema:known-defects:2` | Schema of [`known-defects.json`](known-defects.md) |
 
 Probe validates every adapter record and its own report with the schemas
 of the installed package. The compatibility check verifies that the
 installed package carries the pinned schemas and transcripts, so the
 adapter, the runner, the report checks of [#23], and the
 [known-defect declarations](known-defects.md) use one set of contracts.
-The run always passes `known-defects.json`, so Probe writes report version
-2, and TestLab pins only that version.
+Probe writes report version 5 by default, and TestLab pins only that
+version.
 
 ## Compatibility check
 
@@ -125,16 +131,18 @@ cmake -D PROBE_DIR=<dir> -D PROBE_PACKAGE_DIR=<dir> -D CORPUS_DIR=<dir> -D OPENT
 
 | Input | Checks |
 | --- | --- |
-| None | Verify commit and digest formats, the OpenTLV tag and archive URL, and the complete set of Probe contracts and schema identities for the selected versions |
+| None | Verify commit and digest formats, the OpenTLV tag and archive URL, the complete set of Probe contracts and schema identities for the selected versions, and Corpus identities without a number |
 | `PROBE_DIR`, a Probe checkout | It is the root of a Git checkout at the pinned commit with no tracked or untracked changes. The package version, the digest of every contract file, the identity of every schema, the protocol version of the handshake schema, and the document identity that the report and known-defect schemas require match the pins |
-| `PROBE_PACKAGE_DIR`, the installed `opentlv_probe` directory | The digests and identities of the installed schemas and transcripts match the pins |
-| `CORPUS_DIR`, a Corpus checkout | It is the root of a Git checkout at the pinned commit with no tracked or untracked changes. Its registry has the pinned schema identity and registers the pinned standard |
+| `PROBE_PACKAGE_DIR`, the installed `opentlv_probe` directory | The digests and identities of the installed schemas and transcripts match the pins, and no schema of another protocol version is present. With `PROBE_DIR`, every installed file equals the checkout, because the package version is the same before and after protocol 2 |
+| `CORPUS_DIR`, a Corpus checkout | It is the root of a Git checkout at the pinned commit with no tracked or untracked changes. Its registry has the pinned schema identity and registers the pinned format. `schemas/` has exactly the four pinned files |
 | `OPENTLV_ARCHIVE`, a downloaded source archive | Its SHA-256 digest matches the pin |
 
 The check lists the inputs it examined. It reports every unexpected
 revision, digest, or identity with the expected and the found value, and
 then exits with a nonzero status. A run with only some inputs checks only
-those; the listed inputs show what was covered. An untracked file fails
+those; the listed inputs show what was covered. The
+[dependency test](../tests/dependency_checks.py) runs the check and Probe on
+old and mixed inputs and requires a useful message for each. An untracked file fails
 the check because Probe would load it, for example an extra case file in
 the Corpus.
 
@@ -155,9 +163,9 @@ whole procedure leaves the checkout clean.
 
    ```sh
    git clone --no-checkout https://github.com/OpenTLV/opentlv-probe.git build/deps/opentlv-probe
-   git -C build/deps/opentlv-probe switch --detach e216e60f4790777e44b1ae5d013dd9c90da312bf
+   git -C build/deps/opentlv-probe switch --detach 45acf36b596d3ef0c4b5e8357dbc1f8d72c0750f
    git clone --no-checkout https://github.com/OpenTLV/opentlv-corpus.git build/deps/opentlv-corpus
-   git -C build/deps/opentlv-corpus switch --detach ec448c7021138d6cb1159bcf07990ad88a4dead6
+   git -C build/deps/opentlv-corpus switch --detach 44a0a7e36f51ed8c184e5421658b55aca58b0a82
    ```
 
 2. Install Probe into its own virtual environment, separate from the
@@ -211,13 +219,17 @@ repository root. For a multi-configuration generator, use the executable
 from the `Release` directory.
 
 ```sh
-python tests/adapter.py build/adapter/opentlv-adapter build/deps/opentlv-probe/src/opentlv_probe/protocol
+python tests/adapter.py build/adapter/opentlv-adapter build/deps/opentlv-probe/src/opentlv_probe/protocol build/deps/opentlv-corpus
 ```
 
 The check replays both pinned transcript inputs against the real reader
 and validates the messages with the four pinned schemas. It checks all
 256 combinations of widths and byte orders, empty input, repeated tags,
 full-width tags, and rejection after a complete prefix.
+
+It also checks the [declared support](development.md#declare-support). The
+adapter must refuse the 13 other requests of the Corpus, a numbered format,
+and a request with an expectation or a check ID.
 
 The handshake identifies `opentlv-adapter` version `0.1.0-dev` and the
 pinned OpenTLV library. Its complete limit list declares
@@ -270,16 +282,16 @@ request:
   TestLab does not check that two builds are identical.
 
 [#23]: https://github.com/OpenTLV/opentlv-testlab/issues/23
-[corpus release]: https://github.com/OpenTLV/opentlv-corpus/releases/tag/v0.2.0
-[probe release]: https://github.com/OpenTLV/opentlv-probe/releases/tag/v0.1.0
+[upgrade guide]: https://github.com/OpenTLV/opentlv-probe/blob/45acf36b596d3ef0c4b5e8357dbc1f8d72c0750f/docs/release-scoped-upgrade.md
+[Corpus migration guide]: https://github.com/OpenTLV/opentlv-corpus/blob/44a0a7e36f51ed8c184e5421658b55aca58b0a82/docs/migration-0.3.0.md
 [OpenTLV]: https://github.com/OpenTLV/opentlv
 [OpenTLV Probe]: https://github.com/OpenTLV/opentlv-probe
 [OpenTLV Corpus]: https://github.com/OpenTLV/opentlv-corpus
 [opentlv release]: https://github.com/OpenTLV/opentlv/releases/tag/v0.2.0
 [opentlv verify]: https://github.com/OpenTLV/opentlv/blob/v0.2.0/docs/release-artifacts.md#verify-a-downloaded-release
 [opentlv matrix]: https://github.com/OpenTLV/opentlv/blob/v0.2.0/docs/testing.md#compiler-and-architecture-matrix
-[wire]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/adapter-protocol.md
-[report]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/report.md
-[records]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/adapter-protocol.md#records
-[known-defect contract]: https://github.com/OpenTLV/opentlv-probe/blob/e216e60f4790777e44b1ae5d013dd9c90da312bf/docs/known-defects.md
-[corpus audit]: https://github.com/OpenTLV/opentlv-corpus/blob/ec448c7021138d6cb1159bcf07990ad88a4dead6/docs/fixed-coverage.md#final-dataset
+[wire]: https://github.com/OpenTLV/opentlv-probe/blob/45acf36b596d3ef0c4b5e8357dbc1f8d72c0750f/docs/adapter-protocol.md
+[report]: https://github.com/OpenTLV/opentlv-probe/blob/45acf36b596d3ef0c4b5e8357dbc1f8d72c0750f/docs/report.md
+[records]: https://github.com/OpenTLV/opentlv-probe/blob/45acf36b596d3ef0c4b5e8357dbc1f8d72c0750f/docs/adapter-protocol.md#records
+[known-defect contract]: https://github.com/OpenTLV/opentlv-probe/blob/45acf36b596d3ef0c4b5e8357dbc1f8d72c0750f/docs/known-defects.md
+[corpus audit]: https://github.com/OpenTLV/opentlv-corpus/blob/44a0a7e36f51ed8c184e5421658b55aca58b0a82/docs/fixed-coverage.md#final-dataset

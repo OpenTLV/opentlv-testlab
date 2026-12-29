@@ -3,8 +3,8 @@
 
 """Inspect the evidence from the documented Fixed TLV run in a clean checkout.
 
-The run applies TestLab's known-defect declarations, so Probe writes report
-version 2. The check copies no verdict and evaluates nothing: it confirms
+The run applies TestLab's known-defect declarations, and Probe writes
+report version 5. The check copies no verdict and evaluates nothing: it confirms
 that the report records the committed declarations unchanged, that its
 references are valid, that known findings keep their fail verdict, and
 that each declaration is in scope for the release baseline.
@@ -18,6 +18,8 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 from opentlv_probe import report_error
+
+from release_contract import DECODE, DESCRIPTOR, SELECTION, STANDARD
 
 
 BUILD = Path("build")
@@ -39,6 +41,20 @@ def validator(path):
 
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def inspect_snapshot(corpus, pins):
+    """Check that the report records the complete pinned Corpus snapshot, byte for byte."""
+    inputs = [CORPUS / name for name in ("registry.json", "lifecycle.json", "examples/lifecycle.json")]
+    for pattern in ("schemas/*.json", "fixed/cases/*.json", "examples/cases/*.json"):
+        inputs += CORPUS.glob(pattern)
+    files = {path.relative_to(CORPUS).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in inputs}
+    require(len(corpus["files"]) == len(files) and {f["path"]: f["sha256"] for f in corpus["files"]} == files,
+            "Unexpected Corpus file or digest")
+    digest = hashlib.sha256(canonical(files).encode("utf-8")).hexdigest()
+    require(digest == pins["corpus"]["snapshot_sha256"], "The Corpus differs from the pinned snapshot digest")
+    require(corpus["snapshot"]["sha256"] == digest and corpus["snapshot"]["commit"] == pins["corpus"]["commit"],
+            "Unexpected Corpus snapshot identity")
 
 
 def inspect_known_defects(report, pins):
@@ -85,9 +101,10 @@ def inspect_session(session, pins, selected, declarations, library_pin, adapter_
     require(reported == selected, "Report differs from the pinned Probe selection")
     require(counts["selected"] == len(selected), "Incorrect selected count")
     schemas = PROBE / "protocol/schemas"
+    protocol = pins["probe"]["protocol_version"]
     handshake = session["handshake"]
     if handshake is not None:
-        validator(schemas / "adapter-handshake-1.schema.json").validate(handshake)
+        validator(schemas / f"adapter-handshake-{protocol}.schema.json").validate(handshake)
         adapter = session["adapter"]
         require(adapter == handshake["adapter"] and adapter["name"] == adapter_name
                 and adapter.get("revision") == revision, "Unexpected adapter identity")
@@ -95,13 +112,13 @@ def inspect_session(session, pins, selected, declarations, library_pin, adapter_
                    "revision": library_pin["commit"]}
         require(session["implementation"] == handshake["implementation"] == library,
                 "Unexpected implementation identity")
-        require(session["session"]["protocol"]["selected"] == pins["probe"]["protocol_version"],
+        require(session["session"]["protocol"]["selected"] == protocol,
                 "Unexpected negotiated protocol")
-        require(any(s["ref"] == pins["corpus"]["standard"] for s in handshake["standards"]),
-                "Missing Fixed edition 1 support declaration")
+        require(handshake["standards"] == [{**STANDARD, "request": DECODE, "configurations": True, "capabilities": []}],
+                "Unexpected support declaration")
         print("Declared support:", handshake["standards"], handshake["limits"])
 
-    responses = validator(schemas / "adapter-response-1.schema.json")
+    responses = validator(schemas / f"adapter-response-{protocol}.schema.json")
     for check in checks:
         response = check["response"]
         if response is not None:
@@ -156,18 +173,15 @@ def main():
     exit_code = int(exit_path.read_text())
     require(report["ci"]["exit_code"] == exit_code, "Report and Probe process exit codes differ")
     require(report["probe"]["version"] == pins["probe"]["package_version"], "Unexpected Probe version")
-    command = ["opentlv-probe", "run", "--corpus", CORPUS.as_posix(), "--known-defects", DECLARATIONS.as_posix(),
+    command = ["opentlv-probe", "run", "--corpus", CORPUS.as_posix(), *SELECTION, "--known-defects", DECLARATIONS.as_posix(),
                "--report", report_path.as_posix(), "--", adapter]
     require(report["reproduction"]["command"] == command, "Unexpected reproduction command")
     corpus = report["corpus"]
     require(corpus["collection"] == "conformance" and corpus["conformance_evidence"], "Expected conformance evidence")
-    files = [{"path": name, "sha256": hashlib.sha256((CORPUS / name).read_bytes()).hexdigest()}
-             for name in ("registry.json", "lifecycle.json")]
-    require(sorted(corpus["files"], key=lambda f: f["path"]) == sorted(files, key=lambda f: f["path"]),
-            "Unexpected Corpus registry or lifecycle digest")
+    inspect_snapshot(corpus, pins)
     selection = report["selection"]
     selected = (BUILD / "fixed-selection.tsv").read_text(encoding="utf-8").splitlines()
-    require(not selection["cases"] and not selection["include_deprecated"]
+    require(not selection["cases"] and selection["requests"] == [list(DESCRIPTOR)] and not selection["include_deprecated"]
             and selection["checks"] == len(selected), "Unexpected selection")
     sessions = report["implementations"]
     print("Probe CI result:", report["ci"])

@@ -32,7 +32,9 @@ PROBE = importlib.util.find_spec("opentlv_probe") is not None
 REQUIRE_PROBE = os.environ.get("OPENTLV_TESTLAB_REQUIRE_PROBE") == "1"
 
 EXAMPLE_TLV = {"name": "example-tlv", "version": "1.4.0", "revision": "1" * 40}
-SCHEMA_VERSION = 1
+PINS = json.loads((ROOT / "pins.json").read_bytes())
+SCHEMA_VERSION = PINS["probe"]["known_defects_schema_version"]
+SCOPE = known_defects.pinned_scope(PINS)
 
 
 def fixture(name):
@@ -61,6 +63,7 @@ def declaration(record=None):
         "observation": copy.deepcopy(observation["observation"]),
         "review": {"status": "reviewed", "reviewers": ["marekcingel"], "date": "2026-12-04"},
         "required": True,
+        **copy.deepcopy(SCOPE),
     }
 
 
@@ -70,7 +73,8 @@ def document(*declarations):
 
 def problems(doc, records=None):
     records = {r["id"]: r for r in (records if records is not None else [reported()])}
-    return known_defects.document_problems(doc, "known-defects.json", records, [EXAMPLE_TLV], SCHEMA_VERSION)
+    return known_defects.document_problems(doc, "known-defects.json", records, [EXAMPLE_TLV], SCHEMA_VERSION,
+                                           SCOPE)
 
 
 def codes(doc, records=None):
@@ -153,7 +157,7 @@ class InvalidDeclarations(unittest.TestCase):
 
     def test_unpinned_schema_identity(self):
         doc = document(declaration())
-        doc["schema"] = f"{known_defects.SCHEMA_PREFIX}2"
+        doc["schema"] = f"{known_defects.SCHEMA_PREFIX}1"
         self.assert_codes(doc, {"document"})
 
     def test_document_without_declarations_array(self):
@@ -163,6 +167,22 @@ class InvalidDeclarations(unittest.TestCase):
         item = declaration()
         item["note"] = "widens nothing"
         self.assert_codes(document(item), {"declaration"})
+
+    def test_declaration_without_the_members_of_version_2(self):
+        for member in SCOPE:
+            with self.subTest(member):
+                item = declaration()
+                del item[member]
+                self.assert_codes(document(item), {"declaration"})
+
+    def test_declaration_of_another_request_or_snapshot(self):
+        encode = [*SCOPE["descriptor"][:2], "encode", *SCOPE["descriptor"][3:]]
+        numbered = [SCOPE["descriptor"][0] + ":1", *SCOPE["descriptor"][1:]]
+        for member, value in (("descriptor", encode), ("descriptor", numbered), ("snapshot_sha256", "0" * 64)):
+            with self.subTest(value):
+                item = declaration()
+                item[member] = value
+                self.assert_codes(document(item), {member.partition("_")[0]})
 
     def test_proposed_declaration(self):
         item = declaration()
@@ -258,7 +278,7 @@ class InvalidDeclarations(unittest.TestCase):
         self.assertIn("known-defects.json#/declarations/1: duplicate:", err)
 
     def test_command_refuses_duplicate_members(self):
-        text = '{"schema": "urn:opentlv:probe:schema:known-defects:1", "declarations": [], "declarations": []}'
+        text = '{"schema": "urn:opentlv:probe:schema:known-defects:2", "declarations": [], "declarations": []}'
         with tempfile.TemporaryDirectory() as directory:
             status, _, err = run_check(directory, text, [reported()])
         self.assertEqual(status, 1)

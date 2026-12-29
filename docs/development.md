@@ -245,9 +245,28 @@ Put each Probe adapter in `adapters/<language>/<library>/`:
   dependency pins in `pins.json`, and known-defect declarations in
   `known-defects.json`. Experiments that call a library's API directly,
   without the Probe protocol, are not adapters and stay in `tests/`.
+- [Declare support](#declare-support) for each request separately.
 - Document how to build and run the adapter in `docs/`, add its checks to
   the [Fixed workflow](ci.md#fixed-tlv-conformance), and add it to the table
   above.
+
+### Declare support
+
+Each entry of `standards` in the handshake covers one format, one rule set and
+one complete request: `operation`, `strictness` and `view`. Its
+`configurations` schema applies only to that request.
+
+- Add an entry only for a request that the library performs through its API.
+  Reading never implies writing, and `strict` never implies `valid-input`.
+- Give each request its own `configurations` schema, even when two are equal
+  today.
+- Answer any other request with `unsupported` and the cause `request`.
+
+The adapter tests check this with the
+[shared contract checks](../tests/release_contract.py). They send a real
+request of the Corpus for each undeclared descriptor and apply Probe's support
+decision to all 1,596 checks. `tests/test_support.py` covers a handshake that
+decodes more widths than it encodes.
 
 ## Pinned tools
 

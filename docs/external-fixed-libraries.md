@@ -32,7 +32,8 @@ iterator rejects empty values.
 
 ## Contract and selection
 
-The evaluation uses the Corpus and Probe revisions in [pins.json](../pins.json).
+The evaluation uses the Corpus and Probe pins of TestLab 0.2.0, so its counts
+refer to 282 checks. The adapter pages give the counts at the current pins.
 Each active assertion requests strict decoding of a complete flat sequence.
 A successful observation must preserve element order, repeated tags, empty
 values and all value octets. Tags are lowercase hexadecimal in most-significant

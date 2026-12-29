@@ -97,6 +97,10 @@ jobs:
           done
           python -m pip install --require-hashes --only-binary=:all: -r build/deps/opentlv-probe/requirements-test.txt
           python -m pip install --no-deps --no-build-isolation ./build/deps/opentlv-probe
+          package=$(python -c 'from pathlib import Path; import opentlv_probe as p
+          print(Path(p.__file__).parent.as_posix(), end="")')
+          cmake -D PROBE_DIR=build/deps/opentlv-probe -D CORPUS_DIR=build/deps/opentlv-corpus \
+            -D PROBE_PACKAGE_DIR="$package" -P cmake/check-pins.cmake
       - name: Verify the module, adapter protocol and Fixed coverage
         run: |
           python tests/go_tlv_adapter.py build/go-tlv-observer build/deps/opentlv-corpus \
@@ -146,8 +150,10 @@ jobs:
         run: |
           adapter=build/tlv-rs/release/tlv-rs-adapter
           if [[ "$RUNNER_OS" == Windows ]]; then adapter+=.exe; fi
-          python tests/adapter.py --tlv-rs "$adapter" build/deps/opentlv-probe/src/opentlv_probe/protocol
-          python -m opentlv_probe run --corpus build/deps/opentlv-corpus --known-defects known-defects.json \
+          python tests/adapter.py --tlv-rs "$adapter" build/deps/opentlv-probe/src/opentlv_probe/protocol \
+            build/deps/opentlv-corpus
+          python -m opentlv_probe run --corpus build/deps/opentlv-corpus \
+            --request urn:opentlv:corpus:standard:fixed flat decode strict sequence --known-defects known-defects.json \
             --report build/tlv-rs/report.json -- "$adapter"
           python tests/tlv_rs_evidence.py build/tlv-rs/report.json --cargo-metadata build/tlv-rs/cargo-metadata.json
       - name: Retain the platform report and build identity
@@ -199,6 +205,10 @@ jobs:
           done
           python -m pip install --require-hashes --only-binary=:all: -r build/deps/opentlv-probe/requirements-test.txt
           python -m pip install --no-deps --no-build-isolation ./build/deps/opentlv-probe
+          package=$(python -c 'from pathlib import Path; import opentlv_probe as p
+          print(Path(p.__file__).parent.as_posix(), end="")')
+          cmake -D PROBE_DIR=build/deps/opentlv-probe -D CORPUS_DIR=build/deps/opentlv-corpus \
+            -D PROBE_PACKAGE_DIR="$package" -P cmake/check-pins.cmake
       - name: Verify the crate, adapter protocol, coverage and smoke scope
         run: |
           adapter=build/tlv-codec/release/tlv-codec-adapter
@@ -269,19 +279,30 @@ jobs:
             -D PROBE_PACKAGE_DIR="$probe_package" -P cmake/check-pins.cmake
           cmake -S . -B build/adapter -DCMAKE_BUILD_TYPE=Release
           cmake --build build/adapter --config Release
-      - name: Read the known-defect declarations with the pinned Probe
+      - name: Reject old and mixed dependencies
+        run: python tests/dependency_checks.py build/deps/opentlv-probe build/deps/opentlv-corpus
+      - name: Exercise the adapter protocol and declared support
+        run: |
+          python tests/adapter.py build/adapter/opentlv-adapter \
+            build/deps/opentlv-probe/src/opentlv_probe/protocol build/deps/opentlv-corpus
+      - name: Check declarations and request support with the pinned Probe
         env:
           OPENTLV_TESTLAB_REQUIRE_PROBE: '1'
-        run: python -m unittest discover -s tests -p test_known_defects.py
+        run: |
+          python -m unittest discover -s tests -p test_known_defects.py
+          python -m unittest discover -s tests -p test_support.py
       - name: Run the active conformance selection
         id: probe
         run: |
           trap 'echo "$?" > build/probe-exit.txt' EXIT
-          opentlv-probe run --corpus build/deps/opentlv-corpus --known-defects known-defects.json \
+          opentlv-probe run --corpus build/deps/opentlv-corpus \
+            --request urn:opentlv:corpus:standard:fixed flat decode strict sequence --known-defects known-defects.json \
             --report build/fixed-report.json -- build/adapter/opentlv-adapter
       - name: Record the pinned selection
         if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
-        run: opentlv-probe select --corpus build/deps/opentlv-corpus > build/fixed-selection.tsv
+        run: |
+          opentlv-probe select --corpus build/deps/opentlv-corpus \
+            --request urn:opentlv:corpus:standard:fixed flat decode strict sequence > build/fixed-selection.tsv
       - name: Validate report evidence
         if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
         run: python tests/fixed_evidence.py

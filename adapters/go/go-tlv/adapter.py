@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Marek Cingel
 # SPDX-License-Identifier: MIT
 
-"""Serve Probe protocol v1 using the pinned go-tlv observer executable."""
+"""Serve Probe protocol v2 using the pinned go-tlv observer executable."""
 
 import argparse
 import json
@@ -16,13 +16,14 @@ from opentlv_probe.adapter import ProtocolViolation, encode, read_record
 
 
 ROOT = Path(__file__).resolve().parents[3]
-STANDARD = {"ref": "urn:opentlv:corpus:standard:fixed:1", "rules": "flat"}
+PROTOCOL_VERSION = 2
+STANDARD = {"ref": "urn:opentlv:corpus:standard:fixed", "rules": "flat"}
 DECODE = {"operation": "decode", "strictness": "strict", "view": "sequence"}
 ORDERS = ("big-endian", "little-endian")
 
 
 def protocol_schema(kind):
-    path = files("opentlv_probe") / "protocol" / "schemas" / f"adapter-{kind}-1.schema.json"
+    path = files("opentlv_probe") / "protocol" / "schemas" / f"adapter-{kind}-{PROTOCOL_VERSION}.schema.json"
     return Draft202012Validator(json.loads(path.read_bytes()))
 
 
@@ -51,10 +52,10 @@ def handshake(observer):
             or f"github.com/pauloavelar/go-tlv {version} {identity[1]}" not in sums):
         raise ValueError("observer was built against a different go-tlv module")
     return {
-        "type": "handshake", "version": 1,
+        "type": "handshake", "version": PROTOCOL_VERSION,
         "adapter": {"name": "go-tlv-adapter", "version": "0.1.0"},
         "implementation": {"name": "go-tlv", "version": pin["version"], "revision": pin["commit"]},
-        "standards": [{"ref": STANDARD["ref"], "rules": ["flat"], "requests": [DECODE],
+        "standards": [{**STANDARD, "request": DECODE,
                        "configurations": SHARED_ORDER, "capabilities": []}],
         "limits": {"complete": False, "known": []},
     }
@@ -97,7 +98,7 @@ def read_line(line):
 def serve(observer):
     stream = sys.stdin.buffer
     hello = read_line(stream.readline())
-    if not HELLO.is_valid(hello) or 1 not in hello["versions"]:
+    if not HELLO.is_valid(hello) or PROTOCOL_VERSION not in hello["versions"]:
         raise ValueError("invalid hello or no shared protocol version")
     output = sys.stdout.buffer
     output.write(encode(handshake(observer)))

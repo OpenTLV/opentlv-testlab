@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Moved the Fixed TLV execution to the release-scoped Corpus and Probe protocol 2, with report version 5 and known-defect declaration version 2. Every adapter declares support for one exact request, and the pin check rejects old or mixed Probe and Corpus inputs. Strict sequence decode selects 410 checks instead of 282. For the previous pins, use TestLab 0.2.0. (#99)
+
 ### Added
 
 - Recorded the evidence baseline of TestLab 0.2.0 before the Corpus migration, with the pins, scope and result of every adapter run, the old and new definition digest of all 282 checks, and a check that reconciles them with a new Corpus snapshot. (#98)

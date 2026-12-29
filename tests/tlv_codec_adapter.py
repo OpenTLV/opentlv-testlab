@@ -4,7 +4,6 @@
 """Check the tlv-codec adapter's dependency identity, wire protocol, coverage and Probe smoke scope."""
 
 import argparse
-from importlib.resources import files
 import itertools
 import json
 from pathlib import Path
@@ -13,13 +12,13 @@ import sys
 import tomllib
 
 from jsonschema import Draft202012Validator
-from opentlv_probe import Request, load_snapshot, report_error, select
+from opentlv_probe import load_snapshot, report_error
 from opentlv_probe.adapter import parse_handshake, read_record
 
+import release_contract as contract
+from release_contract import DECODE, PINS, ROOT, STANDARD
 
-ROOT = Path(__file__).resolve().parents[1]
-DECODE = {"operation": "decode", "view": "sequence", "strictness": "strict"}
-STANDARD = {"ref": "urn:opentlv:corpus:standard:fixed:1", "rules": "flat"}
+
 ORDERS = ("big-endian", "little-endian")
 # The public smoke scope. It is not a complete conformance run of the eligible checks.
 SMOKE = {
@@ -47,9 +46,9 @@ def check_identity(pin, cargo_metadata):
 
 
 def test_adapter(adapter, corpus, cargo_metadata, report):
-    pin = json.loads((ROOT / "pins.json").read_bytes())["tlv_codec"]
+    pin = PINS["tlv_codec"]
     check_identity(pin, cargo_metadata)
-    records = [{"type": "hello", "versions": [2, 1]}]
+    records = [{"type": "hello", "versions": [3, 2, 1]}]
     expected = []
 
     def request(config, octets, reply, **override):
@@ -75,16 +74,22 @@ def test_adapter(adapter, corpus, cargo_metadata, report):
     request(config, "000a01ff00", ("truncated.header", "DecodeError::HeaderTruncated"))
     request(config, "000a01ff000a", ("truncated.header", "DecodeError::HeaderTruncated"))
     request(config, "000a01ff000a02ee", ("truncated.value", "DecodeError::ValueTruncated"))
-    # tlv-codec's TlvIter rejects a zero-length value. Fixed edition 1 accepts it.
+    # tlv-codec's TlvIter rejects a zero-length value. Fixed TLV accepts it.
     request(config, "000a01ff000b00", (None, "DecodeError::EmptyValue"))
     request(config, "", "standard", standard=STANDARD | {"rules": "other"})
     request(config, "", "request", request=DECODE | {"view": "other"})
     request(config, "", "bad-request", input={"octets": "", "extra": True})
     request(config, "", "bad-request", configuration=config | {"tag": field(True, ORDERS[0])})
+    # A numbered format, a check identity or an expectation makes the request invalid.
+    request(config, "", "bad-request", standard=STANDARD | {"ref": STANDARD["ref"] + ":1"})
+    for extra in contract.leaking_records({}):
+        request(config, "", "bad-request", **extra)
+    # Support for the decode does not extend to another request, such as an encode.
+    for subject in contract.undeclared_requests(load_snapshot(corpus)):
+        request(None, "", "request", **subject)
     request(config, "000a01ff", accepted(("000a", "ff")))
 
-    for invalid in [b'{"type":"hello","versions":[2]}\n', b'{"type":"hello","versions":[1.0]}\n',
-                    b'{"type":"hello","versions":[1],"type":"hello"}\n', b'{"type":"hello","versions":[1]}']:
+    for invalid in contract.INVALID_OFFERS:
         process = subprocess.run([adapter], input=invalid, capture_output=True, timeout=30)
         assert process.returncode and not process.stdout and process.stderr
     data = b"".join(json.dumps(record).encode() + b"\n" for record in records)
@@ -97,10 +102,9 @@ def test_adapter(adapter, corpus, cargo_metadata, report):
     assert (handshake.implementation.version, handshake.implementation.revision) == (pin["version"], pin["revision"])
     assert handshake.record["limits"] == {"complete": True, "known": []}
     declaration, = handshake.record["standards"]
-    assert declaration["requests"] == [DECODE] and declaration["capabilities"] == []
+    assert declaration["request"] == DECODE and declaration["capabilities"] == []
     predicate = Draft202012Validator(declaration["configurations"])
-    response_schema = files("opentlv_probe") / "protocol/schemas/adapter-response-1.schema.json"
-    validator = Draft202012Validator(json.loads(response_schema.read_bytes()))
+    validator = contract.validator("response")
     for line, record, want in zip(lines[1:], records[1:], expected, strict=True):
         reply = read_record(line)
         validator.validate(reply)
@@ -119,24 +123,14 @@ def test_adapter(adapter, corpus, cargo_metadata, report):
         if int(record["id"]) <= 256:
             assert predicate.is_valid(record["configuration"]) == (want != "configuration")
 
-    rust = json.loads((ROOT / "docs/evidence/tlv-rs/windows-x64.json").read_bytes())
-    rust_checks = {(c["check_id"], c["digest"]) for c in rust["implementations"][0]["checks"]
-                   if c["support"]["applicability"] == "applicable"}
-    snapshot = load_snapshot(corpus)
-    selection = select(snapshot)
-    eligible = set()
-    for check in selection.checks:
-        normative = snapshot.cases[check.case_id].document["normative"]
-        if (normative["standard"] == STANDARD and check.request == Request(**DECODE)
-                and not check.requires and predicate.is_valid(normative["configuration"])):
-            eligible.add((check.check_id, check.digest))
-    assert len(selection.checks) == 282 and len(eligible) == 51 and len(eligible - rust_checks) == 16
-    print("All 256 configurations checked. 51 eligible Corpus checks, including 16 outside the Rust selection.")
+    eligible = contract.eligible_checks(corpus, handshake)
+    assert len(eligible) == 101 and contract.outside_rust(eligible) == 40
+    print("All 256 configurations checked. 101 eligible Corpus checks, including 40 outside the Rust selection.")
 
     cases = [arg for case in SMOKE for arg in ("--case", case)]
     subprocess.run([sys.executable, "-m", "opentlv_probe", "run", "--corpus", corpus,
                     "--known-defects", ROOT / "known-defects.json", "--report", report,
-                    *cases, "--", adapter], check=True)
+                    *contract.SELECTION, *cases, "--", adapter], check=True)
     evidence = json.loads(report.read_bytes())
     assert report_error(evidence) is None
     session, = evidence["implementations"]
