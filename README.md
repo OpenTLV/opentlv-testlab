@@ -22,9 +22,10 @@ decode checks of Fixed TLV. OpenTLV accepted 317 inputs and rejected 93 with
 the expected truncation reasons. The
 [hosted job](docs/ci.md#fixed-tlv-conformance) runs the same command and
 retains its evidence. Keyed lookup is a separate
-[result of its own request](docs/request-results.md). Only the
-[Jhuster/TLV Java adapter](docs/jhuster-tlv.md) declares it: it passed the 12
-strict lookup checks of the last occurrence that have its configuration. The
+[result of its own request](docs/request-results.md). Two adapters declare the
+strict lookup of the last occurrence: [Jhuster/TLV Java](docs/jhuster-tlv.md)
+passed the 12 checks that have its configuration, and
+[Python uttlv](docs/uttlv.md) declares 66 checks and runs a smoke scope. The
 [development readiness](docs/governance.md#development-readiness) record
 lists the bootstrap evidence, the deferred release work, and the known
 limitations.
@@ -53,8 +54,8 @@ pinned selection, including 126 checks outside the Rust selection.
 The [Rust tlv-codec adapter](docs/tlv-codec.md) declares 101 checks,
 40 of them outside the tlv-rs selection, and runs a four-case public smoke
 scope. Its sequence iterator rejects empty values.
-The [Python uttlv experiment](docs/uttlv.md) records four direct API calls.
-Repeated tags share a single key, leaving zero eligible strict-sequence checks.
+The [Python uttlv adapter](docs/uttlv.md) supports only keyed lookup. Repeated
+tags share a single key, so strict sequence decode is unsupported.
 See the [selection decision](docs/external-fixed-libraries.md#decision).
 
 The release baseline approved in [#21] uses OpenTLV for [Fixed TLV]. The

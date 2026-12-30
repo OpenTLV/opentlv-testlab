@@ -43,6 +43,9 @@ DECLARATIONS = Path("known-defects.json")
 REQUIRED = Path(__file__).with_name("required-checks.tsv")
 REQUIRED_COLUMNS = ["check_id", "request", "digest", "runs"]
 PLATFORMS = {"linux": "linux", "win32": "windows"}
+# One decode case and lookup cases for a present, a multi-octet, an absent and a repeated tag, and a rejection.
+LOOKUP_SMOKE = ("fixed.flat.000004", "fixed.flat.000411", "fixed.flat.000425", "fixed.flat.000453",
+                "fixed.flat.000460", "fixed.flat.000471")
 SMOKE = ("fixed.flat.000004", "fixed.flat.000008", "fixed.flat.000012", "fixed.flat.000016")
 ORDERS = ("big-endian", "little-endian")
 
@@ -57,6 +60,10 @@ def rust_lengths(tag, length):
 
 def shared_order(tag, length):
     return tag["width"] == 1 or length["width"] == 1 or tag["byte_order"] == length["byte_order"]
+
+
+def shared_narrow(tag, length):
+    return max(tag["width"], length["width"]) <= 4 and shared_order(tag, length)
 
 
 def builtin_types(tag, length):
@@ -132,6 +139,10 @@ RUNS = {
     "jhuster-java": Run(
         pin="jhuster_tlv", library="jhuster-tlv-java", adapter="jhuster-java-adapter", version="0.1.0",
         supports={LAST: little_integers}, eligible=12, program="build/deps/jhuster-tlv.zip", column=None,
+        toolchain={"linux": "platform linux", "win32": "platform win32"}),
+    "uttlv-smoke": Run(
+        pin="uttlv", library="uttlv", adapter="uttlv-adapter", version="0.1.0", supports={LAST: shared_narrow},
+        eligible=66, program=f"build/{PINS['uttlv']['wheel']['filename']}", column=None, cases=LOOKUP_SMOKE,
         toolchain={"linux": "platform linux", "win32": "platform win32"}),
 }
 # Runs of one library revision that are complete only together.

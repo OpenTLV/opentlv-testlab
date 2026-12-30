@@ -193,7 +193,7 @@ strict sequence decode:
 | Issue | Request | Checks at the pin |
 | --- | --- | ---: |
 | #76, results for each request | The strict decode and the strict lookups | 698 |
-| #77, uttlv | `lookup`, `strict`, `last` | 96 |
+| #77, [uttlv](uttlv.md) | `lookup`, `strict`, `last` | 96, of which 66 have its configurations |
 | #78, [Jhuster/TLV Java](jhuster-tlv.md) | `lookup`, `strict`, `last` | 96, of which 12 have its configuration |
 | #80, OpenTLV Readers and Documents | `decode`, `strict`, `sequence` | 410 |
 | #80, OpenTLV Documents | `lookup`, `strict`, `first` | 96 |

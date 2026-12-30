@@ -99,12 +99,16 @@ adapter, library revision, platform, scope and command as well.
 | `jhuster-java` | Jhuster/TLV Java | Full, 698 checks | 12 | `--report` |
 | `go-tlv-smoke` | go-tlv | Smoke, 4 checks | 3 | `--report` |
 | `tlv-codec-smoke` | tlv-codec | Smoke, 4 checks | 3 | `--report` |
+| `uttlv-smoke` | uttlv | Smoke, 16 checks | 5 | `--report` |
 
 A required check needs a `pass`, or a `fail` that a current
 [declaration](known-defects.md) matches. Every other check must be
-`unsupported`. The required checks of `jhuster-java` belong to the strict lookup
-of the last occurrence, and those of all other runs to the strict sequence decode. The full scope has its 410 checks and the 288 strict lookup checks, and
-the smoke scope selects only the decode.
+`unsupported`. The required checks of `jhuster-java` and
+`uttlv-smoke` belong to the strict lookup of the last occurrence, and those of all
+other runs to the strict sequence decode. The full scope has its 410 checks and the
+288 strict lookup checks. The smoke scopes of go-tlv and tlv-codec select only the
+decode. That of uttlv selects all four requests for one decode case and five lookup
+cases.
 
 [`tests/required-checks.tsv`](../tests/required-checks.tsv) records the required
 checks of each run by check ID, request and definition digest. The check compares

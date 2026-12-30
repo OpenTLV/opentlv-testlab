@@ -22,8 +22,8 @@ its 154 eligible checks. The [adapter runs and reproduction instructions](tlv-rs
 record the Probe results on Linux and Windows x64.
 
 The [go-tlv adapter](go-tlv.md) selects 175 checks, including 72 outside
-the Rust selection. The [uttlv experiment](uttlv.md) shows that its keyed
-API loses repeated tags, leaving zero eligible strict-sequence checks.
+the Rust selection. The keyed API of uttlv loses repeated tags, leaving zero
+eligible strict-sequence checks. Its [adapter](uttlv.md) supports only keyed lookup.
 
 The [tlv-codec adapter](tlv-codec.md) selects 51 checks, including 16
 outside the Rust selection. Its built-in types fix the tag widths at 1, 2
@@ -73,7 +73,7 @@ separately from the accept/reject verdict and permits an absent reason.
 | Rust `tlv-rs` 0.3.0 | Commit `6025be27a44034b04328d2ed4f9d7fd1ad00e22d`, MIT OR Apache-2.0. [Raw decoder][rust-src], [manifest and license choice][rust-manifest], [crate release][rust-release]. | Published June 2025. Rust 2021 crate with `scroll`, `heapless` and `no-panic`. The adapter needs Cargo and dispatch for 32 tag/length type pairs. Verify on 64-bit Linux and Windows. A length that cannot convert to the host's `usize` is an implementation limit on narrower targets. |
 | Go `pauloavelar/go-tlv` v1.1.0 | Commit `3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d`, MIT. [Decoder][go-src], [integer conversion][go-padding], [module and license][go-tree]. | Tagged January 2023. The module declares Go 1.16 and uses Testify for tests. The decoder uses Go standard library and module-internal packages. A standalone executable needs one Go build, standard JSON support and no C linkage. Retest on each target word size. |
 | Rust `tlv-codec` 0.2.3 | Archive SHA-256 `e5e9b864741e2d262612049c230bac9b5395cd32b912ae1e29fb9ef33ecb8ee4`. VCS metadata names commit `4e77a33a4781585519c0d5f6a44c32a325f1a822` from a dirty tree. MIT OR Apache-2.0 in the manifest, with no license text or copyright notice. [Crate release][codec-release]. | Published July 2026; three releases within two days and none later by 2026-12-28. The declared repository was not publicly available. No runtime dependencies. The adapter needs Cargo, dispatch for 24 tag/length type pairs and a 64-bit target. See [tlv-codec](tlv-codec.md). |
-| Python `uttlv` 0.7.1 | Commit `40a7d1b5e1b264f36610e3c3e32f91042fe4dc80`, MIT. [Parser and iterator][py-src], [project documentation][py-readme], [wheel metadata][py-release]. | Released March 2024. The universal Python 3 wheel declares Python 3.7 to below 4 and no runtime dependencies. It fits an isolated Python environment on Linux or Windows. The result model prevents a faithful adapter. |
+| Python `uttlv` 0.7.1 | Commit `40a7d1b5e1b264f36610e3c3e32f91042fe4dc80`, MIT. [Parser and iterator][py-src], [project documentation][py-readme], [wheel metadata][py-release]. | Released March 2024. The universal Python 3 wheel declares Python 3.7 to below 4 and no runtime dependencies. It fits an isolated Python environment on Linux or Windows. The result model prevents a faithful adapter for the strict sequence decode. |
 
 The other three upstream repositories were unarchived at review. Their last reported
 pushes were June 2025 (Rust), June 2023 (Go) and November 2024 (Python).

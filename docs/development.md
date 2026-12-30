@@ -233,6 +233,7 @@ Put each Probe adapter in `adapters/<language>/<library>/`:
 | --- | --- | --- |
 | OpenTLV | `adapters/cpp/opentlv/` | [CMake](dependencies.md#build-from-a-clean-checkout), from the repository root |
 | Jhuster/TLV Java | `adapters/java/jhuster-tlv/` | [JDK](jhuster-tlv.md#reproduce-the-java-run), at the start of each session |
+| uttlv | `adapters/python/uttlv/` | None. It [imports the pinned wheel](uttlv.md#reproduce-the-runs) |
 | go-tlv | `adapters/go/go-tlv/` | [Go](go-tlv.md#reproduce-the-protocol-checks) |
 | tlv-codec | `adapters/rust/tlv-codec/` | [Cargo](tlv-codec.md#reproduce-the-protocol-checks) |
 | tlv-rs | `adapters/rust/tlv-rs/` | [Cargo](tlv-rs.md#reproduce-the-runs) |
