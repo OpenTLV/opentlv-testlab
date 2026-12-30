@@ -186,7 +186,7 @@ match, including three truncated tags, three lengths and eight values.
 | OpenTLV | Candidate `4199cd2d13070e3ee3ce630dca1765c8b76bcd26`, project version 0.2.0 |
 | Corpus | `ec448c7021138d6cb1159bcf07990ad88a4dead6`, default active conformance collection |
 | Probe | `e216e60f4790777e44b1ae5d013dd9c90da312bf`, version 0.1.0, protocol 1 and report schema 2 |
-| Native adapter | Working tree build, `main.cpp` (in `adapters/cpp/opentlv/src/`) SHA-256 `6b585638b60599549e519688ae6a851b5fe409e27e7fddc3d0bc14baf12ca726`. The handshake omits the optional TestLab revision for this build. |
+| Native adapter | Working tree build, `main.cpp`, which then held both the Reader and the cursor, SHA-256 `6b585638b60599549e519688ae6a851b5fe409e27e7fddc3d0bc14baf12ca726`. The handshake omits the optional TestLab revision for this build. |
 | Environment | Linux x86-64, GCC 15.2.0, Python 3.14.4, jsonschema 4.26.0 |
 
 The retained reports include expectations from the

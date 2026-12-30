@@ -242,6 +242,9 @@ Put each Probe adapter in `adapters/<language>/<library>/`:
   the Python protocol wrappers of go-tlv and Jhuster/TLV stay with their
   observers in `adapters/go/go-tlv/` and `adapters/java/jhuster-tlv/`. Create a
   language directory only with its first adapter.
+- Build a further OpenTLV executable with the shared
+  [native support](dependencies.md#native-opentlv-adapters) in
+  `libs/opentlv-support/`. Put only code that several adapters share in `libs/`.
 - Keep the sources, build configuration, manifests, lockfiles, supporting
   scripts, and format-specific code of the adapter in its directory. Write
   build output to `build/`. List generated lockfiles in `REUSE.toml`.

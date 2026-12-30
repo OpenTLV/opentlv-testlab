@@ -186,10 +186,11 @@ describes the artifact contents and merge policy.
 | `CMakeLists.txt` | Entry point of the native build |
 | `cmake/` | Compatibility checks for integration pins |
 | `docs/` | Contributor documentation and the governance record |
+| `libs/` | Libraries shared by adapters: the strict JSON reader and writer, and the [build and session support](docs/dependencies.md#native-opentlv-adapters) of the native OpenTLV adapters |
 | `LICENSES/` | License texts referenced by the SPDX metadata |
 | `schemas/` | JSON Schema of the [findings registry](docs/findings-registry.md) records |
 | `scripts/` | Schema and consistency check of the findings registry, the renderer of its report, the check of the known-defect declarations, the [results of each request](docs/request-results.md), and the release asset tool |
-| `tests/` | Adapter checks against the pinned Probe wire contracts, checks of old and mixed dependencies, tests of the findings registry check, its report, and the known-defect declaration check with synthetic records, the evidence check of the Fixed TLV runs with their required checks, tests of the results of each request, checks of the synthetic report examples, the end-to-end verification of the findings workflow, and tests of the release asset tool |
+| `tests/` | Adapter checks against the pinned Probe wire contracts, a C99 check of the native support, checks of old and mixed dependencies, tests of the findings registry check, its report, and the known-defect declaration check with synthetic records, the evidence check of the Fixed TLV runs with their required checks, tests of the results of each request, checks of the synthetic report examples, the end-to-end verification of the findings workflow, and tests of the release asset tool |
 
 The root holds the repository metadata and configuration. It includes
 `.editorconfig` and `.gitattributes`, which define the

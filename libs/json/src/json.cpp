@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Marek Cingel
 // SPDX-License-Identifier: MIT
 
-#include "json.hpp"
+#include <testlab/json.hpp>
 
 #include <charconv>
 #include <ostream>

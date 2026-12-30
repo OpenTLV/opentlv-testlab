@@ -84,7 +84,8 @@ adapter does not support, with the
 [known-defect declarations](known-defects.md) of `known-defects.json`.
 Before the run, it checks that
 [old and mixed dependencies](dependencies.md#compatibility-check) fail and
-exercises the adapter protocol and its declared support. It also reads the
+exercises the adapter protocol and its declared support, and the
+[native support](dependencies.md#native-opentlv-adapters) through a C99 client. It also reads the
 declarations with the pinned Probe package through the tests of the
 declaration check, which cannot be skipped in this job. The
 [evidence tests](../tests/test_fixed_evidence.py) then confirm that swapped,

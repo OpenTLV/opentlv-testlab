@@ -372,7 +372,7 @@ jobs:
           probe_package=$(python -I -c 'import os, opentlv_probe; print(os.path.dirname(opentlv_probe.__file__))')
           cmake -D PROBE_DIR=build/deps/opentlv-probe -D CORPUS_DIR=build/deps/opentlv-corpus \
             -D PROBE_PACKAGE_DIR="$probe_package" -P cmake/check-pins.cmake
-          cmake -S . -B build/adapter -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build/adapter -DCMAKE_BUILD_TYPE=Release -DTESTLAB_SUPPORT_TEST=ON
           cmake --build build/adapter --config Release
       - name: Reject old and mixed dependencies
         run: python tests/dependency_checks.py build/deps/opentlv-probe build/deps/opentlv-corpus
@@ -380,6 +380,7 @@ jobs:
         run: |
           python tests/adapter.py build/adapter/opentlv-adapter \
             build/deps/opentlv-probe/src/opentlv_probe/protocol build/deps/opentlv-corpus
+          python tests/native_support.py build/adapter/testlab-support-test
       - name: Test declarations, request support and evidence rejection with the pinned Probe
         env:
           OPENTLV_TESTLAB_REQUIRE_PROBE: '1'
