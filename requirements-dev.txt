@@ -702,7 +702,7 @@ referencing==0.37.0 \
     # via
     #   jsonschema
     #   jsonschema-specifications
-reuse[charset-normalizer]==6.3.0 \
+reuse==6.3.0 \
     --hash=sha256:5a6ca437057c07ca22a67256520e2783ab03b5524d3a4535603c3d49e3d4b001 \
     --hash=sha256:be6b598aa6d5cdf44af0da265572a72f0adcd30033857af874fd8607188259c1
     # via -r requirements-dev.in
@@ -928,6 +928,7 @@ typing-extensions==4.16.0 \
     #   application-file-scanner
     #   application-properties
     #   pymarkdownlnt
+    #   referencing
 virtualenv==21.17.5 \
     --hash=sha256:29b636fa839139eaf473a5cbb6ef4459af1ed8bb9b4b0be5dcc337f42a3073a6 \
     --hash=sha256:b72bad7321b6ef64c933d54c6249b6f1b33b5e69739a70426046f01dcc102622

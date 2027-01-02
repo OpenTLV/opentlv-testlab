@@ -292,7 +292,7 @@ wheels. Do not edit `requirements-dev.txt` by hand.
 | [pre-commit] | 4.7.0 | Runs the hooks in `.pre-commit-config.yaml` |
 | [pre-commit-hooks] | 6.0.0 | File size, path case conflicts, merge conflict markers, broken symbolic links, private keys, executable files and shebangs, byte order marks, whitespace, final newlines, line endings, JSON syntax and formatting, and TOML syntax |
 | [yamllint] | 1.38.0 | YAML syntax and style, configured in `.yamllint.yaml` |
-| [pymarkdownlnt] | 0.9.42 | Markdown style, configured in `.pymarkdown` |
+| [pymarkdownlnt] | 0.9.43 | Markdown style, configured in `.pymarkdown` |
 | [REUSE] | 6.3.0 | SPDX copyright and license metadata, configured in file headers and `REUSE.toml` |
 
 The `workflow-analyzers` CI job installs zizmor from the separate
