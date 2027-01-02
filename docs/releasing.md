@@ -171,7 +171,7 @@ first dispatch with `publish` on.
 | Signing identity | A dedicated signing key for this repository. Its approved fingerprint, owner, approval date, and public key are retained independently of the tags it verifies, in [signing key](#signing-key) |
 | Tag rulesets | `immutable-tags`: updates and deletions of all tags restricted, empty bypass list. `create-release-tags`: creation of `refs/tags/v*` restricted, only the release App as an **Always allow** bypass actor |
 | `main-protection` | Unchanged. The release App stays off its bypass list |
-| Allowed actions | `actions/download-artifact` at `9000827ccba6bdab643e8b6fd33ac0654aef8333` (v8.0.2), `actions/attest-build-provenance` at `4d101475d8b20a2381f78447822ac1eab6504dd8` (v4.2.2), the `actions/attest` commit `508db95dd578ae2727ebd6217d5ba78e4fbda05d` (v4.2.1) that it pins, and `actions/create-github-app-token` at `f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc` (v3.4.0) |
+| Allowed actions | `actions/download-artifact` at `9000827ccba6bdab643e8b6fd33ac0654aef8333` (v8.0.2), `actions/attest-build-provenance` at `4d101475d8b20a2381f78447822ac1eab6504dd8` (v4.2.2), the `actions/attest` commit `508db95dd578ae2727ebd6217d5ba78e4fbda05d` (v4.2.1) that it pins, and `actions/create-github-app-token` at `acaece7d8da19e4b5d04e168913c70a76932682e` (v3.5.0) |
 | Immutable releases | Disabled, because the assets are attached after the Release is created. The tag rulesets keep the tags immutable |
 | Default token | Remains read-only |
 

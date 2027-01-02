@@ -438,11 +438,12 @@ token with write access to a job that runs pull request code.
 | `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/download-artifact` | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | `actions/attest-build-provenance` | v4.2.2 | `4d101475d8b20a2381f78447822ac1eab6504dd8` |
-| `actions/create-github-app-token` | v3.4.0 | `f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc` |
+| `actions/create-github-app-token` | v3.5.0 | `acaece7d8da19e4b5d04e168913c70a76932682e` |
 
 `git ls-remote` verified the checkout and setup-python tags on 2026-12-14,
-the upload-artifact tag on 2026-12-15, and the download-artifact,
-attest-build-provenance, and create-github-app-token tags on 2026-12-21.
+the upload-artifact tag on 2026-12-15, the download-artifact and
+attest-build-provenance tags on 2026-12-21, and the create-github-app-token
+tag on 2027-01-02.
 `actions/attest-build-provenance` v4.2.2 runs `actions/attest` at
 `508db95dd578ae2727ebd6217d5ba78e4fbda05d` (v4.2.1). Dependabot proposes
 action updates monthly; see [Dependabot updates](development.md#dependabot-updates).
