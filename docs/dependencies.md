@@ -11,11 +11,14 @@ Corpus, and how a contributor checks and uses them from a clean checkout.
 [`pins.json`](../pins.json) is the machine-readable source of every pin;
 the build and the [compatibility check](#compatibility-check) read it.
 
-The [root CMake project](../CMakeLists.txt) delegates to the
-[OpenTLV adapter](../adapters/cpp/opentlv/CMakeLists.txt), which builds the
-pinned OpenTLV library and generates the version and revision constants for
-the handshake. It also builds the `opentlv-adapter` executable from the
-sources in `adapters/cpp/opentlv/src/`.
+The [root CMake project](../CMakeLists.txt) has two parts. The
+[native support](../libs/opentlv-support/CMakeLists.txt) builds the pinned OpenTLV
+library once, generates the version and revision constants for the handshake,
+and builds the shared Probe session. The
+[OpenTLV adapter](../adapters/cpp/opentlv/CMakeLists.txt) builds the
+`opentlv-adapter` executable from `adapters/cpp/opentlv/src/reader.cpp`, which
+makes every call to the C++ Reader. To add another executable, see
+[native OpenTLV adapters](#native-opentlv-adapters).
 
 The [tlv-rs adapter](tlv-rs.md) builds with Cargo. Its lockfile pins the
 crate archives and transitive dependencies for both x64 platforms.
@@ -37,27 +40,30 @@ wheel, which needs no installation, and also uses the installed Probe package.
 
 | Aspect | Decision |
 | --- | --- |
-| Language | ISO C++17 without compiler extensions |
+| Language | ISO C++17 for the shared support and the C++ Reader. An adapter can also be ISO C99. Compiler extensions are off |
 | Library API | The public C++17 headers of OpenTLV, such as `<opentlv/tlv.hpp>`; the adapter links the `OpenTLV::core` and `OpenTLV::io` targets |
-| JSON | A strict JSON Lines reader and writer for the protocol records, maintained in the adapter; no third-party library |
+| JSON | A strict JSON Lines reader and writer for the protocol records, maintained in [`libs/json/`](../libs/json/); no third-party library |
 | Build system | CMake 3.24 or newer |
 | OpenTLV source | The pinned release archive, downloaded at configure time and verified against its SHA-256 digest |
 | Reference platform | Ubuntu 24.04 x64 with GCC and G++ 13, the hosted runner of the integration job |
 
 - **One dependency.** OpenTLV is the only library that the adapter builds
   against. The protocol needs only objects, arrays, strings, booleans, and
-  integers. The adapter parses them under the strict rules of the
+  integers. `libs/json/` parses them under the strict rules of the
   [protocol records][records], such as unique member names and the integer
   range. The [adapter checks](#check-the-adapter) exercise it against the pinned
   [example transcripts](#probe-contracts).
-- **OpenTLV build.** The adapter's CMake project reads the archive URL and
+- **OpenTLV build.** The native support reads the archive URL and
   digest from `pins.json` and declares the archive with `FetchContent`
   and `URL_HASH SHA256=<digest>`. CMake stops the configure step when the
   downloaded file has another digest. OpenTLV is built as a static library
   in the same build tree, with its tests and benchmarks off, as they are
   by default. No package manager and no installed copy of OpenTLV is used.
 - **Offline builds.** Set `OPENTLV_ARCHIVE` to the path of a local release
-  archive at configure time. CMake verifies the same digest.
+  archive at configure time. CMake verifies the same digest. A build uses
+  either the release or the candidate of the
+  [candidate comparison](fixed-execution.md#reproduce-the-candidate-comparison),
+  and refuses both archives together.
 - **Identity.** Each build writes `generated/build-info.hpp` in the build
   directory. It records the OpenTLV version and commit from `pins.json`.
   The adapter revision is the full commit SHA of a clean TestLab checkout.
@@ -217,6 +223,65 @@ whole procedure leaves the checkout clean.
 
 Continue with the [Fixed TLV execution](fixed-execution.md) to run the
 adapter on the pinned Corpus snapshot and inspect the resulting report.
+
+## Native OpenTLV adapters
+
+Each executable is a separate adapter with its own OpenTLV calls, identity and
+Probe session. The [native support](../libs/opentlv-support/) has the parts that do
+not depend on the tested API:
+
+| Part | File in `libs/opentlv-support/` |
+| --- | --- |
+| Download, pin verification and build of OpenTLV, once for each build | `cmake/opentlv.cmake` |
+| Library and adapter revisions | `cmake/write-build-info.cmake` |
+| Field configurations and octets in records | `src/fixed.cpp` |
+| JSON Lines session, handshake and request checks | `src/session.cpp` |
+| Interface for C99 and C++17 adapters | `include/testlab/adapter.h` |
+
+The records are read and written by `libs/json/`. This library does not depend on
+OpenTLV, so a C++ adapter of another library can link the target `testlab-json`
+and include `<testlab/json.hpp>`.
+
+The support never calls an OpenTLV API and has no expected results. It writes
+the result that the adapter chooses.
+
+To add an executable:
+
+1. Write its source in `adapters/c/opentlv/src/` or
+   `adapters/cpp/opentlv/src/`. Fill a `testlab_adapter` with a unique name,
+   the version, the [supported requests](development.md#declare-support) and all
+   known limits, and return `testlab_run(&adapter)` from `main`.
+2. Give each supported request an observer. It receives the field
+   configuration and the input octets, calls the API under test, adds each
+   element with `testlab_add_element`, and ends with exactly one call of
+   `testlab_accept`, `testlab_reject`, `testlab_unsupported` or `testlab_fail`.
+   An observer must not throw an exception.
+3. Register the target in the `CMakeLists.txt` of its directory. Add a new
+   directory to the root `CMakeLists.txt`.
+
+   ```cmake
+   testlab_add_adapter(<target> SOURCES src/<file> LIBRARIES OpenTLV::io OpenTLV::core)
+   ```
+
+   The executable is written to the top of the build directory. C sources
+   compile as C99 and C++ sources as C++17.
+4. Follow the remaining steps for [every adapter](development.md#add-an-adapter).
+
+Use a new executable for another API path. Do not add an option or a condition
+to an existing one.
+
+A declared request covers every Fixed configuration, and the session reads the
+input of a sequence decode only. It refuses to start with any other
+declaration. An adapter for lookup or encoding must first extend
+`testlab_request` and the results with the input and observation of that request.
+
+`tests/native-support/support_test.c` is a C99 client with scripted results.
+To check the support, configure with `-DTESTLAB_SUPPORT_TEST=ON`, build, and run
+this command with the Probe environment active:
+
+```sh
+python tests/native_support.py build/adapter/testlab-support-test
+```
 
 ## Check the adapter
 
