@@ -426,3 +426,9 @@ fixed.flat.000496/lookup-last	lookup strict last	sha256:4f23690dde61a0e58129c6ed
 fixed.flat.000497/lookup-last	lookup strict last	sha256:b45847e478b966542d8fdf3adf29529917d56caa23d3fa711dfdc2030c9d4c25	jhuster-java
 fixed.flat.000498/lookup-last	lookup strict last	sha256:a740f962b78c9a4b460daab24f4f9749cb06fcd9be0a99d919b855a1072974d6	jhuster-java
 fixed.flat.000499/lookup-last	lookup strict last	sha256:f639390cdb2360d6711efd7c7af805910ab8fbc819ba553fe1613d719eced9ce	jhuster-java
+fixed.flat.000769/lookup-first	lookup valid-input first	sha256:b0dededa4878b895aa7c53f5e705303376f17fd43fe908e1dbd4bb75795f99d6	jhuster-c
+fixed.flat.000770/lookup-first	lookup valid-input first	sha256:5d0a1bb850f94dcad6ca07ebca12824199b0a7ef16c625469ff1ad581a0508e6	jhuster-c
+fixed.flat.000771/lookup-first	lookup valid-input first	sha256:36591263cd66bd17b2581b0c8ac36324b4a5a44db0b255409e9c2f6ba4c11536	jhuster-c
+fixed.flat.000772/lookup-first	lookup valid-input first	sha256:ffb300fbf55d8d36c82c866402a9ffa983677ea75e3c8597923ebd6628857146	jhuster-c
+fixed.flat.000773/lookup-first	lookup valid-input first	sha256:6b56b94e54aa8930d2aa327cb4e1f34fbd9e1ddc908c0a84728f070c9bf5e9c4	jhuster-c
+fixed.flat.000774/lookup-first	lookup valid-input first	sha256:222176412be9e870e0f6d55c1e12cd79b78fceb105b3078de5d39c56fa534878	jhuster-c

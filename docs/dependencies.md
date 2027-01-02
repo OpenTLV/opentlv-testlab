@@ -33,6 +33,9 @@ The [Jhuster/TLV Java adapter](jhuster-tlv.md) compiles the digest-verified
 source with JDK 21 at the start of each session and also uses the installed
 Probe package.
 
+The [Jhuster/TLV C adapter](jhuster-tlv.md) compiles the same verified archive with
+GCC at the start of each session and also uses the installed Probe package.
+
 The [uttlv adapter](uttlv.md) imports the library from the hash-verified Python
 wheel, which needs no installation, and also uses the installed Probe package.
 

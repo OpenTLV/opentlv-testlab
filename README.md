@@ -25,7 +25,10 @@ retains its evidence. Keyed lookup is a separate
 [result of its own request](docs/request-results.md). Two adapters declare the
 strict lookup of the last occurrence: [Jhuster/TLV Java](docs/jhuster-tlv.md)
 passed the 12 checks that have its configuration, and
-[Python uttlv](docs/uttlv.md) declares 66 checks and runs a smoke scope. The
+[Python uttlv](docs/uttlv.md) declares 66 checks and runs a smoke scope.
+[Jhuster/TLV C](docs/jhuster-tlv.md#results-of-the-c-port) supports only the lookup
+of the first occurrence where the Corpus guarantees valid input, and passed the 6
+checks that have its configuration. The
 [development readiness](docs/governance.md#development-readiness) record
 lists the bootstrap evidence, the deferred release work, and the known
 limitations.

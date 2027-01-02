@@ -97,6 +97,7 @@ adapter, library revision, platform, scope and command as well.
 | `candidate-cursor` | Generic cursor, OpenTLV candidate | Full, 698 checks | 410 | `build/fixed-candidate/cursor-report.json` |
 | `tlv-rs` | tlv-rs | Full, 698 checks | 226 | `--report` |
 | `jhuster-java` | Jhuster/TLV Java | Full, 698 checks | 12 | `--report` |
+| `jhuster-c` | Jhuster/TLV C | Full and valid-input lookups, 902 checks | 6 | `--report` |
 | `go-tlv-smoke` | go-tlv | Smoke, 4 checks | 3 | `--report` |
 | `tlv-codec-smoke` | tlv-codec | Smoke, 4 checks | 3 | `--report` |
 | `uttlv-smoke` | uttlv | Smoke, 16 checks | 5 | `--report` |
@@ -104,9 +105,11 @@ adapter, library revision, platform, scope and command as well.
 A required check needs a `pass`, or a `fail` that a current
 [declaration](known-defects.md) matches. Every other check must be
 `unsupported`. The required checks of `jhuster-java` and
-`uttlv-smoke` belong to the strict lookup of the last occurrence, and those of all
+`uttlv-smoke` belong to the strict lookup of the last occurrence, those of `jhuster-c`
+to the valid-input lookup of the first occurrence, and those of all
 other runs to the strict sequence decode. The full scope has its 410 checks and the
-288 strict lookup checks. The smoke scopes of go-tlv and tlv-codec select only the
+288 strict lookup checks. `jhuster-c` also selects the 204 checks of the three
+valid-input lookups. The smoke scopes of go-tlv and tlv-codec select only the
 decode. That of uttlv selects all four requests for one decode case and five lookup
 cases.
 

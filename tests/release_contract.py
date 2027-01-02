@@ -29,6 +29,10 @@ LOOKUPS = tuple({"operation": "lookup", "strictness": "strict", "view": view} fo
 # The strict lookup of the last occurrence.
 LAST = (STANDARD["ref"], STANDARD["rules"], *LOOKUPS[1].values())
 FULL_REQUESTS = tuple((STANDARD["ref"], STANDARD["rules"], *request.values()) for request in (DECODE, *LOOKUPS))
+# The lookup of the first occurrence where the Corpus guarantees complete input.
+VALID_FIRST = (STANDARD["ref"], STANDARD["rules"], "lookup", "valid-input", "first")
+# A run with a valid-input lookup also selects the strict requests, so that its report states their support beside it.
+VALID_INPUT_REQUESTS = (*FULL_REQUESTS, *((*VALID_FIRST[:4], view) for view in ("first", "last", "any")))
 SELECTED_CHECKS = 410
 ALL_CHECKS = 1596
 # The length widths that tlv-rs supports, for the comparison of selections.

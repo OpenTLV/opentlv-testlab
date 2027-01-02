@@ -202,7 +202,7 @@ strict sequence decode:
 | #92, tlv-rs and tlv-codec encoders | `encode`, `strict`, `sequence` | 82 |
 | #93, round trips | `decode-encode`, `strict`, `sequence` | 62 |
 | #93, round trips | `encode-decode`, `strict`, `sequence` | 62 |
-| #94, Jhuster/TLV C | `lookup`, `valid-input`, `first` | 68 |
+| #94, [Jhuster/TLV C](jhuster-tlv.md) | `lookup`, `valid-input`, `first` | 68, of which 6 have its configuration |
 | #96, all occurrences | `lookup`, `strict`, `all` | 144 |
 | #96, all occurrences | `lookup`, `valid-input`, `all` | 95 |
 

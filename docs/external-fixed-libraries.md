@@ -135,7 +135,8 @@ ASCII values `aaaa`, `bbbb`, `cccc`. Iteration returned 1/`bbbb`, then
 the results in the library's iteration order. Each line below a subject
 name contains the eight-digit tag and the value octets in hexadecimal.
 Strict sequence decode is unsupported, with zero eligible Probe checks.
-This direct run produces no Probe verdict or known-defect declaration.
+A [separate adapter](jhuster-tlv.md#what-the-c-adapter-observes) runs the keyed
+lookup of this port through Probe. This direct run produces no Probe verdict or known-defect declaration.
 
 From the TestLab root on little-endian x86-64 Linux, use GCC, Git, curl
 and Python 3. The [pins](../pins.json) identify the source ZIP by revision
@@ -174,7 +175,7 @@ Exit status zero means both observations reproduced. Licensing details are in
 ### Jhuster/TLV Java
 
 The Java port runs through Probe for the strict keyed lookup of the last
-occurrence. [Jhuster/TLV](jhuster-tlv.md) records the eligibility of both ports,
+occurrence. [Jhuster/TLV](jhuster-tlv.md) records the eligibility of all ports,
 the results and the reproduction steps. The new checks cover the lookup of a
 present tag and of a repeated tag, which a direct experiment recorded
 [in TestLab 0.2.0][jh-java-direct]. For tags 2, 1, 2 with values `aaaa`, `bbbb`,
