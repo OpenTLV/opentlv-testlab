@@ -31,7 +31,7 @@ from opentlv_probe import report_error
 
 import evidence_baseline
 from release_contract import (DECODE, DESCRIPTOR, FULL_REQUESTS, LAST, PINS, PROTOCOL, ROOT, RUST_LENGTH_WIDTHS,
-                              STANDARD, validator)
+                              STANDARD, VALID_FIRST, VALID_INPUT_REQUESTS, validator)
 
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -140,6 +140,10 @@ RUNS = {
         pin="jhuster_tlv", library="jhuster-tlv-java", adapter="jhuster-java-adapter", version="0.1.0",
         supports={LAST: little_integers}, eligible=12, program="build/deps/jhuster-tlv.zip", column=None,
         toolchain={"linux": "platform linux", "win32": "platform win32"}),
+    "jhuster-c": Run(
+        pin="jhuster_tlv", library="jhuster-tlv-c", adapter="jhuster-c-adapter", version="0.1.0",
+        supports={VALID_FIRST: little_integers}, eligible=6, program="build/deps/jhuster-tlv.zip", column=None,
+        requests=VALID_INPUT_REQUESTS, toolchain={"linux": "platform linux"}),
     "uttlv-smoke": Run(
         pin="uttlv", library="uttlv", adapter="uttlv-adapter", version="0.1.0", supports={LAST: shared_narrow},
         eligible=66, program=f"build/{PINS['uttlv']['wheel']['filename']}", column=None, cases=LOOKUP_SMOKE,

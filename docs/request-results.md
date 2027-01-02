@@ -57,7 +57,9 @@ nor a failure, and the row gives the recorded cause:
 ## Example: a lookup-only implementation
 
 The [Jhuster/TLV Java run](jhuster-tlv.md#results-of-the-java-port) is a real
-lookup-only result, for one configuration. A synthetic adapter that declares only the strict lookup of the last occurrence,
+lookup-only result, for one configuration. The
+[C run](jhuster-tlv.md#results-of-the-c-port) shows a valid-input lookup beside the
+unsupported strict requests. A synthetic adapter that declares only the strict lookup of the last occurrence,
 for every configuration, passes every applicable check at the
 [pinned Corpus](dependencies.md):
 

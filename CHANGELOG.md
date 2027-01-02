@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added a Probe adapter for the keyed lookup of the first occurrence with Jhuster/TLV C, only where the Corpus guarantees valid input, which passed its 6 applicable checks on Linux x64. Its report shows strict lookup and strict sequence decoding as unsupported. The decisions for the other ports and the eligibility of go-tlv for keyed lookup are recorded. (#94)
 - Added shared build and Probe session support for native OpenTLV adapters in C99 and C++17, with one verified OpenTLV archive for each build and a documented way to register an executable. The strict JSON reader and writer is a separate library that adapters of other C++ libraries can link. The C++ Reader and the candidate cursor now have separate sources. Their commands, identities, declared support and results are unchanged. (#81)
 - Added a Probe adapter for the strict keyed lookup of the last occurrence with Python uttlv 0.7.1, which declares 66 of the 96 checks and the limit of its tag numbers, with a hosted smoke scope of five lookup checks. Named checks replace the direct uttlv experiment, except for the iteration order of the keys. (#77)
 - Added a Probe adapter for the strict keyed lookup of the last occurrence with Jhuster/TLV Java, which passed its 12 applicable checks on Linux and Windows x64 and replaces the direct Java experiment, and recorded why the C port supports neither strict lookup nor strict sequence decoding. (#78)

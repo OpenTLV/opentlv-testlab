@@ -233,6 +233,7 @@ Put each Probe adapter in `adapters/<language>/<library>/`:
 | --- | --- | --- |
 | OpenTLV | `adapters/cpp/opentlv/` | [CMake](dependencies.md#build-from-a-clean-checkout), from the repository root |
 | Jhuster/TLV Java | `adapters/java/jhuster-tlv/` | [JDK](jhuster-tlv.md#reproduce-the-java-run), at the start of each session |
+| Jhuster/TLV C | `adapters/c/jhuster-tlv/` | [GCC](jhuster-tlv.md#reproduce-the-c-run), at the start of each session |
 | uttlv | `adapters/python/uttlv/` | None. It [imports the pinned wheel](uttlv.md#reproduce-the-runs) |
 | go-tlv | `adapters/go/go-tlv/` | [Go](go-tlv.md#reproduce-the-protocol-checks) |
 | tlv-codec | `adapters/rust/tlv-codec/` | [Cargo](tlv-codec.md#reproduce-the-protocol-checks) |
@@ -240,8 +241,8 @@ Put each Probe adapter in `adapters/<language>/<library>/`:
 
 - Choose the language of the adapter's native implementation. For example,
   the Python protocol wrappers of go-tlv and Jhuster/TLV stay with their
-  observers in `adapters/go/go-tlv/` and `adapters/java/jhuster-tlv/`. Create a
-  language directory only with its first adapter.
+  observers in `adapters/go/go-tlv/`, `adapters/java/jhuster-tlv/` and
+  `adapters/c/jhuster-tlv/`. Create a language directory only with its first adapter.
 - Build a further OpenTLV executable with the shared
   [native support](dependencies.md#native-opentlv-adapters) in
   `libs/opentlv-support/`. Put only code that several adapters share in `libs/`.

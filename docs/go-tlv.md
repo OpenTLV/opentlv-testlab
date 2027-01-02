@@ -46,6 +46,27 @@ empty sequence. go-tlv v1.1.0 rejects it with a short-header diagnostic.
 The maintainer classified this difference as a compatibility mismatch with
 no identified security impact.
 
+## Keyed lookup
+
+The adapter does not declare a keyed lookup. This is an assessment of the source at
+the pinned revision. No lookup was run.
+
+[`GetFirstByTag`][nodes] takes the nodes that `DecodeBytes` returned and gives the
+first node with the tag, and `false` if there is none. The library selects the
+occurrence, so the view is `first`, and an empty value differs from an absent tag.
+`DecodeBytes` examines the whole input and returns an error for an incomplete one.
+
+| Request | Eligible | Checks with a supported configuration |
+| --- | --- | ---: |
+| Strict lookup of the first occurrence | Yes | 77 of 96 |
+| Valid-input lookup of the first occurrence | Yes | 50 of 68 |
+
+The strict lookup would be the primary evidence. The
+[differences of the decoder](#runtime-coverage) also affect a lookup, and the
+[Corpus assessment][assessment] names the valid inputs that it expects to fail.
+They are not limits and would stay selected. #121 tracks the
+integration.
+
 ## Reproduce the protocol checks
 
 From the TestLab root, use Go 1.27.5 and a Python environment containing
@@ -73,3 +94,6 @@ configuration, a header rejection and a value rejection.
 go-tlv v1.1.0 is copyright © 2021 Paulo Avelar and distributed under
 the MIT License. Retain the upstream copyright and permission notice
 when distributing the linked observer. [Pinned license](https://github.com/pauloavelar/go-tlv/blob/3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d/LICENSE).
+
+[nodes]: https://github.com/pauloavelar/go-tlv/blob/3a2f172ef9ac7d2f91f043a81d1b48fbf803e68d/tlv/nodes.go
+[assessment]: https://github.com/OpenTLV/opentlv-corpus/blob/44a0a7e36f51ed8c184e5421658b55aca58b0a82/docs/valid-input-lookup-compatibility.md#other-implementations
